@@ -1,4 +1,4 @@
-﻿plugins {
+plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
@@ -42,8 +42,10 @@ android {
         }
     }
     lint {
-        // Már meglévő lint hibák rögzítve; új hibák továbbra is elbuktatják a CI-t.
-        baseline = file("lint-baseline.xml")
+        // Nincs baseline: minden lint figyelmeztetés hiba, így a CI elbukik rajta.
+        warningsAsErrors = true
+        // Újabb verziók jelzése: ezt a Dependabot intézi (.github/dependabot.yml), ne bukjon el tőle a build.
+        disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
     }
     buildFeatures {
         compose = true
@@ -90,7 +92,7 @@ dependencies {
 
     testImplementation(libs.junit)
     // valódi org.json a unit tesztekhez (az android.jar-ban csak üres csonk van)
-    testImplementation("org.json:json:20240303")
+    testImplementation(libs.org.json)
 
     // Műszeres tesztek (migráció, DAO, mentés)
     androidTestImplementation(libs.androidx.test.runner)
@@ -100,6 +102,6 @@ dependencies {
     constraints {
         // A room-testing (séma JSON beolvasás) legalább 1.8.1-et igényel; az app futási classpath-ja
         // 1.7.3-at hozna, és a teszt APK-nak ahhoz kell igazodnia → AbstractMethodError.
-        implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1")
+        implementation(libs.kotlinx.serialization.core)
     }
 }

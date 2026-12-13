@@ -42,7 +42,6 @@
     <string name="home_month_income">Income</string>
     <string name="home_month_expense">Expense</string>
     <string name="home_month_net">Monthly net</string>
-    <string name="home_accounts">Accounts</string>
     <string name="home_recent">Recent transactions</string>
     <string name="home_recent_empty">No transactions yet.\nStart with the buttons above!</string>
     <plurals name="home_pending">
@@ -249,7 +248,6 @@
     <string name="rec_approve_text">The transaction will be recorded with this amount and date (%1$s).</string>
     <string name="rec_skip_title">Skip</string>
     <string name="rec_skip_text">This occurrence will not be recorded. The rule will remind you again next time.</string>
-    <string name="rec_postpone_title">Postpone until</string>
     <string name="rec_next_due">Next: %1$s</string>
     <string name="rec_ended">Ended</string>
     <string name="rec_inactive">Paused</string>
@@ -296,15 +294,13 @@
 
     <!-- Temporary -->
     <string name="coming_soon">Coming soon…</string>
-    <string name="screen_exchange">Currency exchange</string>
-    <string name="screen_pending">Recurring items</string>
     <string name="cur_converter">CONVERTER</string>
     <string name="cur_converter_hint">Enter an amount to see it in every currency.</string>
     <string name="cur_rates">CURRENT RATES</string>
     <string name="cur_no_rate">no rate</string>
     <string name="cur_fetch_failed">Could not fetch rates (no internet?). Showing the latest known rates.</string>
     <string name="cur_list">CURRENCIES (%1$d/%2$d)</string>
-    <string name="cur_list_hint">Tap a currency to make it the base currency. Up to %1$d currencies.</string>
+    <string name="cur_list_hint">Tap a currency to make it the base currency. Maximum number of currencies: %1$d.</string>
     <string name="cur_decimals">decimals: %1$d</string>
     <string name="cur_base_badge">BASE</string>
     <string name="cur_add">Add currency</string>
@@ -328,7 +324,7 @@
     <string name="bk_csv_button">Export CSV</string>
     <string name="bk_working">Working…</string>
     <string name="bk_confirm_title">Restore?</string>
-    <string name="bk_confirm_text">Backup time: %1$s\n%2$d accounts, %3$d transactions, %4$d categories, %5$d recurring rules.\n\nAll current data will be deleted and replaced with the backup. This cannot be undone.</string>
+    <string name="bk_confirm_text">Backup time: %1$s\nAccounts: %2$d, transactions: %3$d, categories: %4$d, recurring rules: %5$d.\n\nAll current data will be deleted and replaced with the backup. This cannot be undone.</string>
     <string name="bk_confirm_button">Restore</string>
     <string name="bk_error_title">Failed</string>
     <string name="bk_error_text">The backup cannot be loaded: %1$s\n\nYour current data was not changed.</string>
@@ -469,7 +465,7 @@
     <string name="bank_section_open">ACTIVE</string>
     <string name="bank_section_done">PAID OFF AND CLOSED</string>
     <string name="bank_remaining">%1$s remaining</string>
-    <string name="bank_months_progress">%1$d/%2$d months</string>
+    <string name="bank_months_progress">months: %1$d/%2$d</string>
     <string name="bank_next">Next: %1$s · %2$s</string>
     <string name="bank_paid_off">Paid off</string>
     <string name="bank_kind_mortgage">Mortgage</string>
@@ -502,7 +498,7 @@
     <string name="bank_pay_installment">Instalment paid</string>
     <string name="bank_prepay">Prepayment</string>
     <string name="bank_schedule">Repayment schedule</string>
-    <string name="bank_schedule_more">Full schedule (%1$d instalments)</string>
+    <string name="bank_schedule_more">Full schedule (instalments: %1$d)</string>
     <string name="bank_schedule_less">Less</string>
     <string name="bank_row_split">principal %1$s · interest %2$s</string>
     <string name="bank_row_prepaid">Prepaid before: %1$s</string>
@@ -514,7 +510,6 @@
     <string name="bank_pay_text">Instalment %1$d · due: %2$s</string>
     <string name="bank_pay_date">Payment date</string>
     <string name="bank_amount">Amount</string>
-    <string name="bank_rate_text">The new APR applies from the next instalment; the instalment is recalculated from the balance.</string>
     <string name="bank_events">Prepayments and rate changes</string>
     <string name="bank_event_prepay">Prepayment · %1$s</string>
     <string name="bank_event_prepay_penalty">Prepayment · %1$s + %2$s fee</string>
@@ -533,6 +528,6 @@
     <string name="bank_paid_before_error">Must be between 0 and one less than the term</string>
     <string name="bank_bank_balance">Balance according to the bank</string>
     <string name="bank_bank_balance_hint">Optional. Calculated: %1$s. If your bank shows something else (e.g. due to an earlier prepayment or rate change), the schedule continues from it.</string>
-    <string name="bank_preview_now">Balance now: %1$s · %2$d instalments left</string>
+    <string name="bank_preview_now">Balance now: %1$s · instalments left: %2$d</string>
     <string name="bank_row_bank_balance">Balance per bank before: %1$s</string>
 </resources>
