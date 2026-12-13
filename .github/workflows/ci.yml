@@ -1,12 +1,64 @@
 name: CI
 
 on:
+  # Pushra csak a master-en és a verziócímkéken; a többi ágat a pull request ellenőrzi (így nem fut kétszer).
   push:
+    branches: [master]
+    tags: ['v*']
   pull_request:
+  workflow_dispatch:
+
+# Ugyanarra az ágra érkező újabb push leállítja a még futó, elavult futást.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Unit tesztek, lint, build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # a verziószámba a commit hash kerül
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tesztek, lint, debug és release build (R8)
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+
+      - name: Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cashApp-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      - name: Jelentések (hiba esetén)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-reports
+          path: |
+            app/build/reports/tests/
+            app/build/reports/lint-results-debug.html
+          retention-days: 14
+
+  instrumented:
+    name: Műszeres tesztek (emulátor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      API_LEVEL: 34
     steps:
       - uses: actions/checkout@v4
         with:
@@ -16,7 +68,52 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Unit tesztek és lint
+
+      # Hardveres gyorsítás az emulátornak (Linux runneren KVM).
+      - name: KVM engedélyezése
         run: |
-          chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest :app:lintDebug
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: AVD gyorsítótár
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ env.API_LEVEL }}
+
+      - name: AVD létrehozása és pillanatkép (csak ha nincs a gyorsítótárban)
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "AVD pillanatkép kész"
+
+      - name: Műszeres tesztek (migrációk, DAO-k, repositoryk, ViewModelek, mentés)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: chmod +x gradlew && ./gradlew :app:connectedDebugAndroidTest
+
+      - name: Tesztjelentés
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instrumented-test-report
+          path: |
+            app/build/reports/androidTests/connected/
+            app/build/outputs/androidTest-results/connected/
+          retention-days: 14

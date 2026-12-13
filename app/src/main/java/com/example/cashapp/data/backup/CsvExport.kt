@@ -30,7 +30,7 @@ data class CsvRow(
  */
 object CsvExport {
     private const val SEP = ";"
-    private const val BOM = "﻿"
+    private const val BOM = "\uFEFF"
 
     private val HEADER = listOf(
         "Dátum", "Típus", "Összeg", "Pénznem", "Számla", "Összeg a számla pénznemében", "Számla pénzneme",

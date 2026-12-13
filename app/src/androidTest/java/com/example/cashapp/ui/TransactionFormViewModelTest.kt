@@ -1,0 +1,159 @@
+package com.example.cashapp.ui
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.cashapp.data.TestDb
+import com.example.cashapp.data.local.CashDatabase
+import com.example.cashapp.data.repository.AccountRepository
+import com.example.cashapp.data.repository.CategoryRepository
+import com.example.cashapp.data.repository.CurrencyRepository
+import com.example.cashapp.data.repository.TransactionRepository
+import com.example.cashapp.domain.model.TransactionType
+import com.example.cashapp.ui.transaction.TransactionFormViewModel
+import java.time.LocalDate
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Bevétel / kiadás űrlap: ellenőrzés, mentés, szerkesztés – memóriabeli adatbázissal. */
+@RunWith(AndroidJUnit4::class)
+class TransactionFormViewModelTest {
+
+    private lateinit var db: CashDatabase
+    private var accountId = 0L
+    private var categoryId = 0L
+
+    @Before
+    fun setUp() = runBlocking {
+        db = TestDb.inMemory()
+        val (a, c) = TestDb.seedBasics(db)
+        accountId = a
+        categoryId = c
+    }
+
+    @After
+    fun tearDown() = db.close()
+
+    private fun viewModel(editId: Long? = null) = TransactionFormViewModel(
+        TransactionType.EXPENSE,
+        editId,
+        AccountRepository(db),
+        CategoryRepository(db),
+        CurrencyRepository(db.currencyDao(), db.exchangeRateDao()),
+        TransactionRepository(db.transactionDao()),
+    )
+
+    private suspend fun transactions() = db.transactionDao().observeRecent(10).first()
+
+    @Test
+    fun betoltes_utan_a_szamla_es_a_penznem_elotoltve() = runBlocking {
+        val vm = viewModel()
+        val state = vm.uiState.awaitState { !it.isLoading }
+        assertEquals(accountId, state.account?.id)
+        assertEquals("HUF", state.currency?.code)
+        assertEquals(listOf(categoryId), state.categories.map { it.id })
+        assertNull(state.draft)
+    }
+
+    @Test
+    fun hianyos_urlap_nem_ment_hanem_hibat_mutat() = runBlocking {
+        val vm = viewModel()
+        val job = keepSubscribed(vm.uiState)
+        vm.uiState.awaitState { !it.isLoading }
+
+        vm.save() // se összeg, se kategória
+        val state = vm.uiState.awaitState { it.amountError }
+        assertTrue(state.categoryError)
+        assertFalse(state.isSaved)
+
+        vm.onAmountChange("abc")
+        vm.onCategorySelect(categoryId)
+        vm.save()
+        assertTrue(vm.uiState.awaitState { it.selectedCategoryId == categoryId }.amountError)
+        assertTrue(transactions().isEmpty())
+        job.cancel()
+    }
+
+    @Test
+    fun ervenyes_kiadas_mentese() = runBlocking {
+        val vm = viewModel()
+        val job = keepSubscribed(vm.uiState)
+        vm.uiState.awaitState { !it.isLoading }
+        val date = LocalDate.of(2026, 3, 14)
+
+        vm.onAmountChange("12 500")
+        vm.onCategorySelect(categoryId)
+        vm.onDateSelect(date)
+        vm.onNoteChange("  bevásárlás  ")
+        vm.uiState.awaitState { it.draft != null }
+        vm.save()
+        vm.uiState.awaitState { it.isSaved }
+
+        val tx = db.transactionDao().getById(transactions().single().id)!!
+        assertEquals(TransactionType.EXPENSE, tx.type)
+        assertEquals(12_500L, tx.amountMinor)
+        assertEquals(12_500L, tx.accountAmountMinor)
+        assertEquals("HUF", tx.currencyCode)
+        assertEquals(accountId, tx.accountId)
+        assertEquals(categoryId, tx.categoryId)
+        assertEquals(date, tx.date)
+        assertEquals("bevásárlás", tx.note) // levágva
+        job.cancel()
+    }
+
+    @Test
+    fun szerkesztes_betolti_es_frissiti_a_tetelt() = runBlocking {
+        val create = viewModel()
+        val createJob = keepSubscribed(create.uiState)
+        create.uiState.awaitState { !it.isLoading }
+        create.onAmountChange("1000")
+        create.onCategorySelect(categoryId)
+        create.uiState.awaitState { it.draft != null }
+        create.save()
+        create.uiState.awaitState { it.isSaved }
+        createJob.cancel()
+        val id = transactions().single().id
+
+        val edit = viewModel(editId = id)
+        val job = keepSubscribed(edit.uiState)
+        val loaded = edit.uiState.awaitState { !it.isLoading }
+        assertTrue(loaded.isEditing)
+        assertEquals("1000", loaded.amountText)
+        assertEquals(categoryId, loaded.selectedCategoryId)
+
+        edit.onAmountChange("2000")
+        edit.uiState.awaitState { it.draft?.amountMinor == 2_000L }
+        edit.save()
+        edit.uiState.awaitState { it.isSaved }
+        assertEquals(2_000L, db.transactionDao().getById(id)!!.amountMinor)
+        assertEquals(1, transactions().size)
+        job.cancel()
+    }
+
+    @Test
+    fun torles_szerkeszteskor() = runBlocking {
+        val create = viewModel()
+        val createJob = keepSubscribed(create.uiState)
+        create.uiState.awaitState { !it.isLoading }
+        create.onAmountChange("500")
+        create.onCategorySelect(categoryId)
+        create.uiState.awaitState { it.draft != null }
+        create.save()
+        create.uiState.awaitState { it.isSaved }
+        createJob.cancel()
+
+        val edit = viewModel(editId = transactions().single().id)
+        val job = keepSubscribed(edit.uiState)
+        edit.uiState.awaitState { !it.isLoading }
+        edit.delete()
+        edit.uiState.awaitState { it.isSaved }
+        assertTrue(transactions().isEmpty())
+        job.cancel()
+    }
+}
