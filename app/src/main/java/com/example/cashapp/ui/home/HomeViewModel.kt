@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 class HomeViewModel(
     private val settingsRepository: SettingsRepository,
@@ -50,9 +49,12 @@ class HomeViewModel(
         ::MoneyContext,
     )
 
-    /** Összegek elrejtése / megjelenítése (a teljes egyenleg kártyán lévő szem gomb). */
+    /**
+     * Összegek elrejtése / megjelenítése (a teljes egyenleg kártyán lévő szem gomb). Csak ideiglenes:
+     * a következő indításkor a Beállításokban megadott alapérték érvényes.
+     */
     fun toggleHideAmounts() {
-        viewModelScope.launch { settingsRepository.setHideAmounts(!uiState.value.amountsHidden) }
+        settingsRepository.setHideAmountsTemporarily(!uiState.value.amountsHidden)
     }
 
     val uiState: StateFlow<HomeUiState> = combine(

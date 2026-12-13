@@ -10,6 +10,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.example.cashapp.data.local.seed.DefaultData
 import com.example.cashapp.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -28,11 +30,30 @@ class SettingsRepository(context: Context) {
             prefs[KEY_THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM
         }
 
-    /** Főoldali összegek elrejtése (csillagozás) – megmarad újraindítás után is. */
-    val hideAmounts: Flow<Boolean> = store.data.map { it[KEY_HIDE_AMOUNTS] ?: false }
+    /** Összegek elrejtése (csillagozás) a Beállításokban: ez az alapérték, az app indulásakor ez érvényes. */
+    val hideAmountsDefault: Flow<Boolean> = store.data.map { it[KEY_HIDE_AMOUNTS] ?: false }
 
+    /** A főoldali szem ikonnal váltott állapot; csak a futó alkalmazásra érvényes (null: az alapérték szerint). */
+    private val hideAmountsOverride = MutableStateFlow<Boolean?>(null)
+
+    /** Most el vannak-e rejtve az összegek: a szem ikonnal váltott állapot, ha van, különben az alapérték. */
+    val hideAmounts: Flow<Boolean> =
+        combine(hideAmountsDefault, hideAmountsOverride) { default, override -> override ?: default }
+
+    /** Beállítás (alapérték) módosítása: azonnal érvényes, az ideiglenes váltás elvész. */
     suspend fun setHideAmounts(hide: Boolean) {
         store.edit { it[KEY_HIDE_AMOUNTS] = hide }
+        hideAmountsOverride.value = null
+    }
+
+    /** Ideiglenes váltás (főoldali szem ikon): a következő indításkor ismét az alapérték érvényes. */
+    fun setHideAmountsTemporarily(hide: Boolean) {
+        hideAmountsOverride.value = hide
+    }
+
+    /** Az app indulásakor: vissza az alapértékre. */
+    fun resetHideAmountsToDefault() {
+        hideAmountsOverride.value = null
     }
 
     /** Értesítés az esedékes ismétlődő tételekről (alapból be). */

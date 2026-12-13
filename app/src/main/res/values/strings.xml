@@ -198,7 +198,7 @@
     <string name="set_theme_dark">Sötét</string>
     <string name="set_theme_system">Rendszer</string>
     <string name="set_hide_amounts">Összegek elrejtése</string>
-    <string name="set_hide_amounts_hint">Csillagok a főoldalon és a számláknál (a főoldali szem ikonnal is váltható)</string>
+    <string name="set_hide_amounts_hint">Indításkor elrejtve: csillagok a főoldalon és a számláknál. A főoldali szem ikonnal ideiglenesen megjeleníthetők.</string>
     <string name="set_base_currency">Alap pénznem</string>
     <string name="set_base_currency_hint">Ebben látszik a teljes egyenleg és a havi összesítő</string>
     <string name="set_export_import">Export / import (CSV, JSON)</string>
