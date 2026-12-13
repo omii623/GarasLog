@@ -25,8 +25,13 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) handleIntent(intent)
         val settings = (application as CashApplication).container.settingsRepository
+        if (savedInstanceState == null) {
+            handleIntent(intent)
+            // Új indításkor (nem forgatás / nyelvváltás utáni újralétrehozáskor) az összegek elrejtése
+            // a Beállításokban megadott alapérték szerint; a szem ikonnal váltott állapot elvész.
+            settings.resetHideAmountsToDefault()
+        }
         setContent {
             val themeMode by settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
             CashAppTheme(themeMode) {

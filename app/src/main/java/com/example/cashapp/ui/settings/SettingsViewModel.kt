@@ -45,7 +45,7 @@ class SettingsViewModel(
     val uiState: StateFlow<SettingsUiState> = combine(
         settingsRepository.themeMode,
         settingsRepository.baseCurrency,
-        settingsRepository.hideAmounts,
+        settingsRepository.hideAmountsDefault,
         currencyRepository.observeCurrencies(),
         combine(language, reset, settingsRepository.recurringNotifications) { l, r, n -> Triple(l, r, n) },
     ) { theme, base, hide, currencies, (lang, resetState, notify) ->

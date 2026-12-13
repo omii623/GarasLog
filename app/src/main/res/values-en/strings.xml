@@ -198,7 +198,7 @@
     <string name="set_theme_dark">Dark</string>
     <string name="set_theme_system">System</string>
     <string name="set_hide_amounts">Hide amounts</string>
-    <string name="set_hide_amounts_hint">Asterisks on the home screen and accounts (also toggled by the eye icon on Home)</string>
+    <string name="set_hide_amounts_hint">Hidden at startup: asterisks on the home screen and accounts. The eye icon on Home shows them temporarily.</string>
     <string name="set_base_currency">Base currency</string>
     <string name="set_base_currency_hint">Used for the total balance and monthly summary</string>
     <string name="set_export_import">Export / import (CSV, JSON)</string>
