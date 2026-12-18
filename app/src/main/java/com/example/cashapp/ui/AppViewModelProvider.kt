@@ -53,7 +53,7 @@ object AppViewModelProvider {
             with(container()) {
                 TransactionFormViewModel(
                     type, editId, accountRepository, categoryRepository, currencyRepository, transactionRepository,
-                    bankLoanRepository,
+                    bankLoanRepository, sessionDefaults,
                 )
             }
         }
