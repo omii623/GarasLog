@@ -55,13 +55,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cashapp.R
-import com.example.cashapp.ui.components.SaveErrorDialog
 import com.example.cashapp.domain.model.RecurrenceFrequency
 import com.example.cashapp.domain.model.TransactionType
 import com.example.cashapp.ui.AppViewModelProvider
 import com.example.cashapp.ui.components.ConfirmDialog
 import com.example.cashapp.ui.components.DateField
 import com.example.cashapp.ui.components.DropdownSelector
+import com.example.cashapp.ui.components.SaveErrorDialog
 import com.example.cashapp.ui.theme.CashTheme
 import com.example.cashapp.ui.transaction.CategoryGrid
 import com.example.cashapp.ui.transaction.SubcategoryChips
@@ -160,7 +160,11 @@ private fun RuleEditScreen(state: RuleEditUiState, vm: RuleEditViewModel, onBack
             }
 
             SectionLabel(stringResource(R.string.form_category))
-            if (state.categoryError) Text(stringResource(R.string.form_category_error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            if (state.categoryError) Text(
+                stringResource(R.string.form_category_error),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
             CategoryGrid(state.categories, state.selectedCategoryId, accent, vm::onCategory)
             if (state.subcategories.isNotEmpty()) {
                 SectionLabel(stringResource(R.string.form_subcategory))

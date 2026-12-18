@@ -1,10 +1,10 @@
 package com.example.cashapp.data.remote
 
-import java.net.HttpURLConnection
-import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
  * Árfolyam-lekérés EUR alapon (terv.md 6. pont).

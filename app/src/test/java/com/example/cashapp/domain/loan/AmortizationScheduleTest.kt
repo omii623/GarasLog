@@ -3,13 +3,13 @@ package com.example.cashapp.domain.loan
 import com.example.cashapp.domain.loan.AmortizationSchedule.Event
 import com.example.cashapp.domain.loan.AmortizationSchedule.Params
 import com.example.cashapp.domain.model.PrepaymentMode
-import java.time.LocalDate
-import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import kotlin.math.abs
 
 class AmortizationScheduleTest {
 

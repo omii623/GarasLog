@@ -10,11 +10,11 @@ import com.example.cashapp.domain.model.Currency
 import com.example.cashapp.domain.model.LoanDirection
 import com.example.cashapp.domain.money.MoneyFormatter
 import com.example.cashapp.ui.home.HomeViewModel
-import java.time.LocalDate
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDate
 
 /** Egy kölcsön a listában / a részletek fejlécében, megformázva. */
 data class LoanItemUi(
@@ -34,6 +34,7 @@ data class LoanItemUi(
     val icon: String? = null,
 ) {
     val isClosed: Boolean get() = closedDate != null
+
     /** A „Rendezett” szekcióba kerül: visszafizetve vagy lezárva. */
     val isDone: Boolean get() = isSettled || isClosed
 }

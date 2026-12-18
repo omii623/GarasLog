@@ -144,7 +144,7 @@ private fun BankLoanDetailScreen(
         }
         // Összecsukva: az utolsó 2 befizetett és a következő 6 részlet.
         val visibleRows = if (showAll) state.rows
-            else state.rows.drop((state.paidCount - 2).coerceAtLeast(0)).take(8)
+        else state.rows.drop((state.paidCount - 2).coerceAtLeast(0)).take(8)
         LazyColumn(
             modifier = Modifier.padding(padding),
             contentPadding = PaddingValues(16.dp),
@@ -259,11 +259,24 @@ private fun Header(state: BankLoanDetailUiState, item: BankLoanItemUi) {
                 modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
             )
             Row(Modifier.padding(top = 6.dp)) {
-                Text(stringResource(R.string.bank_paid_percent, state.paidPercent), color = c.onHero, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                Text(stringResource(R.string.bank_months_progress, item.paidMonths, item.totalMonths), color = c.onHeroMuted, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.bank_paid_percent, state.paidPercent),
+                    color = c.onHero,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    stringResource(R.string.bank_months_progress, item.paidMonths, item.totalMonths),
+                    color = c.onHeroMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
             state.closedDate?.let {
-                Text(stringResource(R.string.loan_closed_info, formatDate(it, R.string.fmt_date)), color = c.onHeroMuted, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.loan_closed_info, formatDate(it, R.string.fmt_date)),
+                    color = c.onHeroMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
             if (state.note.isNotBlank()) {
                 Text(state.note, color = c.onHeroMuted, style = MaterialTheme.typography.bodySmall)

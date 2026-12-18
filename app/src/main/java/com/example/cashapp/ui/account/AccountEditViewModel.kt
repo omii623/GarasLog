@@ -41,8 +41,8 @@ class AccountEditViewModel(
     private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(AccountEditUiState(isNew = accountId == null))
-    val uiState: StateFlow<AccountEditUiState> = _state.asStateFlow()
+    private val _uiState = MutableStateFlow(AccountEditUiState(isNew = accountId == null))
+    val uiState: StateFlow<AccountEditUiState> = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch { load() }
@@ -52,13 +52,13 @@ class AccountEditViewModel(
         val currencies = currencyRepository.observeCurrencies().first()
         val account = accountId?.let { accountRepository.get(it) }
         if (account == null) {
-            _state.update {
+            _uiState.update {
                 it.copy(isLoading = false, currencies = currencies.values.toList(), currencyCode = settingsRepository.baseCurrency.first())
             }
             return
         }
         val decimals = currencies[account.currencyCode]?.decimals ?: 0
-        _state.update {
+        _uiState.update {
             it.copy(
                 isLoading = false,
                 name = account.name,
@@ -73,30 +73,30 @@ class AccountEditViewModel(
         }
     }
 
-    fun onNameChange(text: String) = _state.update { it.copy(name = text, nameError = false) }
+    fun onNameChange(text: String) = _uiState.update { it.copy(name = text, nameError = false) }
 
-    fun onCurrencySelect(code: String) = _state.update { if (it.currencyLocked) it else it.copy(currencyCode = code) }
+    fun onCurrencySelect(code: String) = _uiState.update { if (it.currencyLocked) it else it.copy(currencyCode = code) }
 
-    fun onInitialBalanceChange(text: String) = _state.update { it.copy(initialBalanceText = text, initialBalanceError = false) }
+    fun onInitialBalanceChange(text: String) = _uiState.update { it.copy(initialBalanceText = text, initialBalanceError = false) }
 
-    fun onColorSelect(color: Long) = _state.update { it.copy(color = color) }
+    fun onColorSelect(color: Long) = _uiState.update { it.copy(color = color) }
 
-    fun onIconSelect(icon: CategoryIcon) = _state.update { it.copy(icon = icon.encode()) }
+    fun onIconSelect(icon: CategoryIcon) = _uiState.update { it.copy(icon = icon.encode()) }
 
     fun save() {
-        val s = _state.value
+        val s = _uiState.value
         if (s.isLoading || s.isSaving) return
         val name = s.name.trim()
         val decimals = s.currencies.firstOrNull { it.code == s.currencyCode }?.decimals ?: 0
         val initial = AmountParser.parseSignedAmount(s.initialBalanceText, decimals)
         if (name.isEmpty() || initial == null) {
-            _state.update { it.copy(nameError = name.isEmpty(), initialBalanceError = initial == null) }
+            _uiState.update { it.copy(nameError = name.isEmpty(), initialBalanceError = initial == null) }
             return
         }
-        _state.update { it.copy(isSaving = true) }
+        _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             accountRepository.save(AccountDraft(accountId, name, s.currencyCode, initial, s.color, s.icon))
-            _state.update { it.copy(isSaving = false, isDone = true) }
+            _uiState.update { it.copy(isSaving = false, isDone = true) }
         }
     }
 
@@ -104,7 +104,7 @@ class AccountEditViewModel(
         val id = accountId ?: return
         viewModelScope.launch {
             accountRepository.delete(id)
-            _state.update { it.copy(isDone = true) }
+            _uiState.update { it.copy(isDone = true) }
         }
     }
 }

@@ -1,0 +1,32 @@
+# Kódstílus: a ktlint (./gradlew ktlintCheck / ktlintFormat) és az Android Studio is ezt követi.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{kt,kts}]
+indent_style = space
+indent_size = 4
+ktlint_code_style = intellij_idea
+max_line_length = 160
+# Compose-függvények nagybetűsek; a tesztek nevei magyar mondatok aláhúzásokkal.
+ktlint_function_naming_ignore_when_annotated_with = Composable, Test
+# A projekt tömör stílusa: a tördelést és a záró vesszőket a szerző dönti el, nem a ktlint.
+ktlint_standard_trailing-comma-on-call-site = disabled
+ktlint_standard_trailing-comma-on-declaration-site = disabled
+ktlint_standard_argument-list-wrapping = disabled
+ktlint_standard_parameter-list-wrapping = disabled
+ktlint_standard_function-signature = disabled
+ktlint_standard_class-signature = disabled
+ktlint_standard_statement-wrapping = disabled
+ktlint_standard_wrapping = disabled
+ktlint_standard_multiline-if-else = disabled
+ktlint_standard_function-literal = disabled
+ktlint_standard_binary-expression-wrapping = disabled
+ktlint_standard_multiline-loop = disabled
+ktlint_standard_blank-line-between-when-conditions = disabled
+ktlint_standard_chain-method-continuation = disabled
+ktlint_standard_function-expression-body = disabled

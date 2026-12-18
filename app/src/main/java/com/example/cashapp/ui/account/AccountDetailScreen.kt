@@ -1,6 +1,5 @@
 package com.example.cashapp.ui.account
 
-import com.example.cashapp.ui.components.TransactionRowUi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +42,7 @@ import com.example.cashapp.R
 import com.example.cashapp.ui.AppViewModelProvider
 import com.example.cashapp.ui.components.CategoryBadge
 import com.example.cashapp.ui.components.TransactionRow
+import com.example.cashapp.ui.components.TransactionRowUi
 import com.example.cashapp.ui.theme.CashTheme
 
 @Composable
@@ -138,7 +138,12 @@ private fun BalanceHeader(state: AccountDetailUiState, account: AccountItemUi) {
                     Text("${stringResource(R.string.acc_balance)} (${account.currencyCode})", color = c.onHeroMuted, style = MaterialTheme.typography.bodySmall)
                     if (state.isArchived) {
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.acc_archived_badge), color = c.warning, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        Text(
+                            stringResource(R.string.acc_archived_badge),
+                            color = c.warning,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
                     }
                 }
                 Text(

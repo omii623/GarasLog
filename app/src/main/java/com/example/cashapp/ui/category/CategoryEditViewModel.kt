@@ -57,8 +57,8 @@ class CategoryEditViewModel(
     private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(CategoryEditUiState(type = initialType, isNew = categoryId == null))
-    val uiState: StateFlow<CategoryEditUiState> = _state.asStateFlow()
+    private val _uiState = MutableStateFlow(CategoryEditUiState(type = initialType, isNew = categoryId == null))
+    val uiState: StateFlow<CategoryEditUiState> = _uiState.asStateFlow()
 
     private val removedSubIds = mutableListOf<Long>()
     private var nextKey = 1L
@@ -72,14 +72,14 @@ class CategoryEditViewModel(
         val base = settingsRepository.baseCurrency.first()
         val loaded = categoryId?.let { categoryRepository.loadForEdit(it) }
         if (loaded == null) {
-            _state.update {
+            _uiState.update {
                 it.copy(isLoading = false, currencies = currencies.values.toList(), budgetCurrency = base)
             }
             return
         }
         val budget = loaded.budget
         val budgetCurrency = budget?.currencyCode ?: base
-        _state.update {
+        _uiState.update {
             it.copy(
                 isLoading = false,
                 type = loaded.category.type,
@@ -101,36 +101,36 @@ class CategoryEditViewModel(
 
     // ------------------------------------------------------------------ alap adatok
 
-    fun onNameChange(text: String) = _state.update { it.copy(name = text, nameError = false) }
+    fun onNameChange(text: String) = _uiState.update { it.copy(name = text, nameError = false) }
 
-    fun onColorSelect(color: Long) = _state.update { it.copy(color = color) }
+    fun onColorSelect(color: Long) = _uiState.update { it.copy(color = color) }
 
     /** Ikon vagy betű választása. */
-    fun onIconSelect(icon: CategoryIcon) = _state.update { it.copy(icon = icon.encode()) }
+    fun onIconSelect(icon: CategoryIcon) = _uiState.update { it.copy(icon = icon.encode()) }
 
     /** Csak új kategóriánál választható (meglévőnél a tételek miatt nem váltható). */
-    fun onTypeSelect(type: CategoryType) = _state.update { if (it.isNew) it.copy(type = type) else it }
+    fun onTypeSelect(type: CategoryType) = _uiState.update { if (it.isNew) it.copy(type = type) else it }
 
     // ------------------------------------------------------------------ alkategóriák
 
     fun addSubcategory(name: String) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
-        _state.update { it.copy(subcategories = it.subcategories + EditableSubcategory(nextKey++, null, trimmed)) }
+        _uiState.update { it.copy(subcategories = it.subcategories + EditableSubcategory(nextKey++, null, trimmed)) }
     }
 
     fun renameSubcategory(key: Long, name: String) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
-        _state.update { s -> s.copy(subcategories = s.subcategories.map { if (it.key == key) it.copy(name = trimmed) else it }) }
+        _uiState.update { s -> s.copy(subcategories = s.subcategories.map { if (it.key == key) it.copy(name = trimmed) else it }) }
     }
 
-    fun removeSubcategory(key: Long) = _state.update { s ->
+    fun removeSubcategory(key: Long) = _uiState.update { s ->
         s.subcategories.firstOrNull { it.key == key }?.id?.let(removedSubIds::add)
         s.copy(subcategories = s.subcategories.filterNot { it.key == key })
     }
 
-    fun moveSubcategory(key: Long, delta: Int) = _state.update { s ->
+    fun moveSubcategory(key: Long, delta: Int) = _uiState.update { s ->
         val list = s.subcategories.toMutableList()
         val from = list.indexOfFirst { it.key == key }
         val to = from + delta
@@ -141,30 +141,30 @@ class CategoryEditViewModel(
 
     // ------------------------------------------------------------------ költségkeret
 
-    fun onBudgetEnabledChange(enabled: Boolean) = _state.update { it.copy(budgetEnabled = enabled, budgetAmountError = false) }
+    fun onBudgetEnabledChange(enabled: Boolean) = _uiState.update { it.copy(budgetEnabled = enabled, budgetAmountError = false) }
 
-    fun onBudgetAmountChange(text: String) = _state.update { it.copy(budgetAmountText = text, budgetAmountError = false) }
+    fun onBudgetAmountChange(text: String) = _uiState.update { it.copy(budgetAmountText = text, budgetAmountError = false) }
 
-    fun onBudgetCurrencySelect(code: String) = _state.update { it.copy(budgetCurrency = code) }
+    fun onBudgetCurrencySelect(code: String) = _uiState.update { it.copy(budgetCurrency = code) }
 
-    fun onBudgetThresholdChange(percent: Int) = _state.update { it.copy(budgetThreshold = percent.coerceIn(10, 100)) }
+    fun onBudgetThresholdChange(percent: Int) = _uiState.update { it.copy(budgetThreshold = percent.coerceIn(10, 100)) }
 
-    fun onBudgetNotifyChange(notify: Boolean) = _state.update { it.copy(budgetNotify = notify) }
+    fun onBudgetNotifyChange(notify: Boolean) = _uiState.update { it.copy(budgetNotify = notify) }
 
     // ------------------------------------------------------------------ mentés / törlés
 
     fun save() {
-        val s = _state.value
+        val s = _uiState.value
         if (s.isSaving || s.isLoading) return
         val name = s.name.trim()
         val decimals = s.currencies.firstOrNull { it.code == s.budgetCurrency }?.decimals ?: 0
         val budgetMinor = if (s.supportsBudget && s.budgetEnabled) AmountParser.parseAmount(s.budgetAmountText, decimals) else null
         val budgetInvalid = s.supportsBudget && s.budgetEnabled && budgetMinor == null
         if (name.isEmpty() || budgetInvalid) {
-            _state.update { it.copy(nameError = name.isEmpty(), budgetAmountError = budgetInvalid) }
+            _uiState.update { it.copy(nameError = name.isEmpty(), budgetAmountError = budgetInvalid) }
             return
         }
-        _state.update { it.copy(isSaving = true) }
+        _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             categoryRepository.save(
                 CategoryDraft(
@@ -178,7 +178,7 @@ class CategoryEditViewModel(
                     budget = budgetMinor?.let { BudgetDraft(it, s.budgetCurrency, s.budgetThreshold, s.budgetNotify) },
                 )
             )
-            _state.update { it.copy(isSaving = false, isDone = true) }
+            _uiState.update { it.copy(isSaving = false, isDone = true) }
         }
     }
 
@@ -186,7 +186,7 @@ class CategoryEditViewModel(
         val id = categoryId ?: return
         viewModelScope.launch {
             categoryRepository.deleteCategory(id)
-            _state.update { it.copy(isDone = true) }
+            _uiState.update { it.copy(isDone = true) }
         }
     }
 }

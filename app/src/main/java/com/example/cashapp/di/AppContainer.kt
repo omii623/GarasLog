@@ -6,10 +6,10 @@ import com.example.cashapp.data.backup.BackupManager
 import com.example.cashapp.data.local.CashDatabase
 import com.example.cashapp.data.local.seed.DatabaseSeeder
 import com.example.cashapp.data.repository.AccountRepository
-import com.example.cashapp.data.repository.CategoryRepository
-import com.example.cashapp.data.repository.ExchangeRateRepository
-import com.example.cashapp.data.repository.CurrencyRepository
 import com.example.cashapp.data.repository.BankLoanRepository
+import com.example.cashapp.data.repository.CategoryRepository
+import com.example.cashapp.data.repository.CurrencyRepository
+import com.example.cashapp.data.repository.ExchangeRateRepository
 import com.example.cashapp.data.repository.LoanRepository
 import com.example.cashapp.data.repository.RecurringRepository
 import com.example.cashapp.data.repository.ReportRepository
@@ -17,8 +17,8 @@ import com.example.cashapp.data.repository.TransactionRepository
 import com.example.cashapp.data.session.SessionDefaults
 import com.example.cashapp.data.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
@@ -32,6 +32,7 @@ class AppContainer(context: Context) {
     private val database: CashDatabase = CashDatabase.build(context)
 
     val settingsRepository = SettingsRepository(context)
+
     /** Csak a futó alkalmazásra érvényes alapértékek (pl. a legutóbb választott számla). */
     val sessionDefaults = SessionDefaults()
     val currencyRepository = CurrencyRepository(database.currencyDao(), database.exchangeRateDao())

@@ -3,6 +3,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
+    alias(libs.plugins.ktlint)
+    alias(libs.plugins.roborazzi)
+    alias(libs.plugins.kover)
 }
 
 /** Az aktuális git commit rövid hash-e (ha nincs git, „dev”) – a verziószám mellé kerül. */
@@ -55,10 +58,40 @@ android {
         // A migrációs tesztek (MigrationTestHelper) az exportált séma JSON-okból dolgoznak.
         getByName("androidTest").assets.directories.add("$projectDir/schemas")
     }
+    testOptions {
+        // Képernyőkép-tesztek (Robolectric + Roborazzi): a JVM-en is elérhetők az app erőforrásai.
+        unitTests.isIncludeAndroidResources = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+ktlint {
+    // A ktlint verziója (a pluginé külön); a szabályok az .editorconfig-ban.
+    version.set("1.8.0")
+    filter {
+        exclude { it.file.path.contains("/build/") || it.file.path.contains("\\build\\") }
+    }
+}
+
+kover {
+    // Lefedettség a unit tesztekből (a CI összefoglalójában jelenik meg; tájékoztató, nem bukik el tőle a build).
+    reports {
+        filters {
+            excludes {
+                // Generált kód: Room DAO-implementációk, BuildConfig, Compose-segédosztályok.
+                classes("*_Impl", "*_Impl\$*", "*.BuildConfig", "*ComposableSingletons*")
+                annotatedBy("androidx.compose.ui.tooling.preview.Preview")
+            }
+        }
+    }
+}
+
+roborazzi {
+    // A referencia képek verziókövetve; újrarögzítés: ./gradlew :app:recordRoborazziDebug
+    outputDir.set(file("src/test/screenshots"))
 }
 
 room {
@@ -92,6 +125,15 @@ dependencies {
     implementation(libs.androidx.work.runtime)
 
     testImplementation(libs.junit)
+    // Képernyőkép-tesztek emulátor nélkül: Robolectric rajzol, a Roborazzi összeveti a mentett képekkel.
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     // valódi org.json a unit tesztekhez (az android.jar-ban csak üres csonk van)
     testImplementation(libs.org.json)
 

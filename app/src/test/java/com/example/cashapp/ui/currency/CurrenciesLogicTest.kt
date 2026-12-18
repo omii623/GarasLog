@@ -44,8 +44,8 @@ class CurrenciesLogicTest {
     @Test fun `átváltó minden más pénznemre`() {
         val result = CurrenciesViewModel.convertAll("100", eur, currencies, conv).associate { it.currency.code to it.text }
         assertEquals(setOf("HUF", "RSD", "USD"), result.keys)
-        assertTrue(result.getValue("HUF")!!.startsWith("40"))   // 40 000 Ft
-        assertTrue(result.getValue("USD")!!.contains("125"))     // 125,00 $
+        assertTrue(result.getValue("HUF")!!.startsWith("40")) // 40 000 Ft
+        assertTrue(result.getValue("USD")!!.contains("125")) // 125,00 $
     }
 
     @Test fun `átváltó érvénytelen összegre üres`() {

@@ -20,7 +20,6 @@ import com.example.cashapp.domain.money.MoneyFormatter
 import com.example.cashapp.ui.components.TransactionRowMapper
 import com.example.cashapp.ui.components.TransactionRowUi
 import com.example.cashapp.ui.home.HomeViewModel
-import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,6 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import java.time.LocalDate
 
 data class TransactionsUiState(
     val isLoading: Boolean = true,

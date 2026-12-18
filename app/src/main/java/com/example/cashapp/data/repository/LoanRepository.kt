@@ -8,8 +8,8 @@ import com.example.cashapp.data.local.model.LoanWithBalance
 import com.example.cashapp.data.local.model.TransactionListItem
 import com.example.cashapp.domain.loan.LoanMath
 import com.example.cashapp.domain.model.LoanOpeningPart
-import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 /**
  * Magánkölcsönök. Minden pénzmozgás egy rendes bevétel/kiadás tétel a kiválasztott számlán

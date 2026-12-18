@@ -108,6 +108,7 @@ object AmortizationSchedule {
         var growth = BigDecimal.ONE.add(LoanCalculator.monthlyRate(thm))
         var payment = params.paymentOverrideMinor
             ?: LoanCalculator.calculate(params.principalMinor, thm, params.months).monthlyPaymentMinor
+
         /** Hátralévő hónapok a jelenlegi terv szerint (null: rövidebb futamidő – amíg a hátralék el nem fogy). */
         var remaining: Int? = params.months
         var balance = BigDecimal.valueOf(params.principalMinor)

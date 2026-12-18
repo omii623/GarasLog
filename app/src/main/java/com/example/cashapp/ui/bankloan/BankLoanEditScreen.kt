@@ -56,15 +56,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cashapp.R
 import com.example.cashapp.domain.model.BankLoanKind
 import com.example.cashapp.ui.AppViewModelProvider
+import com.example.cashapp.ui.components.ColorPicker
 import com.example.cashapp.ui.components.ConfirmDialog
 import com.example.cashapp.ui.components.DateField
 import com.example.cashapp.ui.components.DropdownSelector
+import com.example.cashapp.ui.components.IconPicker
 import com.example.cashapp.ui.components.SaveErrorDialog
 import com.example.cashapp.ui.components.formatDate
 import com.example.cashapp.ui.loan.SectionTitle
 import com.example.cashapp.ui.theme.CashTheme
-import com.example.cashapp.ui.components.ColorPicker
-import com.example.cashapp.ui.components.IconPicker
 
 /** @param onDone mentés után a hitel azonosítójával (új hitelnél a részletek oldal nyílik), vissza / törlés után `null`. */
 @Composable
@@ -337,7 +337,11 @@ private fun PreviewCard(preview: BankLoanPreview?) {
                 }
             }
             preview?.lastDue?.let {
-                Text(stringResource(R.string.bank_preview_end, formatDate(it, R.string.fmt_date)), color = c.onHeroMuted, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.bank_preview_end, formatDate(it, R.string.fmt_date)),
+                    color = c.onHeroMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
             preview?.currentBalance?.let {
                 Text(

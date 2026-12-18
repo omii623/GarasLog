@@ -1,7 +1,7 @@
 package com.example.cashapp.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,9 +71,9 @@ fun TransactionRow(item: TransactionRowUi, modifier: Modifier = Modifier, onClic
         // Banki hitel tétele mindig törlesztés (csökken a tartozás) – mint a magánkölcsönnél.
         item.bankLoanName != null -> stringResource(R.string.loan_row_decrease, item.bankLoanName)
         else -> when (item.type) {
-        TransactionType.EXCHANGE -> stringResource(R.string.tx_exchange_title, item.fromCurrency, item.toCurrency ?: "?")
-        else -> listOfNotNull(item.categoryName, item.subcategoryName).joinToString(" · ")
-            .ifEmpty { stringResource(R.string.tx_uncategorized) }
+            TransactionType.EXCHANGE -> stringResource(R.string.tx_exchange_title, item.fromCurrency, item.toCurrency ?: "?")
+            else -> listOfNotNull(item.categoryName, item.subcategoryName).joinToString(" · ")
+                .ifEmpty { stringResource(R.string.tx_uncategorized) }
         }
     }
     val subtitle = listOfNotNull(relativeDate(item.date), item.rateText ?: item.accountName).joinToString(" · ")

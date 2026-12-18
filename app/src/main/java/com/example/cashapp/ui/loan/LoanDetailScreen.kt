@@ -173,7 +173,7 @@ fun LoanDetailScreen(
         ConfirmDialog(
             title = stringResource(R.string.loan_close_title),
             text = if (loan.canRepay) stringResource(R.string.loan_close_text_remaining, loan.outstanding)
-                else stringResource(R.string.loan_close_text),
+            else stringResource(R.string.loan_close_text),
             confirmLabel = stringResource(R.string.loan_close),
             onConfirm = { confirmClose = false; onClose() },
             onDismiss = { confirmClose = false },
@@ -208,7 +208,7 @@ private fun Header(state: LoanDetailUiState, loan: LoanItemUi) {
                     val closedOn = formatDate(date, R.string.fmt_date)
                     // A lezáráskor le nem fizetett, leírt rész (ha volt).
                     val text = if (!loan.isSettled) stringResource(R.string.loan_closed_info_remaining, closedOn, loan.outstanding)
-                        else stringResource(R.string.loan_closed_info, closedOn)
+                    else stringResource(R.string.loan_closed_info, closedOn)
                     Text(text, color = c.onHeroMuted, style = MaterialTheme.typography.bodySmall)
                 }
                 state.opening?.let {

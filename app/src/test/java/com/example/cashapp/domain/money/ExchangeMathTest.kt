@@ -8,7 +8,9 @@ import org.junit.Test
 
 class ExchangeMathTest {
     @Test fun `HUF → EUR fordítva látszik`() = assertTrue(ExchangeMath.isDisplayInverted(1 / 363.0, 0, 2))
+
     @Test fun `EUR → HUF egyenesen látszik`() = assertFalse(ExchangeMath.isDisplayInverted(363.0, 2, 0))
+
     @Test fun `tárolt árfolyam nélkül tizedesből tippel`() = assertTrue(ExchangeMath.isDisplayInverted(null, 0, 2))
 
     @Test fun `oda-vissza`() {
