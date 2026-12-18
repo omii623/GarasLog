@@ -11,6 +11,7 @@ import com.example.cashapp.data.repository.BankLoanRepository
 import com.example.cashapp.data.repository.CategoryRepository
 import com.example.cashapp.data.repository.CurrencyRepository
 import com.example.cashapp.data.repository.TransactionRepository
+import com.example.cashapp.data.session.SessionDefaults
 import com.example.cashapp.domain.model.CategoryType
 import com.example.cashapp.domain.model.Currency
 import com.example.cashapp.domain.model.TransactionType
@@ -40,6 +41,8 @@ class TransactionFormViewModel(
     private val currencyRepository: CurrencyRepository,
     private val transactionRepository: TransactionRepository,
     private val bankLoanRepository: BankLoanRepository? = null,
+    /** Az app futása alatt megjegyzett számla (új tételnél ez az alapértelmezett). */
+    private val sessionDefaults: SessionDefaults? = null,
 ) : ViewModel() {
 
     init {
@@ -101,7 +104,13 @@ class TransactionFormViewModel(
         val isLoaded: Boolean = false,
     )
 
-    private val input = MutableStateFlow(Input(isLoaded = editId == null))
+    private val input = MutableStateFlow(
+        Input(
+            isLoaded = editId == null,
+            // Új tétel: a legutóbb mentett új tétel számlája (ha még aktív; különben az első számla).
+            accountId = if (editId == null) sessionDefaults?.lastTransactionAccountId else null,
+        )
+    )
 
     /** Szerkesztett tétel eredeti (esetleg archivált) hivatkozásai. */
     private data class Pinned(
@@ -174,6 +183,8 @@ class TransactionFormViewModel(
                 if (editId == null) transactionRepository.saveIncomeOrExpense(draft)
                 else transactionRepository.updateIncomeOrExpense(editId, draft)
             }.isSuccess
+            // Új tétel mentése után a számla megjegyezve: a következő új bevétel / kiadás is ide kerül.
+            if (ok && editId == null) sessionDefaults?.lastTransactionAccountId = draft.accountId
             input.update { it.copy(isSaving = false, isSaved = ok, saveFailed = !ok) }
         }
     }

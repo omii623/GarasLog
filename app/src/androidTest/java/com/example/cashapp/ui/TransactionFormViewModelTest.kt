@@ -3,13 +3,16 @@ package com.example.cashapp.ui
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.cashapp.data.TestDb
 import com.example.cashapp.data.local.CashDatabase
+import com.example.cashapp.data.local.entity.AccountEntity
 import com.example.cashapp.data.repository.AccountRepository
 import com.example.cashapp.data.repository.CategoryRepository
 import com.example.cashapp.data.repository.CurrencyRepository
 import com.example.cashapp.data.repository.TransactionRepository
+import com.example.cashapp.data.session.SessionDefaults
 import com.example.cashapp.domain.model.TransactionType
 import com.example.cashapp.ui.transaction.TransactionFormViewModel
 import java.time.LocalDate
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -40,14 +43,40 @@ class TransactionFormViewModelTest {
     @After
     fun tearDown() = db.close()
 
-    private fun viewModel(editId: Long? = null) = TransactionFormViewModel(
-        TransactionType.EXPENSE,
+    private fun viewModel(
+        editId: Long? = null,
+        defaults: SessionDefaults? = null,
+        type: TransactionType = TransactionType.EXPENSE,
+    ) = TransactionFormViewModel(
+        type,
         editId,
         AccountRepository(db),
         CategoryRepository(db),
         CurrencyRepository(db.currencyDao(), db.exchangeRateDao()),
         TransactionRepository(db.transactionDao()),
+        sessionDefaults = defaults,
     )
+
+    /** Egy második (nem az első) HUF számla. */
+    private suspend fun secondAccount(): Long =
+        db.accountDao().insert(AccountEntity(name = "Bankszámla", currencyCode = "HUF", color = 0xFF0000FF, icon = "bank", sortOrder = 1))
+
+    /** Új kiadás mentése a megadott számlára (null: az űrlap alapértelmezett számlája). */
+    private suspend fun saveExpense(defaults: SessionDefaults?, accountId: Long? = null, amount: String = "1000") = coroutineScope {
+        val vm = viewModel(defaults = defaults)
+        val job = keepSubscribed(vm.uiState)
+        vm.uiState.awaitState { !it.isLoading }
+        accountId?.let { id ->
+            vm.onAccountSelect(id)
+            vm.uiState.awaitState { it.account?.id == id }
+        }
+        vm.onAmountChange(amount)
+        vm.onCategorySelect(categoryId)
+        vm.uiState.awaitState { it.draft != null }
+        vm.save()
+        vm.uiState.awaitState { it.isSaved }
+        job.cancel()
+    }
 
     private suspend fun transactions() = db.transactionDao().observeRecent(10).first()
 
@@ -155,5 +184,76 @@ class TransactionFormViewModelTest {
         edit.uiState.awaitState { it.isSaved }
         assertTrue(transactions().isEmpty())
         job.cancel()
+    }
+
+    // ------------------------------------------------------------------ számla megjegyzése az app futása alatt
+
+    @Test
+    fun valasztott_szamla_a_kovetkezo_uj_tetel_alapertelmezese() = runBlocking {
+        val second = secondAccount()
+        val defaults = SessionDefaults()
+        assertEquals(accountId, viewModel(defaults = defaults).uiState.awaitState { !it.isLoading }.account?.id)
+
+        saveExpense(defaults, accountId = second)
+        assertEquals(second, defaults.lastTransactionAccountId)
+
+        // A következő új kiadás és bevétel is a második számlával indul.
+        assertEquals(second, viewModel(defaults = defaults).uiState.awaitState { !it.isLoading }.account?.id)
+        val income = viewModel(defaults = defaults, type = TransactionType.INCOME)
+        assertEquals(second, income.uiState.awaitState { !it.isLoading }.account?.id)
+
+        // Alapértelmezett számlával mentve is megmarad.
+        saveExpense(defaults)
+        assertEquals(second, db.transactionDao().getById(transactions().maxOf { it.id })!!.accountId)
+    }
+
+    @Test
+    fun ujrainditas_utan_ismet_az_elso_szamla() = runBlocking {
+        val second = secondAccount()
+        val defaults = SessionDefaults()
+        saveExpense(defaults, accountId = second)
+
+        defaults.reset() // az app új indítása (MainActivity)
+        assertEquals(accountId, viewModel(defaults = defaults).uiState.awaitState { !it.isLoading }.account?.id)
+    }
+
+    @Test
+    fun kivalasztas_mentes_nelkul_nem_jegyzodik_meg() = runBlocking {
+        val second = secondAccount()
+        val defaults = SessionDefaults()
+        val vm = viewModel(defaults = defaults)
+        vm.uiState.awaitState { !it.isLoading }
+        vm.onAccountSelect(second)
+        vm.uiState.awaitState { it.account?.id == second }
+        assertNull(defaults.lastTransactionAccountId)
+    }
+
+    @Test
+    fun szerkesztes_nem_irja_at_a_megjegyzett_szamlat() = runBlocking {
+        val second = secondAccount()
+        val defaults = SessionDefaults()
+        saveExpense(null, accountId = accountId) // meglévő tétel az első számlán
+        val id = transactions().single().id
+        defaults.lastTransactionAccountId = second
+
+        val edit = viewModel(editId = id, defaults = defaults)
+        val job = keepSubscribed(edit.uiState)
+        // Szerkesztésnél a tétel saját számlája látszik, nem a megjegyzett.
+        assertEquals(accountId, edit.uiState.awaitState { !it.isLoading }.account?.id)
+        edit.onAmountChange("3000")
+        edit.uiState.awaitState { it.draft?.amountMinor == 3_000L }
+        edit.save()
+        edit.uiState.awaitState { it.isSaved }
+        job.cancel()
+        assertEquals(second, defaults.lastTransactionAccountId)
+    }
+
+    @Test
+    fun archivalt_megjegyzett_szamla_helyett_az_elso() = runBlocking {
+        val second = secondAccount()
+        val defaults = SessionDefaults()
+        saveExpense(defaults, accountId = second)
+        AccountRepository(db).setArchived(second, true)
+        assertEquals(accountId, viewModel(defaults = defaults).uiState.awaitState { !it.isLoading }.account?.id)
     }
 }

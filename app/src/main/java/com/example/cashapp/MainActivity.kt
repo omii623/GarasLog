@@ -25,12 +25,15 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val settings = (application as CashApplication).container.settingsRepository
+        val container = (application as CashApplication).container
+        val settings = container.settingsRepository
         if (savedInstanceState == null) {
             handleIntent(intent)
             // Új indításkor (nem forgatás / nyelvváltás utáni újralétrehozáskor) az összegek elrejtése
             // a Beállításokban megadott alapérték szerint; a szem ikonnal váltott állapot elvész.
             settings.resetHideAmountsToDefault()
+            // A futás alatt megjegyzett értékek (pl. a legutóbb választott számla) is elvesznek.
+            container.sessionDefaults.reset()
         }
         setContent {
             val themeMode by settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)

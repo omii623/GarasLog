@@ -14,6 +14,7 @@ import com.example.cashapp.data.repository.LoanRepository
 import com.example.cashapp.data.repository.RecurringRepository
 import com.example.cashapp.data.repository.ReportRepository
 import com.example.cashapp.data.repository.TransactionRepository
+import com.example.cashapp.data.session.SessionDefaults
 import com.example.cashapp.data.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -31,6 +32,8 @@ class AppContainer(context: Context) {
     private val database: CashDatabase = CashDatabase.build(context)
 
     val settingsRepository = SettingsRepository(context)
+    /** Csak a futó alkalmazásra érvényes alapértékek (pl. a legutóbb választott számla). */
+    val sessionDefaults = SessionDefaults()
     val currencyRepository = CurrencyRepository(database.currencyDao(), database.exchangeRateDao())
     val accountRepository = AccountRepository(database)
     val categoryRepository = CategoryRepository(database)
