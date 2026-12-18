@@ -1,6 +1,11 @@
 name: CodeQL
 
 # A GitHub biztonsági kódelemzése (nyilvános repóban ingyenes). Az eredmények a repó Security fülén látszanak.
+#
+# Jelenleg a GitHub Actions workflow-kat elemzi (pl. jogosultságok, nem megbízható bemenet a parancsokban).
+# A Kotlin-kód elemzése azért nincs bekapcsolva, mert a CodeQL (2.27.7) csak a Kotlin 2.4.30 alatti
+# verzióit támogatja, a projekt pedig 2.5-öt használ. Ha a CodeQL támogatja: languages: java-kotlin,
+# build-mode: manual, és egy fordítás lépés: ./gradlew :app:compileDebugKotlin --no-build-cache --rerun-tasks
 on:
   push:
     branches: [develop, master]
@@ -18,31 +23,20 @@ permissions:
 
 jobs:
   analyze:
-    name: CodeQL (Kotlin)
+    name: CodeQL (Actions)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions:
       contents: read
       security-events: write
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v5
 
       - uses: github/codeql-action/init@v4
         with:
-          languages: java-kotlin
-          build-mode: manual
-
-      # A Kotlin-elemzéshez a fordítást a CodeQL figyeli; gyorsítótár nélkül, hogy minden fájl lefordul.
-      - name: Fordítás
-        run: |
-          chmod +x gradlew
-          ./gradlew :app:compileDebugKotlin --no-build-cache --no-configuration-cache --rerun-tasks
+          languages: actions
+          build-mode: none
 
       - uses: github/codeql-action/analyze@v4
         with:
-          category: /language:java-kotlin
+          category: /language:actions
