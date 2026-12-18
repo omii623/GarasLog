@@ -14,7 +14,8 @@ val gitHash: String = providers.exec {
 android {
     namespace = "com.example.cashapp"
     compileSdk {
-        version = release(37)
+        // 37.1: a Compose 1.13 (BOM 2026.12) könyvtárai legalább ezt kérik (checkAarMetadata).
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
@@ -103,5 +104,8 @@ dependencies {
         // A room-testing (séma JSON beolvasás) legalább 1.8.1-et igényel; az app futási classpath-ja
         // 1.7.3-at hozna, és a teszt APK-nak ahhoz kell igazodnia → AbstractMethodError.
         implementation(libs.kotlinx.serialization.core)
+        // A coroutines-test és az app futási classpath-ja ugyanazt a coroutines verziót kapja: más könyvtárak
+        // régebbit hoznának, és a teszt APK ahhoz igazodna → NoSuchMethodError (runBlockingK).
+        implementation(libs.kotlinx.coroutines.android)
     }
 }
