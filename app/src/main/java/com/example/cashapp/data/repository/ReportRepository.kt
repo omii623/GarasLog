@@ -4,9 +4,9 @@ import com.example.cashapp.data.local.dao.TransactionDao
 import com.example.cashapp.domain.model.TransactionType
 import com.example.cashapp.domain.report.ReportCalculator.Entry
 import com.example.cashapp.domain.report.ReportCalculator.GroupAmount
-import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 
 /** Kimutatások adatai (csak olvasás). A számítás a [com.example.cashapp.domain.report.ReportCalculator]-ban van. */
 class ReportRepository(private val dao: TransactionDao) {

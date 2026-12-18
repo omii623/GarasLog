@@ -11,15 +11,13 @@ import com.example.cashapp.data.local.entity.CurrencyEntity
 import com.example.cashapp.data.local.entity.LoanEntity
 import com.example.cashapp.data.local.entity.TransactionEntity
 import com.example.cashapp.data.repository.LoanRepository
-import com.example.cashapp.domain.model.LoanDirection
 import com.example.cashapp.data.repository.RecurringRepository
 import com.example.cashapp.data.settings.SettingsRepository
-import com.example.cashapp.domain.model.TransactionType
 import com.example.cashapp.domain.model.BankLoanEventType
 import com.example.cashapp.domain.model.BankLoanKind
+import com.example.cashapp.domain.model.LoanDirection
 import com.example.cashapp.domain.model.PrepaymentMode
-import java.io.File
-import java.time.LocalDate
+import com.example.cashapp.domain.model.TransactionType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -28,6 +26,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.time.LocalDate
 
 /** JSON mentés → visszaállítás: a táblák tartalma változatlanul visszajön. */
 @RunWith(AndroidJUnit4::class)

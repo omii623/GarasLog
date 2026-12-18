@@ -1,6 +1,5 @@
 package com.example.cashapp.ui.category
 
-import com.example.cashapp.ui.components.currencyLabel
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,6 +45,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -56,6 +58,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,17 +73,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cashapp.R
 import com.example.cashapp.domain.model.CategoryIcon
 import com.example.cashapp.domain.model.CategoryType
+import com.example.cashapp.ui.AppViewModelProvider
 import com.example.cashapp.ui.components.CategoryBadge
 import com.example.cashapp.ui.components.ColorPicker
-import com.example.cashapp.ui.components.IconPicker
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.example.cashapp.ui.AppViewModelProvider
 import com.example.cashapp.ui.components.ConfirmDialog
 import com.example.cashapp.ui.components.DropdownSelector
+import com.example.cashapp.ui.components.IconPicker
 import com.example.cashapp.ui.components.TextInputDialog
+import com.example.cashapp.ui.components.currencyLabel
 import com.example.cashapp.ui.theme.CashTheme
 import kotlin.math.roundToInt
 

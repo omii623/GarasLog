@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,15 +56,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cashapp.R
+import com.example.cashapp.domain.model.CategoryIcon
 import com.example.cashapp.domain.model.LoanDirection
 import com.example.cashapp.ui.AppViewModelProvider
 import com.example.cashapp.ui.components.ColorPicker
 import com.example.cashapp.ui.components.ConfirmDialog
-import com.example.cashapp.ui.components.IconPicker
-import com.example.cashapp.domain.model.CategoryIcon
-import androidx.compose.foundation.layout.Spacer
 import com.example.cashapp.ui.components.DateField
 import com.example.cashapp.ui.components.DropdownSelector
+import com.example.cashapp.ui.components.IconPicker
 import com.example.cashapp.ui.components.SaveErrorDialog
 import com.example.cashapp.ui.components.currencyLabel
 import com.example.cashapp.ui.theme.CashTheme

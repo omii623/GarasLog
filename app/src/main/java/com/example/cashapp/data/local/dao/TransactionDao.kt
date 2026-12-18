@@ -14,8 +14,8 @@ import com.example.cashapp.data.local.model.GroupTotal
 import com.example.cashapp.data.local.model.TransactionListItem
 import com.example.cashapp.data.local.model.TypeCurrencyTotal
 import com.example.cashapp.domain.model.TransactionType
-import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 /** Listaelem lekérdezés közös része ([TransactionListItem] mezői). */
 private const val LIST_SELECT = """
@@ -94,7 +94,6 @@ interface TransactionDao {
         categoryId: Long?,
         query: String,
     ): Flow<List<TransactionListItem>>
-
 
     /**
      * Bevétel/kiadás összegek a [from]..[to] (zárt) intervallumban, a **számla pénznemében**

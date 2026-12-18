@@ -33,7 +33,10 @@ internal fun TypeToConfirmDialog(word: String, onConfirm: () -> Unit, onDismiss:
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = matches) {
-                Text(stringResource(R.string.set_reset_all), color = if (matches) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f))
+                Text(
+                    stringResource(R.string.set_reset_all),
+                    color = if (matches) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                )
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },

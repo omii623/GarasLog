@@ -7,11 +7,11 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.example.cashapp.CashApplication
+import kotlinx.coroutines.flow.first
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.flow.first
 
 /**
  * Napi háttérfeladat: létrehozza az esedékes ismétlődő tételeket, és ha van jóváhagyandó,

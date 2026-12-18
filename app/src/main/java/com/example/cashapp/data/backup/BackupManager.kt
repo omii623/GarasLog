@@ -8,9 +8,9 @@ import com.example.cashapp.data.local.CashDatabase
 import com.example.cashapp.data.local.seed.DefaultData
 import com.example.cashapp.data.repository.RecurringRepository
 import com.example.cashapp.data.settings.SettingsRepository
-import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 /**
  * Export / import (terv.md 4.11):

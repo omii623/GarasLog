@@ -30,8 +30,8 @@ sealed interface BackupError {
 
 class BackupViewModel(private val backupManager: BackupManager) : ViewModel() {
 
-    private val _state = MutableStateFlow(BackupUiState())
-    val uiState: StateFlow<BackupUiState> = _state.asStateFlow()
+    private val _uiState = MutableStateFlow(BackupUiState())
+    val uiState: StateFlow<BackupUiState> = _uiState.asStateFlow()
 
     private var pendingBackup: Backup? = null
 
@@ -41,15 +41,15 @@ class BackupViewModel(private val backupManager: BackupManager) : ViewModel() {
 
     /** 1. lépés: a fájl beolvasása és ellenőrzése, majd megerősítés kérése. */
     fun pickRestoreFile(uri: Uri) {
-        if (_state.value.isWorking) return
-        _state.update { it.copy(isWorking = true, error = null) }
+        if (_uiState.value.isWorking) return
+        _uiState.update { it.copy(isWorking = true, error = null) }
         viewModelScope.launch {
             runCatching { backupManager.readBackup(uri) }
                 .onSuccess { b ->
                     pendingBackup = b
-                    _state.update { it.copy(isWorking = false, pendingRestore = backupManager.summarize(b)) }
+                    _uiState.update { it.copy(isWorking = false, pendingRestore = backupManager.summarize(b)) }
                 }
-                .onFailure { e -> _state.update { it.copy(isWorking = false, error = errorText(e)) } }
+                .onFailure { e -> _uiState.update { it.copy(isWorking = false, error = errorText(e)) } }
         }
     }
 
@@ -57,29 +57,29 @@ class BackupViewModel(private val backupManager: BackupManager) : ViewModel() {
     fun confirmRestore() {
         val backup = pendingBackup ?: return
         pendingBackup = null
-        _state.update { it.copy(pendingRestore = null, isWorking = true) }
+        _uiState.update { it.copy(pendingRestore = null, isWorking = true) }
         viewModelScope.launch {
             runCatching { backupManager.restore(backup) }
-                .onSuccess { _state.update { it.copy(isWorking = false, message = BackupMessage.RESTORED) } }
-                .onFailure { e -> _state.update { it.copy(isWorking = false, error = errorText(e)) } }
+                .onSuccess { _uiState.update { it.copy(isWorking = false, message = BackupMessage.RESTORED) } }
+                .onFailure { e -> _uiState.update { it.copy(isWorking = false, error = errorText(e)) } }
         }
     }
 
     fun cancelRestore() {
         pendingBackup = null
-        _state.update { it.copy(pendingRestore = null) }
+        _uiState.update { it.copy(pendingRestore = null) }
     }
 
-    fun messageShown() = _state.update { it.copy(message = null) }
+    fun messageShown() = _uiState.update { it.copy(message = null) }
 
-    fun errorShown() = _state.update { it.copy(error = null) }
+    fun errorShown() = _uiState.update { it.copy(error = null) }
 
     private fun run(success: BackupMessage, block: suspend () -> Unit) {
-        if (_state.value.isWorking) return
-        _state.update { it.copy(isWorking = true) }
+        if (_uiState.value.isWorking) return
+        _uiState.update { it.copy(isWorking = true) }
         viewModelScope.launch {
             val ok = runCatching { block() }.isSuccess
-            _state.update { it.copy(isWorking = false, message = if (ok) success else BackupMessage.EXPORT_FAILED) }
+            _uiState.update { it.copy(isWorking = false, message = if (ok) success else BackupMessage.EXPORT_FAILED) }
         }
     }
 

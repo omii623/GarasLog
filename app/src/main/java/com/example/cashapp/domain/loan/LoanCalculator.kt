@@ -203,7 +203,7 @@ object LoanCalculator {
         val dn = d.pow(months, mc)
         // Σ_{t=1..n} d^t = d · (1 − d^n) / (1 − d); infláció nélkül egyszerűen n
         val sum = if (inflationPercent == 0.0) BigDecimal.valueOf(months.toLong())
-            else d.multiply(BigDecimal.ONE.subtract(dn), mc).divide(BigDecimal.ONE.subtract(d), mc)
+        else d.multiply(BigDecimal.ONE.subtract(dn), mc).divide(BigDecimal.ONE.subtract(d), mc)
         val total = a.multiply(sum, mc).setScale(0, RoundingMode.HALF_UP).longValueExact()
         val last = a.multiply(dn, mc).setScale(0, RoundingMode.HALF_UP).longValueExact()
         return RealValue(total, total - principalMinor, last)

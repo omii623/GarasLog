@@ -16,8 +16,6 @@ import com.example.cashapp.domain.money.AmountParser
 import com.example.cashapp.domain.money.CurrencyConverter
 import com.example.cashapp.domain.money.MoneyFormatter
 import com.example.cashapp.ui.transaction.RateField
-import java.time.LocalDate
-import kotlin.math.pow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +24,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import kotlin.math.pow
 
 data class LoanMovementUiState(
     val isLoading: Boolean = true,
@@ -212,7 +212,14 @@ class LoanMovementViewModel(
         var rateToAccount: Double? = 1.0
         var rateField: RateField? = null
         if (currency.code != account.currencyCode) {
-            val (field, rate) = rateField(currency, accountCurrency, d.converter, i.rateText, amountMinor, i.showErrors) { MoneyFormatter.format(it, accountCurrency) }
+            val (field, rate) = rateField(
+                currency,
+                accountCurrency,
+                d.converter,
+                i.rateText,
+                amountMinor,
+                i.showErrors,
+            ) { MoneyFormatter.format(it, accountCurrency) }
             rateField = field
             rateToAccount = rate
         }
@@ -229,7 +236,14 @@ class LoanMovementViewModel(
             currency.code == loanCurrency.code -> amountMinor
             account.currencyCode == loanCurrency.code -> accountAmount
             else -> {
-                val (field, rate) = rateField(currency, loanCurrency, d.converter, i.loanRateText, amountMinor, i.showErrors) { MoneyFormatter.format(it, loanCurrency) }
+                val (field, rate) = rateField(
+                    currency,
+                    loanCurrency,
+                    d.converter,
+                    i.loanRateText,
+                    amountMinor,
+                    i.showErrors,
+                ) { MoneyFormatter.format(it, loanCurrency) }
                 loanRateField = field
                 rate?.let { CurrencyConverter.convertWithRate(amountMinor, currency.decimals, loanCurrency.decimals, it) }
             }

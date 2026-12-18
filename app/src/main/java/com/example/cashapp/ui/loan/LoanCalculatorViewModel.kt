@@ -100,7 +100,7 @@ class LoanCalculatorViewModel(
         val prepayAmount = AmountParser.parseAmount(i.prepayText, decimals)
         val prepayMonth = i.prepayMonthText.trim().toIntOrNull()?.takeIf { it in 1 until i.months }
         val penalty = if (i.penaltyText.isBlank()) 0.0
-            else i.penaltyText.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0 && it.isFinite() }
+        else i.penaltyText.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0 && it.isFinite() }
         val threshold = if (i.thresholdText.isBlank()) 0L else AmountParser.parseSignedAmount(i.thresholdText, decimals)?.takeIf { it >= 0 }
         val prepay = if (currency != null && principal != null && prepayAmount != null && prepayMonth != null && penalty != null && threshold != null) {
             runCatching {
@@ -153,6 +153,7 @@ class LoanCalculatorViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LoanCalculatorUiState())
 
     fun onAmount(text: String) = input.update { it.copy(amountText = text) }
+
     /** Éves infláció (≥ 0, legfeljebb 2 tizedes). A csúszka 0–[MAX_INFLATION_SLIDER]; kézzel bármekkora. */
     fun onInflation(value: Double) = input.update { it.copy(inflationPercent = (Math.round(value * 100) / 100.0).coerceAtLeast(0.0)) }
     fun onPrepay(text: String) = input.update { it.copy(prepayText = text) }
@@ -173,11 +174,14 @@ class LoanCalculatorViewModel(
         const val DEFAULT_THM = 15.0
         const val DEFAULT_MONTHS = 60
         const val DEFAULT_PREPAY_MONTH = 12
+
         /** Az infláció csúszka felső határa (kézzel ennél több is beírható). */
         const val MAX_INFLATION_SLIDER = 10.0
+
         /** A THM csúszka felső határa (kézzel ennél több is beírható). */
         const val MAX_THM_SLIDER = 50.0
         const val MIN_MONTHS = 1
+
         /** A hónap csúszka felső határa (kézzel ennél több is beírható). */
         const val MAX_MONTHS_SLIDER = 360
     }

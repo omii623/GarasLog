@@ -15,13 +15,13 @@ import com.example.cashapp.domain.model.Currency
 import com.example.cashapp.domain.money.AmountParser
 import com.example.cashapp.domain.money.MoneyFormatter
 import com.example.cashapp.ui.loan.formatNumber
-import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /** Élő előnézet az űrlap alapján (a törlesztési tervből). */
 data class BankLoanPreview(
@@ -94,8 +94,8 @@ class BankLoanEditViewModel(
     private val currencyRepository: CurrencyRepository,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(BankLoanEditUiState(isNew = loanId == null))
-    val uiState: StateFlow<BankLoanEditUiState> = _state.asStateFlow()
+    private val _uiState = MutableStateFlow(BankLoanEditUiState(isNew = loanId == null))
+    val uiState: StateFlow<BankLoanEditUiState> = _uiState.asStateFlow()
 
     private var currencies: Map<String, Currency> = emptyMap()
 
@@ -110,7 +110,7 @@ class BankLoanEditViewModel(
 
         if (loan == null) {
             val account = accounts.firstOrNull { it.icon == BANK_ACCOUNT_ICON } ?: accounts.firstOrNull()
-            _state.update {
+            _uiState.update {
                 it.copy(
                     isLoading = false,
                     accounts = accounts,
@@ -127,7 +127,7 @@ class BankLoanEditViewModel(
         // Archivált számla esetén is látsszon a jelenlegi.
         if (accountList.none { it.id == loan.accountId }) accountRepository.get(loan.accountId)?.let { accountList += it }
         val decimals = currencies[loan.currencyCode]?.decimals ?: 0
-        _state.update {
+        _uiState.update {
             it.copy(
                 isLoading = false,
                 name = loan.name,
@@ -201,7 +201,7 @@ class BankLoanEditViewModel(
         )
     }
 
-    private fun edit(block: (BankLoanEditUiState) -> BankLoanEditUiState) = _state.update { block(it).withOptions() }
+    private fun edit(block: (BankLoanEditUiState) -> BankLoanEditUiState) = _uiState.update { block(it).withOptions() }
 
     fun onName(text: String) = edit { it.copy(name = text, nameError = false) }
     fun onBankName(text: String) = edit { it.copy(bankName = text) }
@@ -217,10 +217,10 @@ class BankLoanEditViewModel(
     fun onColor(color: Long) = edit { it.copy(color = color) }
     fun onIcon(icon: CategoryIcon) = edit { it.copy(icon = icon.encode()) }
     fun onNote(text: String) = edit { it.copy(note = text) }
-    fun dismissError() = _state.update { it.copy(saveFailed = false) }
+    fun dismissError() = _uiState.update { it.copy(saveFailed = false) }
 
     fun save() {
-        val s = _state.value
+        val s = _uiState.value
         if (s.isLoading || s.isSaving) return
         val decimals = s.currency?.decimals ?: 0
         val name = s.name.trim()
@@ -237,7 +237,7 @@ class BankLoanEditViewModel(
         if (name.isEmpty() || principal == null || thm == null || months == null || !overrideOk || paidBefore == null ||
             !bankBalanceOk || account == null
         ) {
-            _state.update {
+            _uiState.update {
                 it.copy(
                     nameError = name.isEmpty(),
                     principalError = principal == null,
@@ -250,7 +250,7 @@ class BankLoanEditViewModel(
             }
             return
         }
-        _state.update { it.copy(isSaving = true) }
+        _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val result = runCatching {
                 bankLoanRepository.save(
@@ -274,7 +274,7 @@ class BankLoanEditViewModel(
                     )
                 )
             }
-            _state.update { st ->
+            _uiState.update { st ->
                 result.fold(
                     onSuccess = { st.copy(isSaving = false, doneId = it) },
                     onFailure = { st.copy(isSaving = false, saveFailed = true) },
@@ -287,12 +287,13 @@ class BankLoanEditViewModel(
         val id = loanId ?: return
         viewModelScope.launch {
             bankLoanRepository.delete(id)
-            _state.update { it.copy(doneId = -1) }
+            _uiState.update { it.copy(doneId = -1) }
         }
     }
 
     companion object {
         const val BANK_ACCOUNT_ICON = "bank"
+
         /** Biztonsági határ (100 év). */
         const val MAX_MONTHS = 1200
 

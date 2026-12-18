@@ -58,7 +58,10 @@ class MigrationTest {
     fun migrate3To4_loansTablaEsLoanIdOszlop() {
         helper.createDatabase(dbName, 3).use { db ->
             db.execSQL("INSERT INTO currencies (code, name, symbol, decimals, isActive, sortOrder) VALUES ('HUF', 'Forint', 'Ft', 0, 1, 0)")
-            db.execSQL("INSERT INTO accounts (id, name, currencyCode, initialBalanceMinor, color, icon, sortOrder, isArchived) VALUES (1, 'K', 'HUF', 0, 0, 'cash', 0, 0)")
+            db.execSQL(
+                "INSERT INTO accounts (id, name, currencyCode, initialBalanceMinor, color, icon, sortOrder, isArchived) " +
+                    "VALUES (1, 'K', 'HUF', 0, 0, 'cash', 0, 0)",
+            )
             db.execSQL(
                 "INSERT INTO transactions (id, type, date, amountMinor, currencyCode, accountId, accountAmountMinor, note, createdAt) " +
                     "VALUES (1, 'EXPENSE', 100, 500, 'HUF', 1, 500, '', 0)"
@@ -77,7 +80,10 @@ class MigrationTest {
     fun migrate4To5_bankiKolcsonTablakEsBankLoanIdOszlop() {
         helper.createDatabase(dbName, 4).use { db ->
             db.execSQL("INSERT INTO currencies (code, name, symbol, decimals, isActive, sortOrder) VALUES ('HUF', 'Forint', 'Ft', 0, 1, 0)")
-            db.execSQL("INSERT INTO accounts (id, name, currencyCode, initialBalanceMinor, color, icon, sortOrder, isArchived) VALUES (1, 'K', 'HUF', 0, 0, 'cash', 0, 0)")
+            db.execSQL(
+                "INSERT INTO accounts (id, name, currencyCode, initialBalanceMinor, color, icon, sortOrder, isArchived) " +
+                    "VALUES (1, 'K', 'HUF', 0, 0, 'cash', 0, 0)",
+            )
             db.execSQL("INSERT INTO categories (id, name, type, icon, color, sortOrder, isArchived) VALUES (1, 'Hitel', 'EXPENSE', 'bank', 0, 0, 0)")
             db.execSQL(
                 "INSERT INTO transactions (id, type, date, amountMinor, currencyCode, accountId, accountAmountMinor, categoryId, note, createdAt) " +

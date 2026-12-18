@@ -13,10 +13,10 @@ class MoneyFormatterTest {
         assertEquals("1${nb}245${nb}300${nb}Ft", MoneyFormatter.format(1_245_300, huf))
 
     @Test fun `euro tizedesvesszővel`() =
-        assertEquals("250,63${nb}€", MoneyFormatter.format(25_063, eur))
+        assertEquals("250,63$nb€", MoneyFormatter.format(25_063, eur))
 
     @Test fun `euro kis összeg vezető nullával`() =
-        assertEquals("0,05${nb}€", MoneyFormatter.format(5, eur))
+        assertEquals("0,05$nb€", MoneyFormatter.format(5, eur))
 
     @Test fun `negatív összeg mínusz jellel`() =
         assertEquals("−12${nb}500${nb}Ft", MoneyFormatter.format(-12_500, huf))

@@ -121,7 +121,12 @@ fun LoanCalculatorScreen(
             // THM: csúszka 0–50% + koppintható érték (kézzel bármekkora nem negatív szám; 50% fölött a csúszka a végén áll).
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.calc_thm), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(
+                        stringResource(R.string.calc_thm),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
                     AssistChip(
                         onClick = { editThm = true },
                         label = { Text(formatPercent(state.thmPercent), fontWeight = FontWeight.Bold) },
@@ -137,7 +142,12 @@ fun LoanCalculatorScreen(
 
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.calc_months), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(
+                        stringResource(R.string.calc_months),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
                     // Koppintva kézzel is beírható (a csúszka tartományán túl is).
                     AssistChip(
                         onClick = { editMonths = true },
@@ -155,7 +165,12 @@ fun LoanCalculatorScreen(
             // Infláció: csúszka 0–10% + koppintható érték (kézzel bármekkora nem negatív szám).
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.calc_inflation), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(
+                        stringResource(R.string.calc_inflation),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
                     AssistChip(
                         onClick = { editInflation = true },
                         label = { Text(formatPercent(state.inflationPercent), fontWeight = FontWeight.Bold) },

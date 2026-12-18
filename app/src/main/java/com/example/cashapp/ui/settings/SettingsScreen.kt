@@ -1,6 +1,5 @@
 package com.example.cashapp.ui.settings
 
-import com.example.cashapp.ui.components.currencyLabel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +45,7 @@ import com.example.cashapp.data.settings.AppLanguage
 import com.example.cashapp.domain.model.ThemeMode
 import com.example.cashapp.ui.AppViewModelProvider
 import com.example.cashapp.ui.components.ConfirmDialog
+import com.example.cashapp.ui.components.currencyLabel
 
 @Composable
 fun SettingsRoute(

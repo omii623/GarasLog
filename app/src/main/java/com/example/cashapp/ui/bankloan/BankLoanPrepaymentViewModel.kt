@@ -13,9 +13,6 @@ import com.example.cashapp.domain.model.PrepaymentMode
 import com.example.cashapp.domain.money.AmountParser
 import com.example.cashapp.domain.money.MoneyFormatter
 import com.example.cashapp.ui.loan.PrepaymentUi
-import java.math.BigDecimal
-import java.math.RoundingMode
-import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +20,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.LocalDate
 
 data class BankLoanPrepaymentUiState(
     val isLoading: Boolean = true,
@@ -80,7 +80,7 @@ class BankLoanPrepaymentViewModel(
         val decimals = currency?.decimals ?: 0
         val amount = AmountParser.parseAmount(i.amountText, decimals)
         val penaltyPercent = if (i.penaltyText.isBlank()) 0.0
-            else i.penaltyText.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0 && it.isFinite() }
+        else i.penaltyText.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0 && it.isFinite() }
         val threshold = if (i.thresholdText.isBlank()) 0L else AmountParser.parseSignedAmount(i.thresholdText, decimals)?.takeIf { it >= 0 }
         val result = if (currency != null && amount != null && penaltyPercent != null && threshold != null) {
             runCatching { compute(overview, amount, penaltyPercent, threshold, currency) }.getOrNull()

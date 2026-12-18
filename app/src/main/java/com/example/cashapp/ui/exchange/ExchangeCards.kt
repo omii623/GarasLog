@@ -1,6 +1,5 @@
 package com.example.cashapp.ui.exchange
 
-import com.example.cashapp.ui.components.formatDate
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.example.cashapp.R
 import com.example.cashapp.domain.model.Currency
 import com.example.cashapp.ui.components.DropdownSelector
+import com.example.cashapp.ui.components.formatDate
 import com.example.cashapp.ui.theme.CashTheme
 import com.example.cashapp.ui.transaction.AccountOption
 import java.time.Instant
@@ -133,7 +133,9 @@ internal fun RateCard(state: ExchangeUiState, rate: ExchangeRateField, actions: 
             )
             val info = buildList {
                 add(rate.storedText?.let { stringResource(R.string.ex_rate_stored, it) } ?: stringResource(R.string.ex_rate_none))
-                state.lastFetchedAt?.let { add(stringResource(R.string.ex_rate_fetched_at, formatDate(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()), R.string.fmt_date_time))) }
+                state.lastFetchedAt?.let { add(
+                    stringResource(R.string.ex_rate_fetched_at, formatDate(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()), R.string.fmt_date_time)),
+                ) }
             }.joinToString(" · ")
             Text(info, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (state.fetchFailed) {

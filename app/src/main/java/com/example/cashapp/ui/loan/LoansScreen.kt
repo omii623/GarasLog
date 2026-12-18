@@ -162,7 +162,13 @@ internal fun LoanRow(item: LoanItemUi, modifier: Modifier = Modifier) {
                 stringResource(directionLabel(item.direction)),
                 item.lastMovementDate?.let { stringResource(R.string.loan_last_movement, formatDate(it, R.string.fmt_date)) },
             ).joinToString(" · ")
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Spacer(Modifier.width(8.dp))
         Text(

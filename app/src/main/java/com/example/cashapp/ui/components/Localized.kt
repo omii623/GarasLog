@@ -6,8 +6,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.example.cashapp.R
 import com.example.cashapp.domain.model.Currency
-import java.time.temporal.TemporalAccessor
 import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAccessor
 import java.util.Locale
 
 /*

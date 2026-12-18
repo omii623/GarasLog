@@ -7,8 +7,8 @@ import androidx.room.Update
 import com.example.cashapp.data.local.entity.BankLoanEntity
 import com.example.cashapp.data.local.entity.BankLoanEventEntity
 import com.example.cashapp.data.local.model.BankLoanWithProgress
-import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 /**
  * Befizetett részletek (a `b` alias a hitel): a követés előtt befizetettek ([BankLoanEntity.paidMonthsBefore])

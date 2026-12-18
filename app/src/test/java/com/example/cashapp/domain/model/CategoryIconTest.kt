@@ -6,8 +6,11 @@ import org.junit.Test
 
 class CategoryIconTest {
     @Test fun `régi ikon kulcs`() = assertEquals(CategoryIcon.Vector("food"), CategoryIcon.parse("food"))
+
     @Test fun `betű`() = assertEquals(CategoryIcon.Letter("É"), CategoryIcon.parse("letter:É"))
+
     @Test fun `üres`() = assertNull(CategoryIcon.parse(""))
+
     @Test fun `üres betű`() = assertNull(CategoryIcon.parse("letter:"))
 
     @Test fun `oda-vissza`() {
@@ -17,5 +20,6 @@ class CategoryIconTest {
     }
 
     @Test fun `betű nagybetűsítve, max 2`() = assertEquals("ÉL", CategoryIcon.normalizeLetters(" élelem "))
+
     @Test fun `emoji egyben marad`() = assertEquals("🍕", CategoryIcon.normalizeLetters("🍕"))
 }

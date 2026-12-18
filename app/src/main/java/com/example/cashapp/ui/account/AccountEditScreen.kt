@@ -1,6 +1,5 @@
 package com.example.cashapp.ui.account
 
-import com.example.cashapp.ui.components.currencyLabel
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,6 +55,7 @@ import com.example.cashapp.ui.components.ColorPicker
 import com.example.cashapp.ui.components.ConfirmDialog
 import com.example.cashapp.ui.components.DropdownSelector
 import com.example.cashapp.ui.components.IconPicker
+import com.example.cashapp.ui.components.currencyLabel
 import com.example.cashapp.ui.theme.CashTheme
 
 @Composable
@@ -158,7 +158,11 @@ fun AccountEditScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             if (state.currencyLocked) {
-                Text(stringResource(R.string.acc_currency_locked), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.acc_currency_locked),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             OutlinedTextField(

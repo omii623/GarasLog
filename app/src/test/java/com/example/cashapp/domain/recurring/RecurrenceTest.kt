@@ -1,13 +1,13 @@
 package com.example.cashapp.domain.recurring
 
+import com.example.cashapp.domain.model.RecurrenceFrequency
 import com.example.cashapp.domain.model.RecurrenceFrequency.DAILY
 import com.example.cashapp.domain.model.RecurrenceFrequency.MONTHLY
 import com.example.cashapp.domain.model.RecurrenceFrequency.WEEKLY
 import com.example.cashapp.domain.model.RecurrenceFrequency.YEARLY
-import com.example.cashapp.domain.model.RecurrenceFrequency
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.LocalDate
 
 class RecurrenceTest {
     private fun d(y: Int, m: Int, day: Int) = LocalDate.of(y, m, day)
