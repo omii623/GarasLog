@@ -1,0 +1,10 @@
+# Tiszta indítás: törli az app adatait (új adatbázis az alapértelmezett számlákkal és kategóriákkal),
+# majd megvárja, hogy a főoldal betöltsön. A launchApp alapból minden engedélyt megad (pl. értesítés).
+appId: com.example.cashapp
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: home_expense
+    timeout: 20000

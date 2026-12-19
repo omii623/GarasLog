@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cashapp.R
 import com.example.cashapp.domain.model.TransactionType
 import com.example.cashapp.ui.AppViewModelProvider
+import com.example.cashapp.ui.TestTags
 import com.example.cashapp.ui.components.ExchangeIcon
 import com.example.cashapp.ui.components.TransactionRow
 import com.example.cashapp.ui.components.TransactionRowUi
@@ -131,7 +133,7 @@ private fun BalanceCard(state: HomeUiState, onToggleHidden: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = onToggleHidden, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onToggleHidden, modifier = Modifier.size(32.dp).testTag(TestTags.HOME_TOGGLE_AMOUNTS)) {
                     Icon(
                         if (state.amountsHidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                         contentDescription = stringResource(
@@ -146,6 +148,7 @@ private fun BalanceCard(state: HomeUiState, onToggleHidden: () -> Unit) {
                 color = c.onHero,
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
+                modifier = Modifier.testTag(TestTags.HOME_TOTAL_BALANCE),
             )
             if (state.balancesByCurrency.size > 1) {
                 Text(state.balancesByCurrency.joinToString(" · "), color = c.onHeroMuted, style = MaterialTheme.typography.bodySmall)
@@ -195,11 +198,17 @@ private fun SummaryTile(label: String, value: String, valueColor: Color, modifie
 private fun MainActions(actions: HomeActions) {
     val c = CashTheme.colors
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ActionButton(stringResource(R.string.action_income), Icons.Filled.Add, c.income, actions.onIncome, Modifier.weight(1f))
-        ActionButton(stringResource(R.string.action_expense), Icons.Filled.Remove, c.expense, actions.onExpense, Modifier.weight(1f))
+        ActionButton(
+            stringResource(R.string.action_income), Icons.Filled.Add, c.income,
+            actions.onIncome, Modifier.weight(1f).testTag(TestTags.HOME_INCOME),
+        )
+        ActionButton(
+            stringResource(R.string.action_expense), Icons.Filled.Remove, c.expense,
+            actions.onExpense, Modifier.weight(1f).testTag(TestTags.HOME_EXPENSE),
+        )
         ActionButton(
             stringResource(R.string.action_exchange), ExchangeIcon.vector, c.exchange,
-            actions.onExchange, Modifier.weight(1f),
+            actions.onExchange, Modifier.weight(1f).testTag(TestTags.HOME_EXCHANGE),
         )
     }
 }
@@ -251,7 +260,7 @@ private fun RecentList(items: List<TransactionRowUi>, onClick: (TransactionRowUi
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag(TestTags.HOME_RECENT),
     ) {
         if (items.isEmpty()) {
             Text(

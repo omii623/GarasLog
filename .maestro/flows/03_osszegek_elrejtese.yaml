@@ -1,0 +1,33 @@
+# Beállítások → „Összegek elrejtése”: újraindítás után a főoldali egyenleg csillagokkal jelenik meg,
+# a szem ikonnal ideiglenesen megjeleníthető.
+appId: com.example.cashapp
+name: Összegek elrejtése indításkor
+tags:
+  - smoke
+---
+- runFlow: ../common/inditas_tisztan.yaml
+- assertNotVisible:
+    id: home_total_balance
+    text: "\\*+"
+- tapOn:
+    id: nav_more
+- tapOn:
+    id: menu_settings
+- tapOn:
+    id: settings_hide_amounts
+- tapOn:
+    id: back
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home_total_balance
+    timeout: 20000
+- assertVisible:
+    id: home_total_balance
+    text: "\\*+"
+- tapOn:
+    id: home_toggle_amounts
+- assertNotVisible:
+    id: home_total_balance
+    text: "\\*+"

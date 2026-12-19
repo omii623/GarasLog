@@ -1,0 +1,27 @@
+# Új kiadás felvétele egy adott számlára: a tétel megjelenik a főoldal „Legutóbbi tételek” listájában.
+appId: com.example.cashapp
+name: Kiadás felvétele a Bankszámlára
+tags:
+  - smoke
+---
+- runFlow: ../common/inditas_tisztan.yaml
+- runFlow:
+    file: ../common/kiadas_felvetele.yaml
+    env:
+      OSSZEG: "4321"
+      SZAMLA: "Bankszámla (HUF)"
+      KATEGORIA: "Élelmiszer"
+      MEGJEGYZES: "Maestro teszt"
+- assertVisible:
+    text: "Élelmiszer"
+    childOf:
+      id: home_recent
+- assertVisible:
+    text: ".*Bankszámla.*"
+    childOf:
+      id: home_recent
+# Az összeg formázása (nem törő szóköz, mínuszjel) nyelvfüggő, ezért csak a számjegyeket nézzük.
+- assertVisible:
+    text: ".*4.321.*"
+    childOf:
+      id: home_recent

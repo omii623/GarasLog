@@ -26,13 +26,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.cashapp.R
+import com.example.cashapp.ui.TestTags
 
 /** A „Továbbiak” menü egy eleme. [onClick] = null → még nincs kész (halványan látszik). */
-data class MoreEntry(@StringRes val label: Int, val icon: ImageVector, val onClick: (() -> Unit)?)
+data class MoreEntry(
+    @StringRes val label: Int,
+    val icon: ImageVector,
+    val onClick: (() -> Unit)?,
+    /** Felületi tesztek szelektora ([TestTags.menu]). */
+    val testTag: String? = null,
+)
 
 @Composable
 fun MoreScreen(
@@ -44,12 +52,12 @@ fun MoreScreen(
     onSettings: () -> Unit,
 ) {
     val entries = listOf(
-        MoreEntry(R.string.more_accounts, Icons.Filled.AccountBalanceWallet, onAccounts),
-        MoreEntry(R.string.more_categories, Icons.Filled.Category, onCategories),
-        MoreEntry(R.string.more_recurring, Icons.Filled.Repeat, onRecurring),
-        MoreEntry(R.string.more_loans_hub, Icons.Filled.Payments, onLoans),
-        MoreEntry(R.string.more_currencies, Icons.Filled.CurrencyExchange, onCurrencies),
-        MoreEntry(R.string.more_settings, Icons.Filled.Settings, onSettings),
+        MoreEntry(R.string.more_accounts, Icons.Filled.AccountBalanceWallet, onAccounts, TestTags.menu("accounts")),
+        MoreEntry(R.string.more_categories, Icons.Filled.Category, onCategories, TestTags.menu("categories")),
+        MoreEntry(R.string.more_recurring, Icons.Filled.Repeat, onRecurring, TestTags.menu("recurring")),
+        MoreEntry(R.string.more_loans_hub, Icons.Filled.Payments, onLoans, TestTags.menu("loans_hub")),
+        MoreEntry(R.string.more_currencies, Icons.Filled.CurrencyExchange, onCurrencies, TestTags.menu("currencies")),
+        MoreEntry(R.string.more_settings, Icons.Filled.Settings, onSettings, TestTags.menu("settings")),
     )
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text(
@@ -85,7 +93,7 @@ fun MenuCard(entries: List<MoreEntry>) {
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                 modifier = Modifier.fillMaxWidth().then(
                     if (enabled) Modifier.clickable { entry.onClick?.invoke() } else Modifier
-                ),
+                ).then(entry.testTag?.let { Modifier.testTag(it) } ?: Modifier),
             )
         }
     }

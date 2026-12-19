@@ -10,7 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -21,6 +24,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.cashapp.R
 import com.example.cashapp.domain.model.TransactionType
+import com.example.cashapp.ui.TestTags
 import com.example.cashapp.ui.account.AccountDetailRoute
 import com.example.cashapp.ui.account.AccountEditRoute
 import com.example.cashapp.ui.account.AccountsRoute
@@ -66,6 +70,8 @@ fun CashApp(openPendingRequest: Int = 0) {
     val showBottomBar = TopLevelDestination.entries.any { it.route == currentRoute }
 
     Scaffold(
+        // A testTag-ek resource-id-ként is látszanak → a Maestro flow-k `id:`-vel, nyelvtől függetlenül érik el őket.
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar {
@@ -75,6 +81,7 @@ fun CashApp(openPendingRequest: Int = 0) {
                             onClick = { navController.navigateTopLevel(dest.route) },
                             icon = { Icon(dest.icon, contentDescription = null) },
                             label = { Text(stringResource(dest.label)) },
+                            modifier = Modifier.testTag(TestTags.nav(dest.route)),
                         )
                     }
                 }

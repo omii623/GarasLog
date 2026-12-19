@@ -21,12 +21,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.cashapp.R
 import com.example.cashapp.domain.model.TransactionType
+import com.example.cashapp.ui.TestTags
 import com.example.cashapp.ui.theme.CashTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -82,6 +84,7 @@ fun TransactionRow(item: TransactionRowUi, modifier: Modifier = Modifier, onClic
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .testTag(TestTags.TX_ROW)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
