@@ -12,4 +12,6 @@
 
 ## Kiadás
 
-<!-- Csak develop → master PR-nél: verziószám és a kiadás rövid összefoglalója. -->
+<!-- Csak develop → master PR-nél: a kiadás rövid összefoglalója. A verziószámot nem kell kézzel írni:
+     a „Kiadási verzió” check kiírja (a Release Drafter piszkozatából), és a kiadás közzétételekor
+     létrejövő vX.Y.Z címkéből kerül az appba. -->
