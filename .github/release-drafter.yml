@@ -5,28 +5,36 @@
 name-template: 'cashApp $RESOLVED_VERSION'
 tag-template: 'v$RESOLVED_VERSION'
 commitish: master
+# v8 szintaxis: a kategóriák feltétele a „when” alatt van, a verziólépés a „semver-increment”,
+# a kihagyás egy „pre-exclude” kategória. A sablonban $CHANGE_* változók vannak ($TITLE/$NUMBER megszűnt).
 categories:
   - title: 'Újdonságok'
-    labels: ['enhancement']
+    semver-increment: minor
+    when:
+      label: 'enhancement'
   - title: 'Javítások'
-    labels: ['bug']
+    when:
+      label: 'bug'
   - title: 'Fejlesztési folyamat, tesztek'
-    labels: ['ci', 'tesztek', 'documentation']
+    when:
+      labels: ['ci', 'tesztek', 'documentation']
   - title: 'Függőségek'
     collapse-after: 3
-    labels: ['dependencies']
-exclude-labels: ['kimarad-a-jegyzetbol']
-change-template: '- $TITLE (#$NUMBER)'
+    when:
+      label: 'dependencies'
+  - type: 'pre-exclude'
+    when:
+      label: 'kimarad-a-jegyzetbol'
+  - type: 'version-resolver'
+    semver-increment: major
+    when:
+      label: 'nagy-verzio'
+  # Feltétel nélkül: ha semmi más nem illeszkedik, javító (patch) lépés.
+  - type: 'version-resolver'
+    semver-increment: patch
+change-template: '- $CHANGE_TITLE ($CHANGE_REFERENCE)'
 change-title-escapes: '\<*_&'
 no-changes-template: '- Nincs változás.'
-version-resolver:
-  major:
-    labels: ['nagy-verzio']
-  minor:
-    labels: ['enhancement']
-  patch:
-    labels: ['bug', 'ci', 'tesztek', 'documentation', 'dependencies']
-  default: patch
 autolabeler:
   - labels: ['enhancement']
     branch: ['/^(feature|feat|funkcio)\//i']
