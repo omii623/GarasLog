@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # a verziószámba a commit hash kerül
+          fetch-depth: 0 # a verziószám a kiadási címkékből és a commitok számából jön (app/build.gradle.kts)
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -80,6 +80,9 @@ jobs:
             git diff app/schemas
             exit 1
           fi
+
+      - name: Verziószám az összefoglalóba
+        run: ./gradlew -q :app:verzio | sed 's/^/- /' | (echo '### Verzió'; cat) >> "$GITHUB_STEP_SUMMARY"
 
       - name: Lefedettség az összefoglalóba
         if: always() && hashFiles('app/build/reports/kover/reportDebug.xml') != ''
@@ -190,3 +193,21 @@ jobs:
             exit 1
           fi
           echo "Rendben: $HEAD → $BASE"
+
+  release-version:
+    # Kiadási PR-en (develop → master): a Release Drafter piszkozata adja a kiadás verzióját (a PR-ek
+    # címkéiből számolja). A verziószám a kiadás közzétételekor létrejövő vX.Y.Z címkéből kerül az appba.
+    name: Kiadási verzió
+    if: github.event_name == 'pull_request' && github.base_ref == 'master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # a piszkozat kiadásokat csak írási joggal lehet lekérdezni; a job csak olvas
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Kiadási verzió ellenőrzése
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/check_release_version.sh "$GITHUB_REPOSITORY"

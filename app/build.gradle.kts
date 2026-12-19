@@ -9,11 +9,50 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
-/** Az aktuális git commit rövid hash-e (ha nincs git, „dev”) – a verziószám mellé kerül. */
-val gitHash: String = providers.exec {
-    commandLine("git", "rev-parse", "--short", "HEAD")
+/** Egy git parancs kimenete (hiba vagy hiányzó git esetén üres szöveg). */
+fun git(vararg args: String): String = providers.exec {
+    commandLine("git", *args)
     isIgnoreExitValue = true
-}.standardOutput.asText.map { it.trim() }.getOrElse("").ifBlank { "dev" }
+}.standardOutput.asText.map { it.trim() }.getOrElse("")
+
+/**
+ * Verziószám a kiadási címkékből (vX.Y.Z), kézzel nem kell átírni.
+ * - Kiadott build (a HEAD-en pontosan egy kiadási címke van, nincs módosítás): „1.5.0”.
+ * - Minden más: „1.5.0-dev.3+abc1234”, ahol 3 a címke óta készült commitok száma, és a végére
+ *   „.modositott” kerül, ha a munkakönyvtárban el nem mentett (nem commitolt) változás van.
+ * A kiadási címkék a master összefésülő commitjain vannak, ezeket a develop nem tartalmazza, ezért
+ * nem `git describe`-ot használunk: a legmagasabb címkét vesszük, a commitokat pedig `címke..HEAD`-ként számoljuk.
+ * versionCode = major·10000 + minor·100 + patch (1.5.0 → 10500), így kiadásról kiadásra nő.
+ */
+data class AppVersion(val name: String, val code: Int)
+
+val appVersion: AppVersion = run {
+    val hash = git("rev-parse", "--short", "HEAD")
+    if (hash.isBlank()) return@run AppVersion("0.0.0-dev", 1) // nincs git vagy nem git munkakönyvtár
+
+    val tagPattern = Regex("""v(\d+)\.(\d+)\.(\d+)""")
+    fun versionTags(vararg args: String): List<Pair<String, List<Int>>> = git("tag", *args, "--list", "v*").lines()
+        .map { it.trim() }
+        .mapNotNull { tag -> tagPattern.matchEntire(tag)?.groupValues?.drop(1)?.map(String::toInt)?.let { tag to it } }
+    val byVersion = compareBy<Pair<String, List<Int>>>({ it.second[0] }, { it.second[1] }, { it.second[2] })
+
+    // Egy régebbi kiadás kicsekkolásakor a saját címkéje számít, egyébként a legújabb.
+    val exactTag = versionTags("--points-at", "HEAD").maxWithOrNull(byVersion)
+    val (tag, parts) = exactTag ?: versionTags().maxWithOrNull(byVersion)
+        ?: return@run AppVersion("0.0.0-dev.0+$hash", 1)
+    val (major, minor, patch) = parts
+    check(minor < 100 && patch < 100) { "A versionCode képlete legfeljebb 99-es minor/patch számot kezel ($tag)." }
+
+    val dirty = git("status", "--porcelain", "--untracked-files=no").isNotBlank()
+    val base = "$major.$minor.$patch"
+    val name = if (exactTag != null && !dirty) {
+        base
+    } else {
+        val commits = git("rev-list", "--count", "$tag..HEAD").ifBlank { "0" }
+        "$base-dev.$commits+$hash" + if (dirty) ".modositott" else ""
+    }
+    AppVersion(name, major * 10000 + minor * 100 + patch)
+}
 
 android {
     namespace = "com.example.cashapp"
@@ -26,8 +65,8 @@ android {
         applicationId = "com.example.cashapp"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.4.0+$gitHash"
+        versionCode = appVersion.code
+        versionName = appVersion.name
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -66,6 +105,18 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// `./gradlew :app:verzio` – kiírja a buildből számolt verziót (a CI a futás összefoglalójába is beírja).
+tasks.register("verzio") {
+    group = "help"
+    description = "Kiírja az app versionName és versionCode értékét."
+    val name = appVersion.name
+    val code = appVersion.code
+    doLast {
+        println("versionName=$name")
+        println("versionCode=$code")
     }
 }
 
