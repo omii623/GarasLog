@@ -9,11 +9,22 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
-/** Egy git parancs kimenete (hiba vagy hiányzó git esetén üres szöveg). */
-fun git(vararg args: String): String = providers.exec {
-    commandLine("git", *args)
-    isIgnoreExitValue = true
-}.standardOutput.asText.map { it.trim() }.getOrElse("")
+/** Elérhető-e a git a PATH-on (ha nincs, el sem indítjuk: az indítási hibát a configuration cache sem tűri). */
+val gitAvailable: Boolean = providers.environmentVariable("PATH").getOrElse("")
+    .split(File.pathSeparator)
+    .map { it.trim().trim('"') } // Windowson a PATH elemei idézőjelben is lehetnek
+    .filter { it.isNotBlank() }
+    .any { dir -> File(dir, "git").isFile || File(dir, "git.exe").isFile }
+
+/** Egy git parancs kimenete (hiba esetén, vagy ha nincs git, üres szöveg). */
+fun git(vararg args: String): String = if (!gitAvailable) {
+    ""
+} else {
+    providers.exec {
+        commandLine("git", *args)
+        isIgnoreExitValue = true
+    }.standardOutput.asText.map { it.trim() }.getOrElse("")
+}
 
 /**
  * Verziószám a kiadási címkékből (vX.Y.Z), kézzel nem kell átírni.
@@ -33,7 +44,7 @@ val appVersion: AppVersion = run {
     val tagPattern = Regex("""v(\d+)\.(\d+)\.(\d+)""")
     fun versionTags(vararg args: String): List<Pair<String, List<Int>>> = git("tag", *args, "--list", "v*").lines()
         .map { it.trim() }
-        .mapNotNull { tag -> tagPattern.matchEntire(tag)?.groupValues?.drop(1)?.map(String::toInt)?.let { tag to it } }
+        .mapNotNull { tag -> tagPattern.matchEntire(tag)?.groupValues?.drop(1)?.mapNotNull(String::toIntOrNull)?.takeIf { it.size == 3 }?.let { tag to it } }
     val byVersion = compareBy<Pair<String, List<Int>>>({ it.second[0] }, { it.second[1] }, { it.second[2] })
 
     // Egy régebbi kiadás kicsekkolásakor a saját címkéje számít, egyébként a legújabb.

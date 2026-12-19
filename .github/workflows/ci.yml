@@ -84,8 +84,8 @@ jobs:
       - name: Verziószám az összefoglalóba
         shell: bash # -eo pipefail: ha a Gradle hibázik, a lépés is elbukik
         run: |
-          ./gradlew -q :app:verzio | tee version.txt
-          { echo '### Verzió'; sed 's/^/- /' version.txt; } >> "$GITHUB_STEP_SUMMARY"
+          ./gradlew -q :app:verzio | tee "$RUNNER_TEMP/version.txt"
+          { echo '### Verzió'; sed 's/^/- /' "$RUNNER_TEMP/version.txt"; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Lefedettség az összefoglalóba
         if: always() && hashFiles('app/build/reports/kover/reportDebug.xml') != ''
@@ -190,9 +190,12 @@ jobs:
         env:
           BASE: ${{ github.base_ref }}
           HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
         run: |
-          if [ "$BASE" = "master" ] && [ "$HEAD" != "develop" ]; then
-            echo "::error::A master-be csak a develop ágból lehet pull requestet nyitni (ez: $HEAD). Nyisd a PR-t a develop ágra."
+          # Az ág neve önmagában kevés: egy fork „develop” ága is így hívható.
+          if [ "$BASE" = "master" ] && { [ "$HEAD" != "develop" ] || [ "$HEAD_REPO" != "$REPO" ]; }; then
+            echo "::error::A master-be csak ennek a repónak a develop ágából lehet pull requestet nyitni (ez: $HEAD_REPO:$HEAD). Nyisd a PR-t a develop ágra."
             exit 1
           fi
           echo "Rendben: $HEAD → $BASE"
