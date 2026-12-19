@@ -1,0 +1,12 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>InjectDispatcher:ViewModelTestUtil.kt:Default</ID>
+    <ID>MapGetWithNotNullAssertionOperator:BackupManagerTest.kt:BackupManagerTest$backup.tables["bank_loan_events"]!!</ID>
+    <ID>MapGetWithNotNullAssertionOperator:BackupManagerTest.kt:BackupManagerTest$backup.tables["bank_loans"]!!</ID>
+    <ID>MapGetWithNotNullAssertionOperator:BackupManagerTest.kt:BackupManagerTest$backup.tables["loans"]!!</ID>
+    <ID>RedundantSuspendModifier:BankLoanRepositoryTest.kt:BankLoanRepositoryTest$suspend</ID>
+    <ID>UnnecessaryNotNullOperator:LoanCalculatorViewModelTest.kt:LoanCalculatorViewModelTest$ok.prepay!!</ID>
+  </CurrentIssues>
+</SmellBaseline>

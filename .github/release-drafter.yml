@@ -1,0 +1,46 @@
+# Release Drafter: minden develop-ba beolvasztott PR után frissíti a következő kiadás jegyzetének piszkozatát
+# (GitHub → Releases → Draft). Kiadáskor: develop → master PR, majd a piszkozatot átnézve „Publish release”.
+# A kategóriát és a verziólépést a PR címkéi adják; a címkéket az autolabeler az ág neve és a PR címe alapján
+# rakja fel (pl. feature/…, fix/…), a Dependabot PR-jei maguktól „dependencies” címkét kapnak.
+name-template: 'cashApp $RESOLVED_VERSION'
+tag-template: 'v$RESOLVED_VERSION'
+commitish: master
+categories:
+  - title: 'Újdonságok'
+    labels: ['enhancement']
+  - title: 'Javítások'
+    labels: ['bug']
+  - title: 'Fejlesztési folyamat, tesztek'
+    labels: ['ci', 'tesztek', 'documentation']
+  - title: 'Függőségek'
+    collapse-after: 3
+    labels: ['dependencies']
+exclude-labels: ['kimarad-a-jegyzetbol']
+change-template: '- $TITLE (#$NUMBER)'
+change-title-escapes: '\<*_&'
+no-changes-template: '- Nincs változás.'
+version-resolver:
+  major:
+    labels: ['nagy-verzio']
+  minor:
+    labels: ['enhancement']
+  patch:
+    labels: ['bug', 'ci', 'tesztek', 'documentation', 'dependencies']
+  default: patch
+autolabeler:
+  - labels: ['enhancement']
+    branch: ['/^(feature|feat|funkcio)\//i']
+  - labels: ['bug']
+    branch: ['/^(fix|javitas|hotfix)\//i']
+    title: ['/\b(javít|hiba|fix)/i']
+  - labels: ['ci']
+    files: ['.github/**']
+  - labels: ['tesztek']
+    files: ['app/src/test/**', 'app/src/androidTest/**']
+template: |
+  ## Változások
+
+  $CHANGES
+
+  ## Telepítés
+  A mellékelt APK Android 8.0+ rendszeren a korábbi verziók fölé frissítésként telepíthető, az adatok megmaradnak.

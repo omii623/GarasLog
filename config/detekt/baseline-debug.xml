@@ -1,0 +1,169 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:BankLoanEditViewModel.kt:BankLoanEditViewModel$name.isEmpty() || principal == null || thm == null || months == null || !overrideOk || paidBefore == null || !bankBalanceOk || account == null</ID>
+    <ID>ComplexCondition:BankLoanPrepaymentViewModel.kt:BankLoanPrepaymentViewModel$currency != null &amp;&amp; amount != null &amp;&amp; penaltyPercent != null &amp;&amp; threshold != null</ID>
+    <ID>ComplexCondition:CsvExport.kt:CsvExport$value.any { it == ';' || it == '"' || it == '\n' || it == '\r' }</ID>
+    <ID>ComplexCondition:ExchangeViewModel.kt:ExchangeViewModel$fromMinor != null &amp;&amp; toMinor != null &amp;&amp; toMinor &gt; 0 &amp;&amp; rate != null &amp;&amp; !sameAccount &amp;&amp; !feeInvalid</ID>
+    <ID>ComplexCondition:LoanCalculatorViewModel.kt:LoanCalculatorViewModel$currency != null &amp;&amp; principal != null &amp;&amp; prepayAmount != null &amp;&amp; prepayMonth != null &amp;&amp; penalty != null &amp;&amp; threshold != null</ID>
+    <ID>ComplexCondition:LoanCalculatorViewModel.kt:LoanCalculatorViewModel$currency != null &amp;&amp; principal != null &amp;&amp; result != null &amp;&amp; i.inflationPercent &gt; 0</ID>
+    <ID>ComplexCondition:LoanEditViewModel.kt:LoanEditViewModel$name.isEmpty() || opening == null || repaid == null || accountMissing</ID>
+    <ID>ComplexCondition:LoanMovementViewModel.kt:LoanMovementViewModel$amountMinor != null &amp;&amp; accountAmount != null &amp;&amp; loanAmount != null &amp;&amp; accountAmount &gt; 0 &amp;&amp; loanAmount &gt; 0</ID>
+    <ID>ComplexCondition:LoanMovementViewModel.kt:LoanMovementViewModel$cur != null &amp;&amp; loanCur != null &amp;&amp; account != null &amp;&amp; tx.currencyCode != loan.currencyCode &amp;&amp; account.currencyCode != loan.currencyCode</ID>
+    <ID>ComplexCondition:LoanMovementViewModel.kt:LoanMovementViewModel$loan == null || account == null || currency == null || loanCurrency == null</ID>
+    <ID>ComplexCondition:Recurrence.kt:Recurrence$!d.isAfter(until) &amp;&amp; (end == null || !d.isAfter(end)) &amp;&amp; result.size &lt; limit</ID>
+    <ID>ComplexCondition:TransactionFormViewModel.kt:TransactionFormViewModel$amountMinor != null &amp;&amp; (category != null || bankLoan != null) &amp;&amp; rateToAccount != null</ID>
+    <ID>CyclomaticComplexMethod:AmortizationSchedule.kt:AmortizationSchedule$fun build: Schedule</ID>
+    <ID>CyclomaticComplexMethod:BankLoanEditViewModel.kt:BankLoanEditViewModel$fun save</ID>
+    <ID>CyclomaticComplexMethod:BankLoanEditViewModel.kt:BankLoanEditViewModel$private fun BankLoanEditUiState.withOptions: BankLoanEditUiState</ID>
+    <ID>CyclomaticComplexMethod:BankLoanRuleSync.kt:BankLoanRuleSync$suspend fun sync</ID>
+    <ID>CyclomaticComplexMethod:ExchangeViewModel.kt:ExchangeViewModel$private fun compute: Computed</ID>
+    <ID>CyclomaticComplexMethod:LoanEditViewModel.kt:LoanEditViewModel$fun save</ID>
+    <ID>CyclomaticComplexMethod:LoanMovementViewModel.kt:LoanMovementViewModel$private fun buildState: LoanMovementUiState</ID>
+    <ID>CyclomaticComplexMethod:LoanMovementViewModel.kt:LoanMovementViewModel$private fun rateField: Pair&lt;RateField, Double?&gt;</ID>
+    <ID>CyclomaticComplexMethod:ReportsViewModel.kt:ReportsViewModel$private fun build: ReportsUiState</ID>
+    <ID>CyclomaticComplexMethod:TransactionFormViewModel.kt:TransactionFormViewModel$private fun buildState: TransactionFormUiState</ID>
+    <ID>CyclomaticComplexMethod:TransactionRowMapper.kt:TransactionRowMapper$fun map: TransactionRowUi</ID>
+    <ID>ExplicitItLambdaMultipleParameters:AccountsScreen.kt:{ _, it -&gt; it.id }</ID>
+    <ID>InjectDispatcher:AppContainer.kt:AppContainer$Default</ID>
+    <ID>InjectDispatcher:BackupManager.kt:BackupManager$IO</ID>
+    <ID>InjectDispatcher:DataResetter.kt:DataResetter$IO</ID>
+    <ID>InjectDispatcher:RateApi.kt:RateApi$IO</ID>
+    <ID>LongMethod:AmortizationSchedule.kt:AmortizationSchedule$fun build: Schedule</ID>
+    <ID>LongMethod:BankLoanEditViewModel.kt:BankLoanEditViewModel$fun save</ID>
+    <ID>LongMethod:ExchangeViewModel.kt:ExchangeViewModel$private fun compute: Computed</ID>
+    <ID>LongMethod:LoanMovementViewModel.kt:LoanMovementViewModel$private fun buildState: LoanMovementUiState</ID>
+    <ID>LongMethod:TransactionFormViewModel.kt:TransactionFormViewModel$private fun buildState: TransactionFormUiState</ID>
+    <ID>LongParameterList:BankLoanRepository.kt:BankLoanRepository$suspend fun addPrepayment: Long</ID>
+    <ID>LongParameterList:Charts.kt:private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTopRoundedBar</ID>
+    <ID>LongParameterList:LoanCalculator.kt:LoanCalculator$fun prepayment: PrepaymentResult</ID>
+    <ID>LongParameterList:LoanMovementViewModel.kt:LoanMovementViewModel$private fun rateField: Pair&lt;RateField, Double?&gt;</ID>
+    <ID>LongParameterList:Recurrence.kt:Recurrence$fun dueDates: List&lt;LocalDate&gt;</ID>
+    <ID>LongParameterList:ReportsViewModel.kt:ReportsViewModel$private fun build: ReportsUiState</ID>
+    <ID>LongParameterList:TransactionDao.kt:TransactionDao$@Query( """ $LIST_SELECT WHERE t.date BETWEEN :from AND :to AND t.type IN (:types) AND (:accountId IS NULL OR t.accountId = :accountId OR e.targetAccountId = :accountId) AND (:categoryId IS NULL OR t.categoryId = :categoryId) AND (:query = '' OR t.note LIKE '%' || :query || '%' OR c.name LIKE '%' || :query || '%' OR s.name LIKE '%' || :query || '%' OR a.name LIKE '%' || :query || '%' OR l.personName LIKE '%' || :query || '%' OR b.name LIKE '%' || :query || '%') ORDER BY t.date DESC, t.id DESC """ ) fun observeFiltered: Flow&lt;List&lt;TransactionListItem&gt;&gt;</ID>
+    <ID>LoopWithTooManyJumpStatements:CurrencyConverter.kt:CurrencyConverter$for</ID>
+    <ID>MagicNumber:AccountEditViewModel.kt:AccountEditUiState$5</ID>
+    <ID>MagicNumber:AmountParser.kt:AmountParser$4</ID>
+    <ID>MagicNumber:BackupManager.kt:BackupManager$10</ID>
+    <ID>MagicNumber:BackupManager.kt:BackupManager$11</ID>
+    <ID>MagicNumber:BackupManager.kt:BackupManager$12</ID>
+    <ID>MagicNumber:BackupManager.kt:BackupManager$13</ID>
+    <ID>MagicNumber:BackupManager.kt:BackupManager$14</ID>
+    <ID>MagicNumber:BackupManager.kt:BackupManager$15</ID>
+    <ID>MagicNumber:BackupManager.kt:BackupManager$16</ID>
+    <ID>MagicNumber:BackupManager.kt:BackupManager$3</ID>
+    <ID>MagicNumber:BackupManager.kt:BackupManager$4</ID>
+    <ID>MagicNumber:BackupManager.kt:BackupManager$5</ID>
+    <ID>MagicNumber:BackupManager.kt:BackupManager$6</ID>
+    <ID>MagicNumber:BackupManager.kt:BackupManager$7</ID>
+    <ID>MagicNumber:BackupManager.kt:BackupManager$8</ID>
+    <ID>MagicNumber:BackupManager.kt:BackupManager$9</ID>
+    <ID>MagicNumber:CategoryEditViewModel.kt:CategoryEditViewModel$10</ID>
+    <ID>MagicNumber:CategoryEditViewModel.kt:CategoryEditViewModel$100</ID>
+    <ID>MagicNumber:Charts.kt:0.5f</ID>
+    <ID>MagicNumber:CsvExport.kt:CsvExport$8</ID>
+    <ID>MagicNumber:CurrencyRepository.kt:CurrencyRepository$3</ID>
+    <ID>MagicNumber:ExchangeRateRepository.kt:ExchangeRateRepository$1000L</ID>
+    <ID>MagicNumber:ExchangeRateRepository.kt:ExchangeRateRepository$12</ID>
+    <ID>MagicNumber:ExchangeRateRepository.kt:ExchangeRateRepository$60</ID>
+    <ID>MagicNumber:LoanCalculator.kt:LoanCalculator$1200</ID>
+    <ID>MagicNumber:LoanCalculatorViewModel.kt:LoanCalculatorViewModel$100</ID>
+    <ID>MagicNumber:MoneyFormatter.kt:MoneyFormatter$10</ID>
+    <ID>MagicNumber:MoneyFormatter.kt:MoneyFormatter$3</ID>
+    <ID>MagicNumber:RateApi.kt:RateApi$200</ID>
+    <ID>MagicNumber:RuleEditViewModel.kt:RuleEditViewModel$3</ID>
+    <ID>MagicNumber:RuleEditViewModel.kt:RuleEditViewModel$999</ID>
+    <ID>MatchingDeclarationName:BankLoanCommon.kt:BankLoanItemUi</ID>
+    <ID>MatchingDeclarationName:HomeScreen.kt:HomeActions</ID>
+    <ID>MatchingDeclarationName:MoreScreen.kt:MoreEntry</ID>
+    <ID>MatchingDeclarationName:TransactionRow.kt:TransactionRowUi</ID>
+    <ID>NoNameShadowing:BackupViewModel.kt:BackupViewModel${ it.copy(isWorking = false, message = BackupMessage.RESTORED) }</ID>
+    <ID>NoNameShadowing:CashNavHost.kt:{ navController.navigate(Routes.accountDetail(it)) }</ID>
+    <ID>NoNameShadowing:CashNavHost.kt:{ navController.navigate(Routes.bankLoanDetail(it)) }</ID>
+    <ID>NoNameShadowing:CashNavHost.kt:{ navController.navigate(Routes.categoryEdit(it)) }</ID>
+    <ID>NoNameShadowing:CashNavHost.kt:{ navController.navigate(Routes.categoryNew(it)) }</ID>
+    <ID>NoNameShadowing:CashNavHost.kt:{ navController.navigate(Routes.loanDetail(it)) }</ID>
+    <ID>NoNameShadowing:CashNavHost.kt:{ navController.navigate(Routes.openRow(it)) }</ID>
+    <ID>NoNameShadowing:CashNavHost.kt:{ navController.navigate(Routes.ruleEdit(it)) }</ID>
+    <ID>ReturnCount:AmountParser.kt:AmountParser$fun parseSignedAmount: Long?</ID>
+    <ID>ReturnCount:AmountParser.kt:AmountParser$private fun parseUnsigned: Long?</ID>
+    <ID>ReturnCount:BankLoanRuleSync.kt:BankLoanRuleSync$suspend fun sync</ID>
+    <ID>ReturnCount:BankLoansViewModel.kt:BankLoansViewModel$private fun sum: String</ID>
+    <ID>ReturnCount:CurrencyConverter.kt:CurrencyConverter$fun convert: Long?</ID>
+    <ID>ReturnCount:CurrencyConverter.kt:CurrencyConverter$fun rate: Double?</ID>
+    <ID>ReturnCount:CurrencyRepository.kt:CurrencyRepository$suspend fun addCurrency: Boolean</ID>
+    <ID>ReturnCount:CurrencyRepository.kt:CurrencyRepository$suspend fun removeCurrency: RemoveResult</ID>
+    <ID>ReturnCount:LoansViewModel.kt:LoansViewModel$private fun totals: String</ID>
+    <ID>ReturnCount:RecurringViewModel.kt:RecurringViewModel$private fun money: String</ID>
+    <ID>SpreadOperator:CashDatabase.kt:CashDatabase.Companion$(*Migrations.ALL)</ID>
+    <ID>SwallowedException:LoanMovementViewModel.kt:LoanMovementViewModel$e: Exception</ID>
+    <ID>ThrowsCount:BackupCodec.kt:BackupCodec$fun decode: Backup</ID>
+    <ID>TooGenericExceptionCaught:LoanMovementViewModel.kt:LoanMovementViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:RateApi.kt:RateApi$e: Exception</ID>
+    <ID>TooManyFunctions:AccountDao.kt:AccountDao</ID>
+    <ID>TooManyFunctions:BankLoanDao.kt:BankLoanDao</ID>
+    <ID>TooManyFunctions:BankLoanEditViewModel.kt:BankLoanEditViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:BankLoanRepository.kt:BankLoanRepository</ID>
+    <ID>TooManyFunctions:CategoryDao.kt:CategoryDao</ID>
+    <ID>TooManyFunctions:CategoryEditViewModel.kt:CategoryEditViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:CategoryRepository.kt:CategoryRepository</ID>
+    <ID>TooManyFunctions:ExchangeViewModel.kt:ExchangeViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:LoanEditViewModel.kt:LoanEditViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:LoanMovementViewModel.kt:LoanMovementViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:LoanRepository.kt:LoanRepository</ID>
+    <ID>TooManyFunctions:RecurringDao.kt:RecurringDao</ID>
+    <ID>TooManyFunctions:Routes.kt:Routes</ID>
+    <ID>TooManyFunctions:RuleEditViewModel.kt:RuleEditViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:TransactionDao.kt:TransactionDao</ID>
+    <ID>TooManyFunctions:TransactionFormViewModel.kt:TransactionFormViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:TransactionRepository.kt:TransactionRepository</ID>
+    <ID>UnnecessaryNotNullOperator:BankLoanEditViewModel.kt:BankLoanEditViewModel$currency!!</ID>
+    <ID>UnnecessaryNotNullOperator:BankLoanEditViewModel.kt:BankLoanEditViewModel$months!!</ID>
+    <ID>UnnecessaryNotNullOperator:BankLoanEditViewModel.kt:BankLoanEditViewModel$paidBefore!!</ID>
+    <ID>UnnecessaryNotNullOperator:BankLoanEditViewModel.kt:BankLoanEditViewModel$principal!!</ID>
+    <ID>UnnecessaryNotNullOperator:BankLoanEditViewModel.kt:BankLoanEditViewModel$thm!!</ID>
+    <ID>UnnecessaryNotNullOperator:BankLoanRuleSync.kt:BankLoanRuleSync$next!!</ID>
+    <ID>UnnecessaryNotNullOperator:RuleEditViewModel.kt:RuleEditViewModel$account!!</ID>
+    <ID>UnnecessaryNotNullOperator:RuleEditViewModel.kt:RuleEditViewModel$amount!!</ID>
+    <ID>UnnecessaryNotNullOperator:RuleEditViewModel.kt:RuleEditViewModel$interval!!</ID>
+    <ID>UnnecessaryNotNullOperator:RuleEditViewModel.kt:RuleEditViewModel$s.selectedCategoryId!!</ID>
+    <ID>UnnecessarySafeCall:MoreScreen.kt:entry.onClick?.invoke()</ID>
+    <ID>UnsafeCallOnNullableType:LoanCalculatorViewModel.kt:LoanCalculatorViewModel$currency!!</ID>
+    <ID>UnusedPrivateFunction:HomeScreen.kt:@Preview(showBackground = true, heightDp = 800) @Composable private fun HomePreview</ID>
+    <ID>UnusedPrivateProperty:AccountDetailViewModel.kt:AccountDetailViewModel$val</ID>
+    <ID>UnusedPrivateProperty:LoanMovementViewModel.kt:LoanMovementViewModel$val</ID>
+    <ID>UnusedPrivateProperty:ReportsViewModel.kt:ReportsViewModel$val</ID>
+    <ID>UnusedPrivateProperty:TransactionsViewModel.kt:TransactionsViewModel$val</ID>
+    <ID>UseCheckOrError:RateApi.kt:RateApi$throw lastError ?: IllegalStateException("Nincs elérhető árfolyam-forrás")</ID>
+    <ID>UseEmptyCounterpart:CategoriesScreen.kt:setOf&lt;Long&gt;()</ID>
+    <ID>UseOrEmpty:AccountDetailScreen.kt:state.account?.name ?: ""</ID>
+    <ID>UseOrEmpty:AccountEditScreen.kt:currency?.symbol ?: ""</ID>
+    <ID>UseOrEmpty:BankLoanEditScreen.kt:state.account?.let { "${it.name} (${it.currencyCode})" } ?: ""</ID>
+    <ID>UseOrEmpty:BankLoanPrepaymentViewModel.kt:BankLoanPrepaymentViewModel$currency?.let { MoneyFormatter.format(overview.outstandingMinor, it) } ?: ""</ID>
+    <ID>UseOrEmpty:CategoryEditViewModel.kt:CategoryEditViewModel$budget?.let { b -&gt; AmountParser.toEditText(b.limitMinor, currencies[b.currencyCode]?.decimals ?: 0) } ?: ""</ID>
+    <ID>UseOrEmpty:ExchangeCards.kt:account?.let { "${it.name} · ${it.currencyCode}" } ?: ""</ID>
+    <ID>UseOrEmpty:ExchangeCards.kt:currency?.symbol ?: ""</ID>
+    <ID>UseOrEmpty:ExchangeScreen.kt:state.fromCurrency?.symbol ?: ""</ID>
+    <ID>UseOrEmpty:ExchangeViewModel.kt:ExchangeViewModel$input.rateText ?: storedShownText ?: ""</ID>
+    <ID>UseOrEmpty:ExchangeViewModel.kt:ExchangeViewModel$rate?.let { AmountParser.rateToEditText(ExchangeMath.toDisplay(it, inverted)) } ?: ""</ID>
+    <ID>UseOrEmpty:ExchangeViewModel.kt:ExchangeViewModel$toMinor?.let { AmountParser.toEditText(it, toCur.decimals) } ?: ""</ID>
+    <ID>UseOrEmpty:IconPicker.kt:(current as? CategoryIcon.Letter)?.text ?: ""</ID>
+    <ID>UseOrEmpty:LoanCalculatorScreen.kt:state.currency?.symbol ?: ""</ID>
+    <ID>UseOrEmpty:LoanDetailScreen.kt:state.loan?.personName ?: ""</ID>
+    <ID>UseOrEmpty:LoanEditScreen.kt:currency?.symbol ?: ""</ID>
+    <ID>UseOrEmpty:LoanEditScreen.kt:state.account?.let { "${it.name} (${it.currencyCode})" } ?: ""</ID>
+    <ID>UseOrEmpty:LoanMovementScreen.kt:state.account?.let { "${it.name} (${it.currencyCode})" } ?: ""</ID>
+    <ID>UseOrEmpty:LoanMovementScreen.kt:state.currency?.symbol ?: ""</ID>
+    <ID>UseOrEmpty:LoanMovementViewModel.kt:LoanMovementViewModel$override ?: shownDefault?.let(AmountParser::rateToEditText) ?: ""</ID>
+    <ID>UseOrEmpty:RecurringScreen.kt:item.currency?.symbol ?: ""</ID>
+    <ID>UseOrEmpty:ReportsViewModel.kt:ReportsViewModel$name ?: ""</ID>
+    <ID>UseOrEmpty:RuleEditScreen.kt:state.account?.let { "${it.name} (${it.currencyCode})" } ?: ""</ID>
+    <ID>UseOrEmpty:RuleEditScreen.kt:state.currency?.symbol ?: ""</ID>
+    <ID>UseOrEmpty:TransactionAmountSection.kt:code ?: ""</ID>
+    <ID>UseOrEmpty:TransactionAmountSection.kt:state.currency?.symbol ?: ""</ID>
+    <ID>UseOrEmpty:TransactionFormScreen.kt:state.account?.let { "${it.name} (${it.currencyCode})" } ?: ""</ID>
+    <ID>UseOrEmpty:TransactionFormViewModel.kt:TransactionFormViewModel$input.rateText ?: shownDefault?.let(AmountParser::rateToEditText) ?: ""</ID>
+    <ID>UselessCallOnNotNull:TransactionRow.kt:listOfNotNull(relativeDate(item.date), item.rateText ?: item.accountName)</ID>
+  </CurrentIssues>
+</SmellBaseline>
