@@ -82,7 +82,10 @@ jobs:
           fi
 
       - name: Verziószám az összefoglalóba
-        run: ./gradlew -q :app:verzio | sed 's/^/- /' | (echo '### Verzió'; cat) >> "$GITHUB_STEP_SUMMARY"
+        shell: bash # -eo pipefail: ha a Gradle hibázik, a lépés is elbukik
+        run: |
+          ./gradlew -q :app:verzio | tee version.txt
+          { echo '### Verzió'; sed 's/^/- /' version.txt; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Lefedettség az összefoglalóba
         if: always() && hashFiles('app/build/reports/kover/reportDebug.xml') != ''
@@ -198,11 +201,14 @@ jobs:
     # Kiadási PR-en (develop → master): a Release Drafter piszkozata adja a kiadás verzióját (a PR-ek
     # címkéiből számolja). A verziószám a kiadás közzétételekor létrejövő vX.Y.Z címkéből kerül az appba.
     name: Kiadási verzió
-    if: github.event_name == 'pull_request' && github.base_ref == 'master'
+    # Csak a develop ágból jövő PR-en (a többit a „Forrás ág” check amúgy is elutasítja): így az írási
+    # jogú token csak a védett develop ág kódjával fut.
+    if: github.event_name == 'pull_request' && github.base_ref == 'master' && github.head_ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write # a piszkozat kiadásokat csak írási joggal lehet lekérdezni; a job csak olvas
+      actions: read # a „Kiadási jegyzet” futás állapota (friss-e a piszkozat)
     steps:
       - uses: actions/checkout@v7
         with:
@@ -210,4 +216,5 @@ jobs:
       - name: Kiadási verzió ellenőrzése
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/check_release_version.sh "$GITHUB_REPOSITORY"
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/check_release_version.sh "$GITHUB_REPOSITORY" "$HEAD_SHA"

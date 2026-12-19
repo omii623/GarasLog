@@ -24,11 +24,11 @@ fun git(vararg args: String): String = providers.exec {
  * nem `git describe`-ot használunk: a legmagasabb címkét vesszük, a commitokat pedig `címke..HEAD`-ként számoljuk.
  * versionCode = major·10000 + minor·100 + patch (1.5.0 → 10500), így kiadásról kiadásra nő.
  */
-data class AppVersion(val name: String, val code: Int)
+data class AppVersion(val name: String, val code: Int, val known: Boolean = true)
 
 val appVersion: AppVersion = run {
     val hash = git("rev-parse", "--short", "HEAD")
-    if (hash.isBlank()) return@run AppVersion("0.0.0-dev", 1) // nincs git vagy nem git munkakönyvtár
+    if (hash.isBlank()) return@run AppVersion("0.0.0-dev", 1, known = false) // nincs git vagy nem git munkakönyvtár
 
     val tagPattern = Regex("""v(\d+)\.(\d+)\.(\d+)""")
     fun versionTags(vararg args: String): List<Pair<String, List<Int>>> = git("tag", *args, "--list", "v*").lines()
@@ -39,7 +39,7 @@ val appVersion: AppVersion = run {
     // Egy régebbi kiadás kicsekkolásakor a saját címkéje számít, egyébként a legújabb.
     val exactTag = versionTags("--points-at", "HEAD").maxWithOrNull(byVersion)
     val (tag, parts) = exactTag ?: versionTags().maxWithOrNull(byVersion)
-        ?: return@run AppVersion("0.0.0-dev.0+$hash", 1)
+        ?: return@run AppVersion("0.0.0-dev.0+$hash", 1, known = false)
     val (major, minor, patch) = parts
     check(minor < 100 && patch < 100) { "A versionCode képlete legfeljebb 99-es minor/patch számot kezel ($tag)." }
 
@@ -117,6 +117,18 @@ tasks.register("verzio") {
     doLast {
         println("versionName=$name")
         println("versionCode=$code")
+    }
+}
+
+// Release build nem készülhet ismeretlen verzióval: a versionCode 1 lenne, és az APK nem telepíthető a meglévő fölé.
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    val versionKnown = appVersion.known // helyi másolat: a doFirst ne hivatkozzon a build scriptre (configuration cache)
+    doFirst {
+        if (!versionKnown) {
+            throw GradleException(
+                "Nem állapítható meg a verzió (nincs git, vagy nincs vX.Y.Z címke). Release buildhez kell a git és a címkék: git fetch --tags",
+            )
+        }
     }
 }
 

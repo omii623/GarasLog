@@ -2,10 +2,14 @@
 # Kiadási PR (develop → master) ellenőrzése: a Release Drafter piszkozata adja a kiadás verzióját.
 # Elbukik, ha nincs piszkozat, ha a címkéje nem vX.Y.Z alakú, ha nem nagyobb a legutóbbi kiadásnál,
 # ha ilyen címke már létezik, vagy ha a versionCode képlete (major·10000 + minor·100 + patch) nem bírja.
-# Használat: check_release_version.sh <tulajdonos/repó>   (GH_TOKEN kell, a piszkozatokhoz írási joggal)
+# Ha megadod a PR fejének commitját, azt is ellenőrzi, hogy arra lefutott-e sikeresen a „Kiadási jegyzet”
+# workflow (különben a piszkozat elavult verziót mutathat); ha még fut, megvárja.
+# Használat: check_release_version.sh <tulajdonos/repó> [fej-commit]
+#            (GH_TOKEN kell: a piszkozatokhoz írási, a futásokhoz actions olvasási joggal)
 set -euo pipefail
 
 repo="$1"
+head_sha="${2:-}"
 summary="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
 
 fail() {
@@ -13,6 +17,25 @@ fail() {
   { echo "### Kiadási verzió: hiba"; echo; echo "$1"; } >> "$summary"
   exit 1
 }
+
+# A piszkozatot a develop-ra futó „Kiadási jegyzet” frissíti: a PR fejére futott-e (push vagy kézi indítás)?
+if [ -n "$head_sha" ]; then
+  run_of() {
+    gh run list -R "$repo" --workflow release-drafter.yml --commit "$head_sha" --event "$1" --limit 1 \
+      --json databaseId,status,conclusion --jq '.[0] // empty | [.databaseId, .status, .conclusion] | @tsv'
+  }
+  run="$(run_of push)"
+  [ -n "$run" ] || run="$(run_of workflow_dispatch)"
+  [ -n "$run" ] || fail "A(z) ${head_sha:0:7} commitra nem futott a „Kiadási jegyzet” workflow, így a piszkozat elavult lehet. Indítsd el kézzel (Actions → Kiadási jegyzet → Run workflow, develop ág), majd futtasd újra ezt a checket."
+  run_id="$(printf '%s' "$run" | cut -f1)"
+  if [ "$(printf '%s' "$run" | cut -f2)" != "completed" ]; then
+    echo "A „Kiadási jegyzet” még fut (${run_id}), megvárom..."
+    gh run watch "$run_id" -R "$repo" --interval 10 > /dev/null || true
+    run="$(gh run view "$run_id" -R "$repo" --json databaseId,status,conclusion --jq '[.databaseId, .status, .conclusion] | @tsv')"
+  fi
+  [ "$(printf '%s' "$run" | cut -f3)" = "success" ] \
+    || fail "A „Kiadási jegyzet” futás a(z) ${head_sha:0:7} commitra nem sikerült ($(printf '%s' "$run" | cut -f3)), így a piszkozat elavult lehet: https://github.com/$repo/actions/runs/$run_id"
+fi
 
 # Legutóbbi kiadás: a legmagasabb vX.Y.Z git címke (a build is ebből számol).
 last_tag="$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1 || true)"
