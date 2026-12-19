@@ -19,6 +19,11 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
+    ignore:
+      # A gradle/actions v6 licencet váltott: a gyorsítótár zárt forrású lett, saját felhasználási feltételekkel.
+      # Maradunk a v5-nél (MIT); a v5-ön belüli frissítések jönnek. Váltás csak tudatos döntéssel.
+      - dependency-name: "gradle/actions*"
+        update-types: ["version-update:semver-major"]
     groups:
       github-actions:
         patterns:

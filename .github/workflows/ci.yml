@@ -21,6 +21,9 @@ jobs:
     name: Unit tesztek, lint, build
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # a detekt találatai a Security fülre és a PR soraihoz
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,12 +32,39 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@v5
 
       - name: Kódstílus (ktlint)
         run: |
           chmod +x gradlew
           ./gradlew :app:ktlintCheck
+
+      # Statikus elemzés: hibagyanús minták, bonyolultság, coroutine-hibák. A korábbi találatok a
+      # config/detekt/baseline-*.xml fájlokban vannak, csak az új találat buktatja el.
+      - name: Statikus elemzés (detekt)
+        run: ./gradlew :app:detektDebug :app:detektDebugUnitTest :app:detektDebugAndroidTest --continue
+
+      - name: detekt találatok feltöltése (app)
+        if: always() && hashFiles('app/build/reports/detekt/debug.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: app/build/reports/detekt/debug.sarif
+          category: detekt-app
+      - name: detekt találatok feltöltése (unit tesztek)
+        if: always() && hashFiles('app/build/reports/detekt/debugUnitTest.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: app/build/reports/detekt/debugUnitTest.sarif
+          category: detekt-unit-tesztek
+      - name: detekt találatok feltöltése (műszeres tesztek)
+        if: always() && hashFiles('app/build/reports/detekt/debugAndroidTest.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: app/build/reports/detekt/debugAndroidTest.sarif
+          category: detekt-muszeres-tesztek
 
       # A verifyRoborazziDebug az összes unit tesztet futtatja, és a képernyőképeket is összeveti a mentettekkel.
       - name: Unit tesztek és képernyőképek, lint, debug és release build (R8), lefedettség
@@ -70,6 +100,7 @@ jobs:
           path: |
             app/build/reports/tests/
             app/build/reports/ktlint/
+            app/build/reports/detekt/
             app/build/reports/lint-results-debug.html
             app/build/outputs/roborazzi/
           retention-days: 14
@@ -91,7 +122,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@v5
 
       # Hardveres gyorsítás az emulátornak (Linux runneren KVM).
       - name: KVM engedélyezése

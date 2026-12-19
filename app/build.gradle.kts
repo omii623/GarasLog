@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.ktlint)
     alias(libs.plugins.roborazzi)
     alias(libs.plugins.kover)
+    alias(libs.plugins.detekt)
 }
 
 /** Az aktuális git commit rövid hash-e (ha nincs git, „dev”) – a verziószám mellé kerül. */
@@ -87,6 +88,15 @@ kover {
             }
         }
     }
+}
+
+detekt {
+    // Statikus elemzés (hibagyanús minták, bonyolultság, coroutine-hibák). A CodeQL a Kotlin 2.5-öt még nem
+    // tudja, ezért ez a Kotlin-kód elemzője. A korábbi találatok a baseline-ban vannak: csak az új bukik el.
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    // Változatonként külön fájl: baseline-debug.xml, baseline-debugUnitTest.xml, baseline-debugAndroidTest.xml
+    baseline = rootProject.file("config/detekt/baseline.xml")
 }
 
 roborazzi {
