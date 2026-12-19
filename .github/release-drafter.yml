@@ -1,5 +1,6 @@
-# Release Drafter: minden develop-ba beolvasztott PR után frissíti a következő kiadás jegyzetének piszkozatát
-# (GitHub → Releases → Draft). Kiadáskor: develop → master PR, majd a piszkozatot átnézve „Publish release”.
+# Release Drafter: a kiadás jegyzetének piszkozata (GitHub → Releases → Draft). Kiadáskor: develop → master PR
+# (a „Kiadási verzió” check előre kiírja a verziót és a jegyzetet), beolvasztás után a master-re futó
+# „Kiadási jegyzet” frissíti a piszkozatot, majd azt átnézve „Publish release”.
 # A kategóriát és a verziólépést a PR címkéi adják; a címkéket az autolabeler az ág neve és a PR címe alapján
 # rakja fel (pl. feature/…, fix/…), a Dependabot PR-jei maguktól „dependencies” címkét kapnak.
 name-template: 'cashApp $RESOLVED_VERSION'
@@ -36,6 +37,9 @@ change-template: '- $CHANGE_TITLE ($CHANGE_REFERENCE)'
 change-title-escapes: '\<*_&'
 no-changes-template: '- Nincs változás.'
 autolabeler:
+  # A develop → master kiadási PR maga nem változás, ne kerüljön a jegyzetbe.
+  - labels: ['kimarad-a-jegyzetbol']
+    branch: ['/^develop$/']
   - labels: ['enhancement']
     branch: ['/^(feature|feat|funkcio)\//i']
   - labels: ['bug']
