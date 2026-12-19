@@ -77,8 +77,14 @@ ktlint {
 }
 
 kover {
-    // Lefedettség a unit tesztekből (a CI összefoglalójában jelenik meg; tájékoztató, nem bukik el tőle a build).
+    // Lefedettség a unit tesztekből: a CI összefoglalójában jelenik meg, és alsó határa van (koverVerifyDebug).
     reports {
+        verify {
+            rule("Sorlefedettség alsó határa") {
+                // A bevezetéskor (2026-12) mért érték ~12%. Ne csökkenjen: ha új tesztek emelik, ezt is emeld.
+                minBound(11)
+            }
+        }
         filters {
             excludes {
                 // Generált kód: Room DAO-implementációk, BuildConfig, Compose-segédosztályok.

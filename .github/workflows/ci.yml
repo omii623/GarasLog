@@ -38,7 +38,7 @@ jobs:
 
       # A verifyRoborazziDebug az összes unit tesztet futtatja, és a képernyőképeket is összeveti a mentettekkel.
       - name: Unit tesztek és képernyőképek, lint, debug és release build (R8), lefedettség
-        run: ./gradlew :app:verifyRoborazziDebug :app:lintDebug :app:assembleDebug :app:assembleRelease :app:koverXmlReportDebug
+        run: ./gradlew :app:verifyRoborazziDebug :app:lintDebug :app:assembleDebug :app:assembleRelease :app:koverXmlReportDebug :app:koverVerifyDebug
 
       # A Room a build közben exportálja a sémát: ha az entitások változtak, de az app/schemas nincs frissítve
       # (új adatbázis-verzió + migráció + séma JSON), az adatvesztést okozhat a telefonon.
