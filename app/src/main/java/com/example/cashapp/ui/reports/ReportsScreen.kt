@@ -201,7 +201,11 @@ private fun BreakdownCard(state: ReportsUiState, vm: ReportsViewModel) {
                 Text(stringResource(R.string.rep_tap_to_drill), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (state.missingRates.isNotEmpty()) {
-                Text(stringResource(R.string.rep_missing_rates, state.missingRates.sorted().joinToString(", ")), style = MaterialTheme.typography.bodySmall, color = c.warning)
+                Text(
+                    stringResource(R.string.rep_missing_rates, state.missingRates.sorted().joinToString(", ")),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.warning,
+                )
             }
         }
     }

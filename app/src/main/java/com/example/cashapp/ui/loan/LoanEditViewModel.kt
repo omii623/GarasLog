@@ -14,13 +14,13 @@ import com.example.cashapp.domain.model.Currency
 import com.example.cashapp.domain.model.LoanDirection
 import com.example.cashapp.domain.model.LoanOpeningPart
 import com.example.cashapp.domain.money.AmountParser
-import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 data class LoanEditUiState(
     val isLoading: Boolean = true,
@@ -69,8 +69,8 @@ class LoanEditViewModel(
     private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(LoanEditUiState(isNew = loanId == null))
-    val uiState: StateFlow<LoanEditUiState> = _state.asStateFlow()
+    private val _uiState = MutableStateFlow(LoanEditUiState(isNew = loanId == null))
+    val uiState: StateFlow<LoanEditUiState> = _uiState.asStateFlow()
 
     private var createdAt: Long = System.currentTimeMillis()
 
@@ -84,7 +84,7 @@ class LoanEditViewModel(
         val loan = loanId?.let { loanRepository.get(it) }
         if (loan == null) {
             val base = settingsRepository.baseCurrency.first()
-            _state.update {
+            _uiState.update {
                 it.copy(
                     isLoading = false,
                     currencies = currencies.values.toList(),
@@ -98,7 +98,7 @@ class LoanEditViewModel(
         val openings = loanRepository.getOpenings(loan.id)
         createdAt = loan.createdAt
         val decimals = currencies[loan.currencyCode]?.decimals ?: 0
-        _state.update {
+        _uiState.update {
             it.copy(
                 isLoading = false,
                 personName = loan.personName,
@@ -121,28 +121,29 @@ class LoanEditViewModel(
         }
     }
 
-    fun onName(text: String) = _state.update { it.copy(personName = text, nameError = false) }
-    fun onDirection(direction: LoanDirection) = _state.update { if (it.locked) it else it.copy(direction = direction) }
-    fun onCurrency(code: String) = _state.update {
+    fun onName(text: String) = _uiState.update { it.copy(personName = text, nameError = false) }
+    fun onDirection(direction: LoanDirection) = _uiState.update { if (it.locked) it else it.copy(direction = direction) }
+    fun onCurrency(code: String) = _uiState.update {
         if (it.locked) it
         else it.copy(currencyCode = code, accountId = it.allAccounts.firstOrNull { a -> a.currencyCode == code }?.id, accountError = false)
     }
-    fun onBookAmount(on: Boolean) = _state.update { it.copy(bookAmount = on, accountError = false) }
-    fun onBookRepaid(on: Boolean) = _state.update { it.copy(bookRepaid = on, accountError = false) }
-    fun onAccount(id: Long) = _state.update { it.copy(accountId = id, accountError = false) }
-    fun onOpening(text: String) = _state.update { it.copy(openingText = text, openingError = false, repaidError = false) }
-    fun onRepaid(text: String) = _state.update { it.copy(repaidText = text, repaidError = false) }
-    fun onStartDate(date: LocalDate) = _state.update { it.copy(startDate = date) }
-    fun onNote(text: String) = _state.update { it.copy(note = text) }
-    fun onColor(color: Long) = _state.update { it.copy(color = color) }
-    fun onIcon(icon: CategoryIcon) = _state.update { it.copy(icon = icon.encode()) }
-    fun dismissError() = _state.update { it.copy(saveFailed = false) }
+    fun onBookAmount(on: Boolean) = _uiState.update { it.copy(bookAmount = on, accountError = false) }
+    fun onBookRepaid(on: Boolean) = _uiState.update { it.copy(bookRepaid = on, accountError = false) }
+    fun onAccount(id: Long) = _uiState.update { it.copy(accountId = id, accountError = false) }
+    fun onOpening(text: String) = _uiState.update { it.copy(openingText = text, openingError = false, repaidError = false) }
+    fun onRepaid(text: String) = _uiState.update { it.copy(repaidText = text, repaidError = false) }
+    fun onStartDate(date: LocalDate) = _uiState.update { it.copy(startDate = date) }
+    fun onNote(text: String) = _uiState.update { it.copy(note = text) }
+    fun onColor(color: Long) = _uiState.update { it.copy(color = color) }
+    fun onIcon(icon: CategoryIcon) = _uiState.update { it.copy(icon = icon.encode()) }
+    fun dismissError() = _uiState.update { it.copy(saveFailed = false) }
 
     fun save() {
-        val s = _state.value
+        val s = _uiState.value
         if (s.isLoading || s.isSaving) return
         val name = s.personName.trim()
         val decimals = s.currencies.firstOrNull { it.code == s.currencyCode }?.decimals ?: 0
+
         // Üres → 0; különben nem negatív összeg. A visszafizetett rész nem lehet több a kölcsönnél.
         fun parse(text: String) = if (text.isBlank()) 0L else AmountParser.parseSignedAmount(text, decimals)?.takeIf { it >= 0 }
         val opening = parse(s.openingText)
@@ -151,12 +152,12 @@ class LoanEditViewModel(
         val needsAccount = (s.bookAmount && (opening ?: 0) > 0) || (s.bookRepaid && (repaid ?: 0) > 0)
         val accountMissing = needsAccount && s.account == null
         if (name.isEmpty() || opening == null || repaid == null || accountMissing) {
-            _state.update {
+            _uiState.update {
                 it.copy(nameError = name.isEmpty(), openingError = opening == null, repaidError = repaid == null, accountError = accountMissing)
             }
             return
         }
-        _state.update { it.copy(isSaving = true) }
+        _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val result = runCatching {
                 loanRepository.save(
@@ -176,7 +177,7 @@ class LoanEditViewModel(
                     OpeningBooking(bookAmount = s.bookAmount, bookRepaid = s.bookRepaid, accountId = s.account?.id),
                 )
             }
-            _state.update { st ->
+            _uiState.update { st ->
                 result.fold(
                     onSuccess = { st.copy(isSaving = false, doneId = it) },
                     onFailure = { st.copy(isSaving = false, saveFailed = true) },
@@ -189,7 +190,7 @@ class LoanEditViewModel(
         val id = loanId ?: return
         viewModelScope.launch {
             loanRepository.delete(id)
-            _state.update { it.copy(doneId = -1) }
+            _uiState.update { it.copy(doneId = -1) }
         }
     }
 }

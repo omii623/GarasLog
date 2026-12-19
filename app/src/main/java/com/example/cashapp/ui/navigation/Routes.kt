@@ -36,6 +36,7 @@ object Routes {
     const val ACCOUNTS = "accounts"
     const val ACCOUNT_DETAIL = "accounts/{$ARG_ID}"
     fun accountDetail(id: Long) = "accounts/$id"
+
     /** Számla szerkesztő; [ARG_ID] = -1 → új számla. */
     const val ACCOUNT_EDIT = "account-edit?$ARG_ID={$ARG_ID}"
     fun accountEdit(id: Long) = "account-edit?$ARG_ID=$id"
@@ -64,6 +65,7 @@ object Routes {
     const val LOANS = "loans"
     const val LOAN_DETAIL = "loans/{$ARG_ID}"
     fun loanDetail(id: Long) = "loans/$id"
+
     /** Kölcsön szerkesztő; [ARG_ID] = -1 → új kölcsön. */
     const val LOAN_EDIT = "loan-edit?$ARG_ID={$ARG_ID}"
     fun loanEdit(id: Long) = "loan-edit?$ARG_ID=$id"
@@ -71,6 +73,7 @@ object Routes {
 
     const val ARG_LOAN = "loanId"
     const val ARG_INCREASE = "increase"
+
     /** Kölcsön mozgás űrlap; [ARG_INCREASE]: új kölcsön (true) vagy törlesztés; [ARG_ID] = -1 → új mozgás. */
     const val LOAN_MOVEMENT = "loan-movement/{$ARG_LOAN}?$ARG_INCREASE={$ARG_INCREASE}&$ARG_ID={$ARG_ID}"
     fun loanMovementNew(loanId: Long, increase: Boolean) = "loan-movement/$loanId?$ARG_INCREASE=$increase"
@@ -84,6 +87,7 @@ object Routes {
     const val ARG_PRINCIPAL = "principal"
     const val ARG_THM = "thm"
     const val ARG_MONTHS = "months"
+
     /**
      * Banki hitel szerkesztő; [ARG_ID] = -1 → új hitel. Új hitelnél a kalkulátorból kitölthető:
      * [ARG_PRINCIPAL] a beírt összeg szövege, [ARG_THM] a THM, [ARG_MONTHS] a futamidő.
@@ -98,6 +102,7 @@ object Routes {
     fun bankLoanPrepay(id: Long) = "bank-loan-prepay/$id"
 
     const val RECURRING = "recurring"
+
     /** Ismétlődő szabály szerkesztő; [ARG_ID] = -1 → új szabály. */
     const val RULE_EDIT = "recurring-rule?$ARG_ID={$ARG_ID}"
     fun ruleEdit(id: Long) = "recurring-rule?$ARG_ID=$id"

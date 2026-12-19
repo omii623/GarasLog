@@ -3,12 +3,12 @@ package com.example.cashapp.data.repository
 import com.example.cashapp.data.local.dao.CurrencyDao
 import com.example.cashapp.data.local.dao.ExchangeRateDao
 import com.example.cashapp.data.local.entity.CurrencyEntity
-import java.util.Locale
 import com.example.cashapp.domain.model.Currency
 import com.example.cashapp.domain.money.CurrencyConverter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import java.util.Locale
 
 class CurrencyRepository(
     private val currencyDao: CurrencyDao,
@@ -65,6 +65,7 @@ class CurrencyRepository(
 
     companion object {
         const val MAX_CURRENCIES = 10
+
         /** Az árfolyamok EUR alapon jönnek, ezért az EUR nem törölhető. */
         const val RATE_BASE = "EUR"
         private val HUNGARIAN: Locale = Locale.forLanguageTag("hu")

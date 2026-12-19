@@ -7,11 +7,11 @@ import com.example.cashapp.domain.money.CurrencyConverter
 import com.example.cashapp.domain.money.CurrencyConverter.ExchangeRate
 import com.example.cashapp.domain.report.ReportCalculator.Entry
 import com.example.cashapp.domain.report.ReportCalculator.GroupAmount
-import java.time.LocalDate
-import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.YearMonth
 
 class ReportCalculatorTest {
     private val converter = CurrencyConverter(listOf(ExchangeRate("EUR", "HUF", 400.0))) { if (it == "EUR") 2 else 0 }

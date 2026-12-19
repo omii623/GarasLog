@@ -1,0 +1,9 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongParameterList:ScreenshotTest.kt:ScreenshotTest$private fun row</ID>
+    <ID>NestedBlockDepth:RecurrenceTest.kt:RecurrenceTest$@Test fun `firstOnOrAfter egyezik a lépésenkénti kereséssel`</ID>
+    <ID>StringShouldBeRawString:BackupCodecTest.kt:CsvExportTest$";\"a;b \"\"c\"\"\";"</ID>
+  </CurrentIssues>
+</SmellBaseline>

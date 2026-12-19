@@ -10,7 +10,6 @@ import com.example.cashapp.domain.model.Currency
 import com.example.cashapp.domain.money.AmountParser
 import com.example.cashapp.ui.home.HomeViewModel
 import com.example.cashapp.ui.loan.format
-import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /** A törlesztési terv egy sora, megformázva. */
 data class ScheduleRowUi(

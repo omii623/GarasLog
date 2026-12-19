@@ -1,7 +1,5 @@
 package com.example.cashapp.ui.navigation
 
-import com.example.cashapp.ui.recurring.RuleEditRoute
-import com.example.cashapp.ui.recurring.RecurringRoute
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -16,42 +14,45 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
-import androidx.navigation.navArgument
-import com.example.cashapp.domain.model.TransactionType
-import com.example.cashapp.ui.transaction.TransactionFormRoute
-import com.example.cashapp.ui.category.CategoriesRoute
-import com.example.cashapp.ui.category.CategoryEditRoute
-import com.example.cashapp.ui.account.AccountDetailRoute
-import com.example.cashapp.ui.account.AccountEditRoute
-import com.example.cashapp.ui.account.AccountsRoute
-import com.example.cashapp.ui.exchange.ExchangeRoute
-import com.example.cashapp.ui.backup.BackupRoute
-import com.example.cashapp.ui.currency.CurrenciesRoute
-import com.example.cashapp.ui.more.MoreScreen
-import com.example.cashapp.ui.bankloan.BankLoanDetailRoute
-import com.example.cashapp.ui.bankloan.BankLoanEditRoute
-import com.example.cashapp.ui.bankloan.BankLoanPrepaymentRoute
-import com.example.cashapp.ui.bankloan.BankLoansRoute
-import com.example.cashapp.ui.loan.LoanDetailRoute
-import com.example.cashapp.ui.loan.LoanCalculatorRoute
-import com.example.cashapp.ui.loan.LoanEditRoute
-import com.example.cashapp.ui.loan.LoanHubScreen
-import com.example.cashapp.ui.loan.LoanMovementRoute
-import com.example.cashapp.ui.loan.LoansRoute
-import com.example.cashapp.ui.reports.ReportsRoute
-import com.example.cashapp.ui.settings.SettingsRoute
-import com.example.cashapp.ui.transactions.TransactionsRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.cashapp.R
+import com.example.cashapp.domain.model.TransactionType
+import com.example.cashapp.ui.account.AccountDetailRoute
+import com.example.cashapp.ui.account.AccountEditRoute
+import com.example.cashapp.ui.account.AccountsRoute
+import com.example.cashapp.ui.backup.BackupRoute
+import com.example.cashapp.ui.bankloan.BankLoanDetailRoute
+import com.example.cashapp.ui.bankloan.BankLoanEditRoute
+import com.example.cashapp.ui.bankloan.BankLoanPrepaymentRoute
+import com.example.cashapp.ui.bankloan.BankLoansRoute
+import com.example.cashapp.ui.category.CategoriesRoute
+import com.example.cashapp.ui.category.CategoryEditRoute
 import com.example.cashapp.ui.components.PlaceholderScreen
+import com.example.cashapp.ui.currency.CurrenciesRoute
+import com.example.cashapp.ui.exchange.ExchangeRoute
 import com.example.cashapp.ui.home.HomeActions
 import com.example.cashapp.ui.home.HomeRoute
+import com.example.cashapp.ui.loan.LoanCalculatorRoute
+import com.example.cashapp.ui.loan.LoanDetailRoute
+import com.example.cashapp.ui.loan.LoanEditRoute
+import com.example.cashapp.ui.loan.LoanHubScreen
+import com.example.cashapp.ui.loan.LoanMovementRoute
+import com.example.cashapp.ui.loan.LoansRoute
+import com.example.cashapp.ui.more.MoreScreen
+import com.example.cashapp.ui.recurring.RecurringRoute
+import com.example.cashapp.ui.recurring.RuleEditRoute
+import com.example.cashapp.ui.reports.ReportsRoute
+import com.example.cashapp.ui.settings.SettingsRoute
+import com.example.cashapp.ui.transaction.TransactionFormRoute
+import com.example.cashapp.ui.transactions.TransactionsRoute
 
-/** Az app váza: alsó sáv a fő oldalakon + a navigációs gráf. */
 /**
+ * Az app váza: alsó sáv a fő oldalakon + a navigációs gráf.
+ *
  * @param openPendingRequest értesítésre koppintáskor nő – ilyenkor megnyílik az Ismétlődő tételek oldal.
  */
 @Composable

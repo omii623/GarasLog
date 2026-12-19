@@ -3,13 +3,67 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
+    alias(libs.plugins.ktlint)
+    alias(libs.plugins.roborazzi)
+    alias(libs.plugins.kover)
+    alias(libs.plugins.detekt)
 }
 
-/** Az aktuális git commit rövid hash-e (ha nincs git, „dev”) – a verziószám mellé kerül. */
-val gitHash: String = providers.exec {
-    commandLine("git", "rev-parse", "--short", "HEAD")
-    isIgnoreExitValue = true
-}.standardOutput.asText.map { it.trim() }.getOrElse("").ifBlank { "dev" }
+/** Elérhető-e a git a PATH-on (ha nincs, el sem indítjuk: az indítási hibát a configuration cache sem tűri). */
+val gitAvailable: Boolean = providers.environmentVariable("PATH").getOrElse("")
+    .split(File.pathSeparator)
+    .map { it.trim().trim('"') } // Windowson a PATH elemei idézőjelben is lehetnek
+    .filter { it.isNotBlank() }
+    .any { dir -> File(dir, "git").isFile || File(dir, "git.exe").isFile }
+
+/** Egy git parancs kimenete (hiba esetén, vagy ha nincs git, üres szöveg). */
+fun git(vararg args: String): String = if (!gitAvailable) {
+    ""
+} else {
+    providers.exec {
+        commandLine("git", *args)
+        isIgnoreExitValue = true
+    }.standardOutput.asText.map { it.trim() }.getOrElse("")
+}
+
+/**
+ * Verziószám a kiadási címkékből (vX.Y.Z), kézzel nem kell átírni.
+ * - Kiadott build (a HEAD-en pontosan egy kiadási címke van, nincs módosítás): „1.5.0”.
+ * - Minden más: „1.5.0-dev.3+abc1234”, ahol 3 a címke óta készült commitok száma, és a végére
+ *   „.modositott” kerül, ha a munkakönyvtárban el nem mentett (nem commitolt) változás van.
+ * A kiadási címkék a master összefésülő commitjain vannak, ezeket a develop nem tartalmazza, ezért
+ * nem `git describe`-ot használunk: a legmagasabb címkét vesszük, a commitokat pedig `címke..HEAD`-ként számoljuk.
+ * versionCode = major·10000 + minor·100 + patch (1.5.0 → 10500), így kiadásról kiadásra nő.
+ */
+data class AppVersion(val name: String, val code: Int, val known: Boolean = true)
+
+val appVersion: AppVersion = run {
+    val hash = git("rev-parse", "--short", "HEAD")
+    if (hash.isBlank()) return@run AppVersion("0.0.0-dev", 1, known = false) // nincs git vagy nem git munkakönyvtár
+
+    val tagPattern = Regex("""v(\d+)\.(\d+)\.(\d+)""")
+    fun versionTags(vararg args: String): List<Pair<String, List<Int>>> = git("tag", *args, "--list", "v*").lines()
+        .map { it.trim() }
+        .mapNotNull { tag -> tagPattern.matchEntire(tag)?.groupValues?.drop(1)?.mapNotNull(String::toIntOrNull)?.takeIf { it.size == 3 }?.let { tag to it } }
+    val byVersion = compareBy<Pair<String, List<Int>>>({ it.second[0] }, { it.second[1] }, { it.second[2] })
+
+    // Egy régebbi kiadás kicsekkolásakor a saját címkéje számít, egyébként a legújabb.
+    val exactTag = versionTags("--points-at", "HEAD").maxWithOrNull(byVersion)
+    val (tag, parts) = exactTag ?: versionTags().maxWithOrNull(byVersion)
+        ?: return@run AppVersion("0.0.0-dev.0+$hash", 1, known = false)
+    val (major, minor, patch) = parts
+    check(minor < 100 && patch < 100) { "A versionCode képlete legfeljebb 99-es minor/patch számot kezel ($tag)." }
+
+    val dirty = git("status", "--porcelain", "--untracked-files=no").isNotBlank()
+    val base = "$major.$minor.$patch"
+    val name = if (exactTag != null && !dirty) {
+        base
+    } else {
+        val commits = git("rev-list", "--count", "$tag..HEAD").ifBlank { "0" }
+        "$base-dev.$commits+$hash" + if (dirty) ".modositott" else ""
+    }
+    AppVersion(name, major * 10000 + minor * 100 + patch)
+}
 
 android {
     namespace = "com.example.cashapp"
@@ -22,8 +76,8 @@ android {
         applicationId = "com.example.cashapp"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.4.0+$gitHash"
+        versionCode = appVersion.code
+        versionName = appVersion.name
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -55,10 +109,79 @@ android {
         // A migrációs tesztek (MigrationTestHelper) az exportált séma JSON-okból dolgoznak.
         getByName("androidTest").assets.directories.add("$projectDir/schemas")
     }
+    testOptions {
+        // Képernyőkép-tesztek (Robolectric + Roborazzi): a JVM-en is elérhetők az app erőforrásai.
+        unitTests.isIncludeAndroidResources = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+// `./gradlew :app:verzio` – kiírja a buildből számolt verziót (a CI a futás összefoglalójába is beírja).
+tasks.register("verzio") {
+    group = "help"
+    description = "Kiírja az app versionName és versionCode értékét."
+    val name = appVersion.name
+    val code = appVersion.code
+    doLast {
+        println("versionName=$name")
+        println("versionCode=$code")
+    }
+}
+
+// Release build nem készülhet ismeretlen verzióval: a versionCode 1 lenne, és az APK nem telepíthető a meglévő fölé.
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    val versionKnown = appVersion.known // helyi másolat: a doFirst ne hivatkozzon a build scriptre (configuration cache)
+    doFirst {
+        if (!versionKnown) {
+            throw GradleException(
+                "Nem állapítható meg a verzió (nincs git, vagy nincs vX.Y.Z címke). Release buildhez kell a git és a címkék: git fetch --tags",
+            )
+        }
+    }
+}
+
+ktlint {
+    // A ktlint verziója (a pluginé külön); a szabályok az .editorconfig-ban.
+    version.set("1.8.0")
+    filter {
+        exclude { it.file.path.contains("/build/") || it.file.path.contains("\\build\\") }
+    }
+}
+
+kover {
+    // Lefedettség a unit tesztekből: a CI összefoglalójában jelenik meg, és alsó határa van (koverVerifyDebug).
+    reports {
+        verify {
+            rule("Sorlefedettség alsó határa") {
+                // A bevezetéskor (2026-12) mért érték ~12%. Ne csökkenjen: ha új tesztek emelik, ezt is emeld.
+                minBound(11)
+            }
+        }
+        filters {
+            excludes {
+                // Generált kód: Room DAO-implementációk, BuildConfig, Compose-segédosztályok.
+                classes("*_Impl", "*_Impl\$*", "*.BuildConfig", "*ComposableSingletons*")
+                annotatedBy("androidx.compose.ui.tooling.preview.Preview")
+            }
+        }
+    }
+}
+
+detekt {
+    // Statikus elemzés (hibagyanús minták, bonyolultság, coroutine-hibák). A CodeQL a Kotlin 2.5-öt még nem
+    // tudja, ezért ez a Kotlin-kód elemzője. A korábbi találatok a baseline-ban vannak: csak az új bukik el.
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    // Változatonként külön fájl: baseline-debug.xml, baseline-debugUnitTest.xml, baseline-debugAndroidTest.xml
+    baseline = rootProject.file("config/detekt/baseline.xml")
+}
+
+roborazzi {
+    // A referencia képek verziókövetve; újrarögzítés: ./gradlew :app:recordRoborazziDebug
+    outputDir.set(file("src/test/screenshots"))
 }
 
 room {
@@ -92,6 +215,15 @@ dependencies {
     implementation(libs.androidx.work.runtime)
 
     testImplementation(libs.junit)
+    // Képernyőkép-tesztek emulátor nélkül: Robolectric rajzol, a Roborazzi összeveti a mentett képekkel.
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     // valódi org.json a unit tesztekhez (az android.jar-ban csak üres csonk van)
     testImplementation(libs.org.json)
 

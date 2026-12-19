@@ -9,8 +9,8 @@ import com.example.cashapp.data.local.model.PendingItem
 import com.example.cashapp.data.local.model.RuleItem
 import com.example.cashapp.domain.model.PendingStatus
 import com.example.cashapp.domain.recurring.Recurrence
-import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 /**
  * Ismétlődő tételek (terv.md 4.9 / 7).

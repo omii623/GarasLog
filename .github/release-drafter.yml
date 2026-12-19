@@ -1,0 +1,58 @@
+# Release Drafter: a kiadás jegyzetének piszkozata (GitHub → Releases → Draft). Kiadáskor: develop → master PR
+# (a „Kiadási verzió” check előre kiírja a verziót és a jegyzetet), beolvasztás után a master-re futó
+# „Kiadási jegyzet” frissíti a piszkozatot, majd azt átnézve „Publish release”.
+# A kategóriát és a verziólépést a PR címkéi adják; a címkéket az autolabeler az ág neve és a PR címe alapján
+# rakja fel (pl. feature/…, fix/…), a Dependabot PR-jei maguktól „dependencies” címkét kapnak.
+name-template: 'cashApp $RESOLVED_VERSION'
+tag-template: 'v$RESOLVED_VERSION'
+commitish: master
+# v8 szintaxis: a kategóriák feltétele a „when” alatt van, a verziólépés a „semver-increment”,
+# a kihagyás egy „pre-exclude” kategória. A sablonban $CHANGE_* változók vannak ($TITLE/$NUMBER megszűnt).
+categories:
+  - title: 'Újdonságok'
+    semver-increment: minor
+    when:
+      label: 'enhancement'
+  - title: 'Javítások'
+    when:
+      label: 'bug'
+  - title: 'Fejlesztési folyamat, tesztek'
+    when:
+      labels: ['ci', 'tesztek', 'documentation']
+  - title: 'Függőségek'
+    collapse-after: 3
+    when:
+      label: 'dependencies'
+  - type: 'pre-exclude'
+    when:
+      label: 'kimarad-a-jegyzetbol'
+  - type: 'version-resolver'
+    semver-increment: major
+    when:
+      label: 'nagy-verzio'
+  # Feltétel nélkül: ha semmi más nem illeszkedik, javító (patch) lépés.
+  - type: 'version-resolver'
+    semver-increment: patch
+change-template: '- $CHANGE_TITLE ($CHANGE_REFERENCE)'
+change-title-escapes: '\<*_&'
+no-changes-template: '- Nincs változás.'
+autolabeler:
+  # A develop → master kiadási PR maga nem változás, ne kerüljön a jegyzetbe.
+  - labels: ['kimarad-a-jegyzetbol']
+    branch: ['/^develop$/']
+  - labels: ['enhancement']
+    branch: ['/^(feature|feat|funkcio)\//i']
+  - labels: ['bug']
+    branch: ['/^(fix|javitas|hotfix)\//i']
+    title: ['/\b(javít|hiba|fix)/i']
+  - labels: ['ci']
+    files: ['.github/**']
+  - labels: ['tesztek']
+    files: ['app/src/test/**', 'app/src/androidTest/**']
+template: |
+  ## Változások
+
+  $CHANGES
+
+  ## Telepítés
+  A mellékelt APK Android 8.0+ rendszeren a korábbi verziók fölé frissítésként telepíthető, az adatok megmaradnak.

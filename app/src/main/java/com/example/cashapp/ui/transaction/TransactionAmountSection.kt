@@ -1,6 +1,5 @@
 package com.example.cashapp.ui.transaction
 
-import com.example.cashapp.ui.components.currencyLabel
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.cashapp.R
+import com.example.cashapp.ui.components.currencyLabel
 
 @Composable
 internal fun AmountSection(

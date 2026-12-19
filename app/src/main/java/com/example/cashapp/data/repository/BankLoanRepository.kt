@@ -12,9 +12,9 @@ import com.example.cashapp.domain.model.BankLoanEventType
 import com.example.cashapp.domain.model.PendingStatus
 import com.example.cashapp.domain.model.PrepaymentMode
 import com.example.cashapp.domain.model.TransactionType
-import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import java.time.LocalDate
 
 /**
  * Banki hitel + a törlesztési terve és a befizetések állása (a UI ebből dolgozik).

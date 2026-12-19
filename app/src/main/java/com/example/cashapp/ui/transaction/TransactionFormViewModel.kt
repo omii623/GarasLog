@@ -19,7 +19,6 @@ import com.example.cashapp.domain.money.AmountParser
 import com.example.cashapp.domain.money.CurrencyConverter
 import com.example.cashapp.domain.money.MoneyFormatter
 import com.example.cashapp.ui.bankloan.iconKey
-import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +27,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /**
  * Bevétel és kiadás közös űrlapja. A [type] dönti el, melyik kategóriák jelennek meg.

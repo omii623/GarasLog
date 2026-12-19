@@ -18,7 +18,6 @@ import com.example.cashapp.domain.money.AmountParser
 import com.example.cashapp.ui.transaction.AccountOption
 import com.example.cashapp.ui.transaction.CategoryOption
 import com.example.cashapp.ui.transaction.SubcategoryOption
-import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,6 +30,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 data class RuleEditUiState(
     val isLoading: Boolean = true,

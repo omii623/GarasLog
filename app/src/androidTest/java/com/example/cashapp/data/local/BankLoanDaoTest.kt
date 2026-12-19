@@ -11,7 +11,6 @@ import com.example.cashapp.domain.model.BankLoanKind
 import com.example.cashapp.domain.model.PrepaymentMode
 import com.example.cashapp.domain.model.RecurrenceFrequency
 import com.example.cashapp.domain.model.TransactionType
-import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -21,6 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
 
 /** BankLoanDao: befizetett részletek száma, sorrend, és a hivatkozások viselkedése törléskor (DB v5). */
 @RunWith(AndroidJUnit4::class)

@@ -1,0 +1,40 @@
+name: Kiadási jegyzet
+
+# Lásd .github/release-drafter.yml: a PR-eket címkézi, és a master-re érkező push (a kiadási PR beolvasztása)
+# után frissíti a kiadás piszkozatát. A master történetéből dolgozik, így a develop-ba került PR-ek csak a
+# beolvasztás után látszanak benne; a kiadási PR-en a „Kiadási verzió” check próbafuttatással előre megmutatja.
+on:
+  push:
+    branches: [master]
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-drafter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  draft:
+    name: Kiadási jegyzet piszkozat
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # a piszkozat létrehozásához / frissítéséhez
+      pull-requests: read
+    steps:
+      - uses: release-drafter/release-drafter@v8
+
+  label:
+    name: PR címkézése
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: release-drafter/release-drafter/autolabeler@v8

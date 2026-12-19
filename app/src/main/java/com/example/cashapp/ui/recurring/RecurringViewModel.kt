@@ -10,15 +10,15 @@ import com.example.cashapp.data.settings.SettingsRepository
 import com.example.cashapp.domain.model.Currency
 import com.example.cashapp.domain.model.RecurrenceFrequency
 import com.example.cashapp.domain.model.TransactionType
-import com.example.cashapp.ui.bankloan.iconKey
 import com.example.cashapp.domain.money.MoneyFormatter
+import com.example.cashapp.ui.bankloan.iconKey
 import com.example.cashapp.ui.home.HomeViewModel
-import java.time.LocalDate
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 data class RecurringUiState(
     val isLoading: Boolean = true,

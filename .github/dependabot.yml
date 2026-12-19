@@ -1,8 +1,9 @@
 version: 2
 updates:
-  # Gradle függőségek (gradle/libs.versions.toml): heti egy összevont PR, hogy ne legyen túl sok.
+  # Gradle függőségek (gradle/libs.versions.toml): heti egy összevont PR a develop ágra.
   - package-ecosystem: gradle
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
     groups:
@@ -11,8 +12,19 @@ updates:
           - "*"
     open-pull-requests-limit: 5
 
-  # A CI-ben használt GitHub Actions verziói.
+  # A CI-ben használt GitHub Actions verziói: szintén egy összevont PR hetente.
+  # Ezeket zöld CI után a dependabot-automerge workflow magától beolvasztja.
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
+    ignore:
+      # A gradle/actions v6 licencet váltott: a gyorsítótár zárt forrású lett, saját felhasználási feltételekkel.
+      # Maradunk a v5-nél (MIT); a v5-ön belüli frissítések jönnek. Váltás csak tudatos döntéssel.
+      - dependency-name: "gradle/actions*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      github-actions:
+        patterns:
+          - "*"

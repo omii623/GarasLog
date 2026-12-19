@@ -13,8 +13,8 @@ import com.example.cashapp.data.local.dao.BankLoanDao
 import com.example.cashapp.data.local.dao.BudgetDao
 import com.example.cashapp.data.local.dao.CategoryDao
 import com.example.cashapp.data.local.dao.CurrencyDao
-import com.example.cashapp.data.local.dao.LoanDao
 import com.example.cashapp.data.local.dao.ExchangeRateDao
+import com.example.cashapp.data.local.dao.LoanDao
 import com.example.cashapp.data.local.dao.RecurringDao
 import com.example.cashapp.data.local.dao.TransactionDao
 import com.example.cashapp.data.local.entity.AccountEntity

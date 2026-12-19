@@ -1,0 +1,30 @@
+name: Függőségek feltöltése
+
+# A Gradle teljes függőségfáját (a közvetett függőségekkel együtt) feltölti a GitHub függőséggráfjába.
+# Ebből dolgoznak a Dependabot sérülékenységi riasztásai: enélkül Gradle-nél csak a közvetlenül
+# felsorolt könyvtárakat látnák. Az eredmény: Insights → Dependency graph.
+on:
+  push:
+    branches: [develop, master]
+  workflow_dispatch:
+
+concurrency:
+  group: dependency-submission-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write # a függőséggráf feltöltéséhez
+
+jobs:
+  submit:
+    name: Gradle függőségek
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      # v5: a v6 licencet váltott (zárt forrású gyorsítótár saját feltételekkel), lásd dependabot.yml.
+      - uses: gradle/actions/dependency-submission@v5

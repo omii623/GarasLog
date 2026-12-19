@@ -1,9 +1,9 @@
 name: CI
 
 on:
-  # Pushra csak a master-en és a verziócímkéken; a többi ágat a pull request ellenőrzi (így nem fut kétszer).
+  # Pushra csak a develop / master ágon és a verziócímkéken; a többi ágat a pull request ellenőrzi (így nem fut kétszer).
   push:
-    branches: [master]
+    branches: [develop, master]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -21,20 +21,75 @@ jobs:
     name: Unit tesztek, lint, build
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # a detekt találatai a Security fülre és a PR soraihoz
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # a verziószámba a commit hash kerül
+          fetch-depth: 0 # a verziószám a kiadási címkékből és a commitok számából jön (app/build.gradle.kts)
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
 
-      - name: Unit tesztek, lint, debug és release build (R8)
+      - name: Kódstílus (ktlint)
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+          ./gradlew :app:ktlintCheck
+
+      # Statikus elemzés: hibagyanús minták, bonyolultság, coroutine-hibák. A korábbi találatok a
+      # config/detekt/baseline-*.xml fájlokban vannak, csak az új találat buktatja el.
+      - name: Statikus elemzés (detekt)
+        run: ./gradlew :app:detektDebug :app:detektDebugUnitTest :app:detektDebugAndroidTest --continue
+
+      - name: detekt találatok feltöltése (app)
+        if: always() && hashFiles('app/build/reports/detekt/debug.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: app/build/reports/detekt/debug.sarif
+          category: detekt-app
+      - name: detekt találatok feltöltése (unit tesztek)
+        if: always() && hashFiles('app/build/reports/detekt/debugUnitTest.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: app/build/reports/detekt/debugUnitTest.sarif
+          category: detekt-unit-tesztek
+      - name: detekt találatok feltöltése (műszeres tesztek)
+        if: always() && hashFiles('app/build/reports/detekt/debugAndroidTest.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: app/build/reports/detekt/debugAndroidTest.sarif
+          category: detekt-muszeres-tesztek
+
+      # A verifyRoborazziDebug az összes unit tesztet futtatja, és a képernyőképeket is összeveti a mentettekkel.
+      - name: Unit tesztek és képernyőképek, lint, debug és release build (R8), lefedettség
+        run: ./gradlew :app:verifyRoborazziDebug :app:lintDebug :app:assembleDebug :app:assembleRelease :app:koverXmlReportDebug :app:koverVerifyDebug
+
+      # A Room a build közben exportálja a sémát: ha az entitások változtak, de az app/schemas nincs frissítve
+      # (új adatbázis-verzió + migráció + séma JSON), az adatvesztést okozhat a telefonon.
+      - name: Adatbázisséma ellenőrzése
+        run: |
+          if [ -n "$(git status --porcelain app/schemas)" ]; then
+            echo "::error::Az adatbázisséma megváltozott, de az app/schemas nincs frissítve. Emeld a verziót, írj migrációt, és commitold a séma JSON-t."
+            git status --porcelain app/schemas
+            git diff app/schemas
+            exit 1
+          fi
+
+      - name: Verziószám az összefoglalóba
+        shell: bash # -eo pipefail: ha a Gradle hibázik, a lépés is elbukik
+        run: |
+          ./gradlew -q :app:verzio | tee "$RUNNER_TEMP/version.txt"
+          { echo '### Verzió'; sed 's/^/- /' "$RUNNER_TEMP/version.txt"; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Lefedettség az összefoglalóba
+        if: always() && hashFiles('app/build/reports/kover/reportDebug.xml') != ''
+        run: python3 .github/scripts/coverage_summary.py app/build/reports/kover/reportDebug.xml >> "$GITHUB_STEP_SUMMARY"
 
       - name: Debug APK
         uses: actions/upload-artifact@v7
@@ -43,22 +98,28 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
 
-      - name: Jelentések (hiba esetén)
+      - name: Jelentések és képernyőkép-eltérések (hiba esetén)
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: build-reports
           path: |
             app/build/reports/tests/
+            app/build/reports/ktlint/
+            app/build/reports/detekt/
             app/build/reports/lint-results-debug.html
+            app/build/outputs/roborazzi/
           retention-days: 14
 
   instrumented:
-    name: Műszeres tesztek (emulátor)
+    name: Műszeres tesztek (API ${{ matrix.api-level }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      API_LEVEL: 34
+    strategy:
+      fail-fast: false
+      matrix:
+        # Kiadási PR-en (develop → master) a legkisebb támogatott Android (8.0, API 26) is; egyébként csak az API 34.
+        api-level: ${{ fromJSON(github.base_ref == 'master' && '[26, 34]' || '[34]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -83,13 +144,13 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ env.API_LEVEL }}
+          key: avd-${{ matrix.api-level }}
 
       - name: AVD létrehozása és pillanatkép (csak ha nincs a gyorsítótárban)
         if: steps.avd-cache.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ env.API_LEVEL }}
+          api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           force-avd-creation: false
@@ -100,7 +161,7 @@ jobs:
       - name: Műszeres tesztek (migrációk, DAO-k, repositoryk, ViewModelek, mentés)
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ env.API_LEVEL }}
+          api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           force-avd-creation: false
@@ -112,8 +173,57 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: instrumented-test-report
+          name: instrumented-test-report-api${{ matrix.api-level }}
           path: |
             app/build/reports/androidTests/connected/
             app/build/outputs/androidTest-results/connected/
           retention-days: 14
+
+  source-branch:
+    # A master csak kiadáskor változik: oda csak a develop ágból jöhet pull request.
+    name: Forrás ág
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: A master-be csak a develop-ból
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          # Az ág neve önmagában kevés: egy fork „develop” ága is így hívható.
+          if [ "$BASE" = "master" ] && { [ "$HEAD" != "develop" ] || [ "$HEAD_REPO" != "$REPO" ]; }; then
+            echo "::error::A master-be csak ennek a repónak a develop ágából lehet pull requestet nyitni (ez: $HEAD_REPO:$HEAD). Nyisd a PR-t a develop ágra."
+            exit 1
+          fi
+          echo "Rendben: $HEAD → $BASE"
+
+  release-version:
+    # Kiadási PR-en (develop → master): a Release Drafter próbafuttatása (dry-run, semmit nem ír) a PR fejéből,
+    # vagyis a develop teljes történetéből számolja ki a kiadás verzióját (a PR-ek címkéiből) és a jegyzetét.
+    # A verziószám a kiadás közzétételekor létrejövő vX.Y.Z címkéből kerül az appba.
+    name: Kiadási verzió
+    # Csak ennek a repónak a develop ágából jövő PR-en (a többit a „Forrás ág” check elutasítja).
+    if: github.event_name == 'pull_request' && github.base_ref == 'master' && github.head_ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # a beolvasztott PR-ek címkéi
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Kiadás próbafuttatása (Release Drafter, dry-run)
+        id: drafter
+        uses: release-drafter/release-drafter@v8
+        with:
+          dry-run: true
+          commitish: ${{ github.event.pull_request.head.sha }}
+      - name: Kiadási verzió ellenőrzése
+        env:
+          TAG: ${{ steps.drafter.outputs.tag_name }}
+          BODY: ${{ steps.drafter.outputs.body }}
+        run: bash .github/scripts/check_release_version.sh "$TAG"

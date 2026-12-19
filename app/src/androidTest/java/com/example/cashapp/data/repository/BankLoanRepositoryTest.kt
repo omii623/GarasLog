@@ -8,11 +8,10 @@ import com.example.cashapp.data.local.entity.BankLoanEntity
 import com.example.cashapp.data.local.entity.CurrencyEntity
 import com.example.cashapp.domain.loan.LoanCalculator
 import com.example.cashapp.domain.model.BankLoanKind
-import com.example.cashapp.domain.report.ReportCalculator
 import com.example.cashapp.domain.model.PendingStatus
 import com.example.cashapp.domain.model.PrepaymentMode
 import com.example.cashapp.domain.model.RecurrenceFrequency
-import java.time.LocalDate
+import com.example.cashapp.domain.report.ReportCalculator
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -25,6 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
 
 /** Banki hitelek: ismétlődő szabály, részletek könyvelése, előtörlesztés, kamatváltozás, lezárás, törlés. */
 @RunWith(AndroidJUnit4::class)

@@ -6,9 +6,9 @@ import com.example.cashapp.domain.model.TransactionType.EXPENSE
 import com.example.cashapp.domain.model.TransactionType.INCOME
 import com.example.cashapp.domain.money.CurrencyConverter
 import com.example.cashapp.domain.money.CurrencyConverter.ExchangeRate
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.LocalDate
 
 class PeriodSummaryTest {
     private val converter = CurrencyConverter(listOf(ExchangeRate("EUR", "HUF", 400.0))) { if (it == "EUR") 2 else 0 }
@@ -17,8 +17,8 @@ class PeriodSummaryTest {
 
     private val entries = listOf(
         Entry(d2, EXPENSE, 12_500, "HUF"),
-        Entry(d2, EXPENSE, 1_000, "EUR"),      // 10,00 € = 4 000 Ft
-        Entry(d2, EXCHANGE, 100_000, "HUF"),   // nem számít
+        Entry(d2, EXPENSE, 1_000, "EUR"), // 10,00 € = 4 000 Ft
+        Entry(d2, EXCHANGE, 100_000, "HUF"), // nem számít
         Entry(d1, INCOME, 620_000, "HUF"),
     )
 

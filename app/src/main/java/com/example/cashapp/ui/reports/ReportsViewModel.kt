@@ -15,11 +15,6 @@ import com.example.cashapp.domain.money.CurrencyConverter
 import com.example.cashapp.domain.money.MoneyFormatter
 import com.example.cashapp.domain.report.ReportCalculator
 import com.example.cashapp.ui.home.HomeViewModel
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.temporal.TemporalAdjusters
-import kotlin.math.roundToInt
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +25,11 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.temporal.TemporalAdjusters
+import kotlin.math.roundToInt
 
 enum class PeriodMode { WEEK, MONTH, YEAR }
 
@@ -252,6 +252,7 @@ class ReportsViewModel(
     private companion object {
         /** A „Magánkölcsönök” szelet színe (lila – a kategóriapalettától jól elüt). */
         const val LOAN_COLOR = 0xFF7E57C2
+
         /** A „Banki kölcsönök” szelet színe (sötét türkiz). */
         const val BANK_LOAN_COLOR = 0xFF00695C
     }

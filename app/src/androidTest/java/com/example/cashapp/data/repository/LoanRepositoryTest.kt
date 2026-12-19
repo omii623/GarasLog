@@ -8,7 +8,6 @@ import com.example.cashapp.data.local.entity.TransactionEntity
 import com.example.cashapp.data.repository.LoanRepository.MovementDraft
 import com.example.cashapp.domain.model.LoanDirection
 import com.example.cashapp.domain.model.TransactionType
-import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -19,6 +18,7 @@ import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class LoanRepositoryTest {
@@ -99,7 +99,9 @@ class LoanRepositoryTest {
     fun masPenznembenMasSzamlara_hatralekAKolcsonPenzneme() = runTest {
         // HUF-os kölcsön, a visszafizetés EUR-ban érkezik egy EUR-os számlára.
         db.currencyDao().insertAll(listOf(com.example.cashapp.data.local.entity.CurrencyEntity("EUR", "Euró", "€", 2)))
-        val eurAccount = db.accountDao().insert(com.example.cashapp.data.local.entity.AccountEntity(name = "EUR", currencyCode = "EUR", color = 0, icon = "cash"))
+        val eurAccount = db.accountDao().insert(
+            com.example.cashapp.data.local.entity.AccountEntity(name = "EUR", currencyCode = "EUR", color = 0, icon = "cash"),
+        )
         val id = repo.save(LoanEntity(personName = "Pisti", direction = LoanDirection.LENT, currencyCode = "HUF", openingAmountMinor = 40_000, startDate = day))
         repo.saveMovement(id, MovementDraft(
             increase = false, amountMinor = 5_000, accountId = eurAccount, date = day, note = "",
@@ -124,7 +126,7 @@ class LoanRepositoryTest {
         val closed = db.loanDao().getWithBalance(id)!!
         assertEquals(day, closed.loan.closedDate)
         assertEquals(7_000, closed.outstandingMinor) // a leírt maradék látszik
-        assertEquals(-7_000, balance())              // a számlát nem érinti
+        assertEquals(-7_000, balance()) // a számlát nem érinti
         // Szerkesztés nem nyitja újra.
         repo.save(repo.get(id)!!.copy(personName = "Pista", closedDate = null))
         assertEquals(day, repo.get(id)!!.closedDate)

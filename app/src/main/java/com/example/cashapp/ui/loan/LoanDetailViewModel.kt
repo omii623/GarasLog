@@ -5,11 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.cashapp.data.repository.CurrencyRepository
 import com.example.cashapp.data.repository.LoanRepository
 import com.example.cashapp.data.settings.SettingsRepository
-import com.example.cashapp.domain.model.Currency
-import com.example.cashapp.domain.model.TransactionType
-import com.example.cashapp.domain.model.LoanDirection
 import com.example.cashapp.domain.loan.LoanMath
+import com.example.cashapp.domain.model.Currency
+import com.example.cashapp.domain.model.LoanDirection
 import com.example.cashapp.domain.model.LoanOpeningPart
+import com.example.cashapp.domain.model.TransactionType
 import com.example.cashapp.ui.components.TransactionRowMapper
 import com.example.cashapp.ui.components.TransactionRowUi
 import com.example.cashapp.ui.home.HomeViewModel
@@ -81,11 +81,21 @@ class LoanDetailViewModel(
             openingRows = listOfNotNull(
                 l.openingRepaidMinor.takeIf { it > 0 }?.let {
                     val booked = openings.firstOrNull { o -> o.loanOpening == LoanOpeningPart.REPAID }
-                    OpeningRowUi(false, if (hidden) HomeViewModel.MASK else signed(it, l.direction, increase = false, l.currencyCode, currencies), booked?.date, booked?.accountName)
+                    OpeningRowUi(
+                        false,
+                        if (hidden) HomeViewModel.MASK else signed(it, l.direction, increase = false, l.currencyCode, currencies),
+                        booked?.date,
+                        booked?.accountName,
+                    )
                 },
                 l.openingAmountMinor.takeIf { it > 0 }?.let {
                     val booked = openings.firstOrNull { o -> o.loanOpening == LoanOpeningPart.AMOUNT }
-                    OpeningRowUi(true, if (hidden) HomeViewModel.MASK else signed(it, l.direction, increase = true, l.currencyCode, currencies), booked?.date, booked?.accountName)
+                    OpeningRowUi(
+                        true,
+                        if (hidden) HomeViewModel.MASK else signed(it, l.direction, increase = true, l.currencyCode, currencies),
+                        booked?.date,
+                        booked?.accountName,
+                    )
                 },
             ),
         )
