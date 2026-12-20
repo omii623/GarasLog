@@ -28,3 +28,14 @@ jobs:
           java-version: '17'
       # v5: a v6 licencet váltott (zárt forrású gyorsítótár saját feltételekkel), lásd dependabot.yml.
       - uses: gradle/actions/dependency-submission@v5
+        with:
+          # Csak az app változatainak futásidejű classpathja kerül a gráfba: ami az APK-ba (és a tesztekbe) kerül.
+          # A build eszközei (AGP és a lint, detekt, ktlint, Kover pluginjai; buildscript classpath) kimaradnak:
+          # ezek csak a build gépen futnak, a saját kódunkon, és nincsenek deklarálva a build fájlokban, így a
+          # Dependabot nem tudja frissíteni őket (security_update_dependency_not_found). Ezeket a pluginok
+          # frissítése hozza (heti Dependabot PR).
+          dependency-graph-include-configurations: '(debug|release)(UnitTest|AndroidTest)?RuntimeClasspath'
+        env:
+          # A riasztásokon a „runtime” hatókör azt jelzi, hogy a csomag a kiadott APK-ban van;
+          # a tesztek classpathja „development”.
+          DEPENDENCY_GRAPH_RUNTIME_INCLUDE_CONFIGURATIONS: 'releaseRuntimeClasspath'
