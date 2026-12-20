@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "cashApp"
+rootProject.name = "GarasLog"
 include(":app")

@@ -12,16 +12,16 @@
 #}
 # Room: entitások, DAO-k és az adatbázis osztály (a generált kód reflexióval példányosítja a _Impl-t).
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
--keep @androidx.room.Entity class com.example.cashapp.data.local.entity.** { *; }
--keep class com.example.cashapp.data.local.Converters { *; }
+-keep @androidx.room.Entity class io.github.omii623.garaslog.data.local.entity.** { *; }
+-keep class io.github.omii623.garaslog.data.local.Converters { *; }
 
 # WorkManager: a workert osztálynév alapján, reflexióval példányosítja.
--keep class com.example.cashapp.notifications.RecurringWorker {
+-keep class io.github.omii623.garaslog.notifications.RecurringWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
 
 # Név szerint tárolt enumok (Room / mentés JSON): a konstansnevek ne változzanak.
--keepclassmembers enum com.example.cashapp.** {
+-keepclassmembers enum io.github.omii623.garaslog.** {
     <fields>;
     public static **[] values();
     public static ** valueOf(java.lang.String);

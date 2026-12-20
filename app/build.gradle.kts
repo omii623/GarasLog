@@ -66,14 +66,14 @@ val appVersion: AppVersion = run {
 }
 
 android {
-    namespace = "com.example.cashapp"
+    namespace = "io.github.omii623.garaslog"
     compileSdk {
         // 37.1: a Compose 1.13 (BOM 2026.12) könyvtárai legalább ezt kérik (checkAarMetadata).
         version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
-        applicationId = "com.example.cashapp"
+        applicationId = "io.github.omii623.garaslog"
         minSdk = 26
         targetSdk = 37
         versionCode = appVersion.code
