@@ -18,6 +18,7 @@ import com.example.cashapp.data.session.SessionDefaults
 import com.example.cashapp.data.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
@@ -47,12 +48,15 @@ class AppContainer(context: Context) {
     val dataResetter = DataResetter(database, settingsRepository, exchangeRateRepository)
     val backupManager = BackupManager(database, settingsRepository, recurringRepository, context.contentResolver)
 
-    init {
-        appScope.launch {
-            DatabaseSeeder(database).seedIfEmpty()
-            // Indításkor is pótoljuk az esedékes ismétlődő tételeket (a napi háttérfeladat mellett).
-            recurringRepository.generateDue()
-            exchangeRateRepository.refreshIfStale()
-        }
+    /**
+     * Indítási teendők a háttérben: kezdő adatok (csak üres adatbázisba), az esedékes ismétlődő tételek pótlása
+     * (a napi háttérfeladat mellett), és az árfolyamok frissítése, ha elavultak (hálózat).
+     * Az `Application.onCreate()` hívja; a konstruktor maga nem indít semmit, így a konténer tesztből mellékhatás nélkül
+     * is létrehozható.
+     */
+    fun start(): Job = appScope.launch {
+        DatabaseSeeder(database).seedIfEmpty()
+        recurringRepository.generateDue()
+        exchangeRateRepository.refreshIfStale()
     }
 }

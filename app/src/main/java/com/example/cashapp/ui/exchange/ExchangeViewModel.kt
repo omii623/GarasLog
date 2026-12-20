@@ -6,7 +6,6 @@ import com.example.cashapp.data.local.entity.AccountEntity
 import com.example.cashapp.data.local.entity.ExchangeDetailEntity
 import com.example.cashapp.data.local.entity.TransactionEntity
 import com.example.cashapp.data.repository.AccountRepository
-import com.example.cashapp.data.repository.CategoryRepository
 import com.example.cashapp.data.repository.CurrencyRepository
 import com.example.cashapp.data.repository.ExchangeRateRepository
 import com.example.cashapp.data.repository.TransactionRepository

@@ -1,11 +1,12 @@
 # detekt: a beépített alapbeállításokra épül (buildUponDefaultConfig), itt csak az eltérések vannak.
-# A formázást (sorhossz, importok) a ktlint ellenőrzi, ezért azok itt ki vannak kapcsolva.
+# A formázást (sorhossz, importok sorrendje) a ktlint ellenőrzi, ezért azok itt ki vannak kapcsolva.
 
 style:
   MaxLineLength:
     active: false # ktlint: max_line_length = 160
   UnusedImport:
-    active: false # ktlint: no-unused-imports
+    # A ktlint 1.8 a fel nem használt importot nem jelzi (a no-unused-imports szabály nincs benne), ezért itt kell.
+    active: true
   MagicNumber:
     # A felületen a méretek (dp, sp), színek és animációk számai természetesen számok.
     ignoreAnnotated: ['Composable', 'Preview']

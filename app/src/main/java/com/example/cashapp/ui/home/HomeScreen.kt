@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
@@ -54,8 +53,6 @@ import com.example.cashapp.ui.components.formatDate
 import com.example.cashapp.ui.theme.CashAppTheme
 import com.example.cashapp.ui.theme.CashTheme
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** Navigációs események – a képernyő nem ismeri a navigációt, csak jelez. */
 data class HomeActions(

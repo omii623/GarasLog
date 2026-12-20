@@ -140,13 +140,19 @@ class RecurringRepository(private val db: CashDatabase) {
         bankLoanId?.let { bankLoanRuleSync.sync(it) }
     }
 
+    /** Kihagyás: nem lesz belőle tranzakció. Már jóváhagyott (vagy kihagyott) tételen nincs hatása. */
     suspend fun skip(pendingId: Long) {
-        dao.getPending(pendingId)?.let { dao.updatePending(it.copy(status = PendingStatus.SKIPPED)) }
+        pendingOrNull(pendingId)?.let { dao.updatePending(it.copy(status = PendingStatus.SKIPPED)) }
     }
 
+    /** Halasztás: a tétel jóváhagyandó marad, csak későbbre kerül. Lezárt tételen nincs hatása. */
     suspend fun postpone(pendingId: Long, to: LocalDate) {
-        dao.getPending(pendingId)?.let { dao.updatePending(it.copy(postponedTo = to)) }
+        pendingOrNull(pendingId)?.let { dao.updatePending(it.copy(postponedTo = to)) }
     }
+
+    /** A függő tétel, ha még jóváhagyásra vár (egy lezárt tétel állapota már nem változhat). */
+    private suspend fun pendingOrNull(pendingId: Long) =
+        dao.getPending(pendingId)?.takeIf { it.status == PendingStatus.PENDING }
 
     private fun isWithinEnd(date: LocalDate, end: LocalDate?) = end == null || !date.isAfter(end)
 }

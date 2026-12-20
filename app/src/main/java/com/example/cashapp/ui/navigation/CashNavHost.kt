@@ -19,7 +19,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.cashapp.R
 import com.example.cashapp.domain.model.TransactionType
 import com.example.cashapp.ui.account.AccountDetailRoute
 import com.example.cashapp.ui.account.AccountEditRoute
@@ -31,7 +30,6 @@ import com.example.cashapp.ui.bankloan.BankLoanPrepaymentRoute
 import com.example.cashapp.ui.bankloan.BankLoansRoute
 import com.example.cashapp.ui.category.CategoriesRoute
 import com.example.cashapp.ui.category.CategoryEditRoute
-import com.example.cashapp.ui.components.PlaceholderScreen
 import com.example.cashapp.ui.currency.CurrenciesRoute
 import com.example.cashapp.ui.exchange.ExchangeRoute
 import com.example.cashapp.ui.home.HomeActions

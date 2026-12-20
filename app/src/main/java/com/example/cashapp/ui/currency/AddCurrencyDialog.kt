@@ -26,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.cashapp.R
-import com.example.cashapp.domain.model.Currency
 import com.example.cashapp.ui.components.appLocale
 
 /** Hozzáadható pénznemek a rendszer ISO listájából, kereséssel. */
