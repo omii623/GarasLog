@@ -3,7 +3,7 @@
 # „Kiadási jegyzet” frissíti a piszkozatot, majd azt átnézve „Publish release”.
 # A kategóriát és a verziólépést a PR címkéi adják; a címkéket az autolabeler az ág neve és a PR címe alapján
 # rakja fel (pl. feature/…, fix/…), a Dependabot PR-jei maguktól „dependencies” címkét kapnak.
-name-template: 'cashApp $RESOLVED_VERSION'
+name-template: 'Garaslog $RESOLVED_VERSION'
 tag-template: 'v$RESOLVED_VERSION'
 commitish: master
 # v8 szintaxis: a kategóriák feltétele a „when” alatt van, a verziólépés a „semver-increment”,

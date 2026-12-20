@@ -1,4 +1,4 @@
-# CashApp – Terv
+# Garaslog (korábban cashApp) – Terv
 
 ## 1. Technológia
 - Kotlin, Jetpack Compose (Material 3)

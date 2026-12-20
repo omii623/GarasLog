@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">CashApp</string>
+    <string name="app_name">Garaslog</string>
 
     <!-- Date formats (java.time patterns) -->
     <string name="fmt_month_year">LLLL yyyy</string>
@@ -209,7 +209,7 @@
     <string name="set_reset_word">DELETE</string>
     <string name="set_reset_type_word">To confirm, type: %1$s</string>
     <string name="set_reset_done">All data deleted.</string>
-    <string name="set_version">CashApp %1$s</string>
+    <string name="set_version">Garaslog %1$s</string>
 
     <!-- Reports -->
     <string name="rep_week">Week</string>
@@ -333,7 +333,7 @@
     <string name="bk_msg_restored">Data restored</string>
     <string name="bk_msg_export_failed">Could not write the file</string>
     <string name="bk_err_not_json">the file is not JSON</string>
-    <string name="bk_err_not_cashapp">this is not a cashApp backup</string>
+    <string name="bk_err_not_cashapp">this is not a Garaslog backup</string>
     <string name="bk_err_unknown_format">unknown backup format</string>
     <string name="bk_err_newer_version">the backup was made with a newer app version – update the app</string>
     <string name="bk_err_corrupt">the backup is corrupted</string>
