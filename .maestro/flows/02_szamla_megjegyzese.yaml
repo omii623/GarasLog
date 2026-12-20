@@ -1,6 +1,6 @@
 # A legutóbb választott számlát az app a futás alatt megjegyzi (SessionDefaults),
 # új indításkor viszont elfelejti.
-appId: com.example.cashapp
+appId: io.github.omii623.garaslog
 name: Legutóbb választott számla megjegyzése
 tags:
   - smoke

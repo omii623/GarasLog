@@ -1,0 +1,58 @@
+name: Develop szinkron
+
+# A kiadási PR beolvasztása után a masteren ott marad a merge commit, amit a develop nem tartalmaz, ezért a
+# GitHub „master had recent pushes” sávval master → develop irányú PR-t ajánl, és a master „1 commit ahead”.
+# Ez a workflow a master minden pusha után előretekeri (fast-forward) a developot a masterre, így a két ág
+# ugyanott áll. Csak fast-forwardot csinál: ha a developra közben új commit került, nem nyúl hozzá, csak jelez.
+#
+# A push egy írási jogú deploy kulccsal megy (Secret: DEVELOP_SYNC_KEY), mert a GITHUB_TOKEN nem kerülheti meg
+# a develop szabályát; a develop rulesetben a deploy kulcsok kaptak kivételt.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: develop-szinkron
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Develop előretekerése a masterre
+    if: github.repository_owner == 'omii623' # forkban nem fut (a repó neve változhat)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Kulcs ellenőrzése
+        env:
+          KEY: ${{ secrets.DEVELOP_SYNC_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::Hiányzik a DEVELOP_SYNC_KEY Secret (írási jogú deploy kulcs privát fele)."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+          ssh-key: ${{ secrets.DEVELOP_SYNC_KEY }}
+      - name: Fast-forward push a developra
+        run: |
+          set -euo pipefail
+          master=$(git rev-parse HEAD)
+          develop=$(git rev-parse origin/develop)
+          if [ "$master" = "$develop" ]; then
+            echo "A develop már a masteren áll ($master)." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if ! git merge-base --is-ancestor "$develop" "$master"; then
+            msg="A developon a master óta új commit van, fast-forward nem lehetséges; a develop marad. A következő kiadás után rendeződik."
+            echo "::warning::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git push origin "$master:refs/heads/develop"
+          echo "### Develop előretekerve: \`${develop:0:7}\` → \`${master:0:7}\`" >> "$GITHUB_STEP_SUMMARY"

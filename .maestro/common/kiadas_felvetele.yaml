@@ -1,5 +1,5 @@
 # Új kiadás a főoldalról. Paraméterek (env): OSSZEG, SZAMLA (a lenyíló lista felirata), KATEGORIA, MEGJEGYZES.
-appId: com.example.cashapp
+appId: io.github.omii623.garaslog
 ---
 - tapOn:
     id: home_expense

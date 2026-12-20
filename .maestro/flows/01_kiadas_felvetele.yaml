@@ -1,5 +1,5 @@
 # Új kiadás felvétele egy adott számlára: a tétel megjelenik a főoldal „Legutóbbi tételek” listájában.
-appId: com.example.cashapp
+appId: io.github.omii623.garaslog
 name: Kiadás felvétele a Bankszámlára
 tags:
   - smoke

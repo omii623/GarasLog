@@ -1,6 +1,6 @@
 # Tiszta indítás: törli az app adatait (új adatbázis az alapértelmezett számlákkal és kategóriákkal),
 # majd megvárja, hogy a főoldal betöltsön. A launchApp alapból minden engedélyt megad (pl. értesítés).
-appId: com.example.cashapp
+appId: io.github.omii623.garaslog
 ---
 - launchApp:
     clearState: true

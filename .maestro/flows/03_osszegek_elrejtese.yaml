@@ -1,6 +1,6 @@
 # Beállítások → „Összegek elrejtése”: újraindítás után a főoldali egyenleg csillagokkal jelenik meg,
 # a szem ikonnal ideiglenesen megjeleníthető.
-appId: com.example.cashapp
+appId: io.github.omii623.garaslog
 name: Összegek elrejtése indításkor
 tags:
   - smoke

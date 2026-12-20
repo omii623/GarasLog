@@ -15,7 +15,7 @@ gépelnek, újraindítják az appot, és a képernyőn látható eredményt elle
 ## Szelektorok
 
 A flow-k elsősorban `id:` alapján keresnek. Ezek a Compose `testTag`-ek
-(`app/src/main/java/com/example/cashapp/ui/TestTags.kt`): a `CashApp` gyökerében bekapcsolt
+(`app/src/main/java/io/github/omii623/garaslog/ui/TestTags.kt`): a `CashApp` gyökerében bekapcsolt
 `testTagsAsResourceId` miatt resource-id-ként látszanak, így a teszt **nyelvtől független**
 (az emulátor angol, a telefon magyar nyelvű is lehet).
 
