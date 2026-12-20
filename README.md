@@ -1,7 +1,7 @@
 # Garaslog
 
-[![CI](https://github.com/omii623/cashApp/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/omii623/cashApp/actions/workflows/ci.yml)
-[![Legutóbbi kiadás](https://img.shields.io/github/v/release/omii623/cashApp?label=kiad%C3%A1s)](https://github.com/omii623/cashApp/releases/latest)
+[![CI](https://github.com/omii623/GarasLog/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/omii623/GarasLog/actions/workflows/ci.yml)
+[![Legutóbbi kiadás](https://img.shields.io/github/v/release/omii623/GarasLog?label=kiad%C3%A1s)](https://github.com/omii623/GarasLog/releases/latest)
 [![Licenc: GPL-3.0](https://img.shields.io/badge/licenc-GPL--3.0-blue.svg)](LICENSE)
 
 Személyes pénzügyi nyilvántartó Android app: bevételek, kiadások, pénzváltás több pénznemben, ismétlődő tételek,
