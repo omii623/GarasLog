@@ -12,6 +12,11 @@ tags:
       SZAMLA: "Bankszámla (HUF)"
       KATEGORIA: "Élelmiszer"
       MEGJEGYZES: "Maestro teszt"
+# Kis képernyőn a „Legutóbbi tételek” a látható részen kívül lehet.
+- scrollUntilVisible:
+    element:
+      id: home_recent
+    direction: DOWN
 - assertVisible:
     text: "Élelmiszer"
     childOf:

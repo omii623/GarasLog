@@ -28,21 +28,22 @@ Ha egy `testTag`-et átnevezel, a flow-kat is igazítsd.
 
 ## Helyi futtatás Windowson (WSL nélkül)
 
-1. Java 17+ kell: az Android Studio JBR-je megfelel.
+1. Java 17+ kell: az Android Studio JBR-je megfelel (ha a `JAVA_HOME` már be van állítva, az első sor elhagyható).
 2. Töltsd le a `maestro.zip`-et a hivatalos GitHub kiadásból
    (`https://github.com/mobile-dev-inc/Maestro/releases`), ellenőrizd a `checksums_sha256.txt` alapján,
    és csomagold ki úgy, hogy a `%USERPROFILE%\.maestro\bin\maestro.bat` létezzen.
 3. Indíts egy emulátort (vagy csatlakoztass telefont USB-hibakereséssel), és telepítsd a debug buildet.
 
 ```powershell
-$env:JAVA_HOME = "S:\Program Files\Android\Android Studio\jbr"
+$env:JAVA_HOME = "<Android Studio mappája>\jbr"   # pl. C:\Program Files\Android\Android Studio\jbr
 $env:MAESTRO_CLI_NO_ANALYTICS = "1"
 .\gradlew :app:installDebug
 & "$env:USERPROFILE\.maestro\bin\maestro.bat" test .maestro
 ```
 
-Egyetlen flow: `maestro test .maestro/flows/01_kiadas_felvetele.yaml`. Hibakereséshez a
-`maestro studio` böngészőben mutatja a képernyő elemeit és azonosítóit.
+Egyetlen flow: `& "$env:USERPROFILE\.maestro\bin\maestro.bat" test .maestro/flows/01_kiadas_felvetele.yaml`.
+Hibakereséshez a `& "$env:USERPROFILE\.maestro\bin\maestro.bat" studio` böngészőben mutatja a képernyő elemeit
+és azonosítóit. (Ha a `%USERPROFILE%\.maestro\bin` mappát a PATH-hoz adod, elég a `maestro`.)
 
 Figyelem: a `clearState` **törli az app adatait** a készüléken. Saját telefonon, valódi adatokkal ne futtasd.
 
@@ -69,7 +70,7 @@ csak az API 34-es futásban. Vázlat a `.github/workflows/ci.yml` `instrumented`
       #   script: |
       #     ./gradlew :app:connectedDebugAndroidTest
       #     ./gradlew :app:installDebug
-      #     maestro test .maestro --format junit --output build/maestro/report.xml --test-output-dir build/maestro
+      #     if [ "${{ matrix.api-level }}" = "34" ]; then maestro test .maestro --format junit --output build/maestro/report.xml --test-output-dir build/maestro; fi
       # env: MAESTRO_CLI_NO_ANALYTICS: 1
 ```
 

@@ -31,6 +31,12 @@ tags:
     timeout: 20000
 - tapOn:
     id: home_expense
+# Pozitív ellenőrzés előbb: megvárja, hogy az űrlap betöltsön, és az alapértelmezett
+# (a sorrendben első, Készpénz) számla legyen kiválasztva.
+- assertVisible:
+    text: "Készpénz (HUF)"
+    childOf:
+      id: tx_account
 - assertNotVisible:
     text: "Bankszámla (HUF)"
     childOf:
