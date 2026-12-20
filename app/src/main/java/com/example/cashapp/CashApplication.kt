@@ -11,7 +11,7 @@ class CashApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(this)
+        container = AppContainer(this).also { it.start() }
         RecurringNotifications.createChannel(this)
         RecurringWorker.schedule(this)
     }

@@ -17,7 +17,6 @@ import com.example.cashapp.R
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 
 /** Dátum mező naptárral (a mai napnál „(ma)” jelzéssel). */
 @OptIn(ExperimentalMaterial3Api::class)
