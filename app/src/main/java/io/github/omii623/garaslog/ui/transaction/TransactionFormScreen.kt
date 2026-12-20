@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -51,6 +52,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.omii623.garaslog.R
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.AppViewModelProvider
+import io.github.omii623.garaslog.ui.TestTags
 import io.github.omii623.garaslog.ui.components.CategoryBadge
 import io.github.omii623.garaslog.ui.components.ConfirmDialog
 import io.github.omii623.garaslog.ui.components.DateField
@@ -120,7 +122,7 @@ fun TransactionFormScreen(
                 windowInsets = WindowInsets(0),
                 title = { Text(title, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+                    IconButton(onClick = onBack, Modifier.testTag(TestTags.BACK)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
                 },
                 actions = {
                     if (state.isEditing) {
@@ -145,6 +147,7 @@ fun TransactionFormScreen(
                 shape = RoundedCornerShape(14.dp),
                 // A navigációs sáv helyét a külső Scaffold már kihagyta → csak a billentyűzet „többletét” kell.
                 modifier = Modifier
+                    .testTag(TestTags.TX_SAVE)
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))
                     .padding(16.dp)
@@ -174,7 +177,7 @@ fun TransactionFormScreen(
                     options = state.accounts,
                     optionLabel = { "${it.name} (${it.currencyCode})" },
                     onSelect = { onAccountSelect(it.id) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag(TestTags.TX_ACCOUNT),
                 )
                 DateField(state.date, onDateSelect, Modifier.weight(1f))
             }
@@ -205,7 +208,7 @@ fun TransactionFormScreen(
                 label = { Text(stringResource(R.string.form_note)) },
                 placeholder = { Text(stringResource(R.string.form_note_hint)) },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag(TestTags.TX_NOTE),
             )
             Spacer(Modifier.height(8.dp))
         }

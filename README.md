@@ -92,6 +92,7 @@ app/schemas/         Room séma JSON-ok (migrációs tesztekhez, verziókövetve
 app/src/test/        unit és képernyőkép-tesztek (Robolectric, Roborazzi), referencia képek
 app/src/androidTest/ műszeres tesztek: DAO-k, migrációk, repositoryk, ViewModelek, mentés
 config/detekt/       statikus elemzés beállítása és baseline
+.maestro/            Maestro felületi tesztek (végigkattintós flow-k emulátoron, lásd .maestro/README.md)
 .github/             CI, Dependabot, CodeQL, kiadási jegyzet
 ```
 

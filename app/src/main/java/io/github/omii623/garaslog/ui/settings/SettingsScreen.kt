@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,7 @@ import io.github.omii623.garaslog.R
 import io.github.omii623.garaslog.data.settings.AppLanguage
 import io.github.omii623.garaslog.domain.model.ThemeMode
 import io.github.omii623.garaslog.ui.AppViewModelProvider
+import io.github.omii623.garaslog.ui.TestTags
 import io.github.omii623.garaslog.ui.components.ConfirmDialog
 import io.github.omii623.garaslog.ui.components.currencyLabel
 
@@ -115,7 +117,9 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                 windowInsets = WindowInsets(0),
                 title = { Text(stringResource(R.string.set_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = actions.onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+                    IconButton(onClick = actions.onBack, Modifier.testTag(TestTags.BACK)) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                    }
                 },
             )
         },
@@ -142,7 +146,13 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                     ThemeSelector(state.themeMode, actions.onTheme)
                 }
                 Divider()
-                SwitchRow(stringResource(R.string.set_hide_amounts), stringResource(R.string.set_hide_amounts_hint), state.hideAmounts, actions.onHideAmounts)
+                SwitchRow(
+                    stringResource(R.string.set_hide_amounts),
+                    stringResource(R.string.set_hide_amounts_hint),
+                    state.hideAmounts,
+                    actions.onHideAmounts,
+                    Modifier.testTag(TestTags.SETTINGS_HIDE_AMOUNTS),
+                )
             }
 
             Section(R.string.set_section_currency) {

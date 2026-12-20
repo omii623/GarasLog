@@ -14,12 +14,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.omii623.garaslog.R
 import io.github.omii623.garaslog.domain.model.TransactionType
+import io.github.omii623.garaslog.ui.TestTags
 import io.github.omii623.garaslog.ui.theme.CashTheme
 import java.time.LocalDate
 
@@ -73,6 +75,7 @@ fun TransactionRow(item: TransactionRowUi, modifier: Modifier = Modifier, onClic
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .testTag(TestTags.TX_ROW)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
