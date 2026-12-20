@@ -22,7 +22,7 @@ concurrency:
 jobs:
   sync:
     name: Develop előretekerése a masterre
-    if: github.repository == 'omii623/cashApp'
+    if: github.repository_owner == 'omii623' # forkban nem fut (a repó neve változhat)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -6,7 +6,7 @@ import sys
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 
-ROOT = "com/example/cashapp/"
+ROOT = "io/github/omii623/garaslog/"
 
 
 def lines(counters):
