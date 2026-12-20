@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Garaslog</string>
+    <string name="app_name">GarasLog</string>
 
     <!-- Dátumformátumok (java.time minták) – nyelvenként más sorrend -->
     <string name="fmt_month_year">yyyy. LLLL</string>
@@ -209,7 +209,7 @@
     <string name="set_reset_word">TÖRLÉS</string>
     <string name="set_reset_type_word">A megerősítéshez írd be: %1$s</string>
     <string name="set_reset_done">Minden adat törölve.</string>
-    <string name="set_version">Garaslog %1$s</string>
+    <string name="set_version">GarasLog %1$s</string>
 
     <!-- Kimutatások -->
     <string name="rep_week">Hét</string>
@@ -333,7 +333,7 @@
     <string name="bk_msg_restored">Adatok visszaállítva</string>
     <string name="bk_msg_export_failed">Nem sikerült a fájl írása</string>
     <string name="bk_err_not_json">a fájl nem JSON</string>
-    <string name="bk_err_not_cashapp">ez nem Garaslog mentés</string>
+    <string name="bk_err_not_cashapp">ez nem GarasLog mentés</string>
     <string name="bk_err_unknown_format">ismeretlen mentésformátum</string>
     <string name="bk_err_newer_version">a mentés újabb app-verzióval készült – frissítsd az appot</string>
     <string name="bk_err_corrupt">a mentés sérült</string>

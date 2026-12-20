@@ -1,4 +1,4 @@
-# Garaslog
+# GarasLog
 
 [![CI](https://github.com/omii623/GarasLog/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/omii623/GarasLog/actions/workflows/ci.yml)
 [![Legutóbbi kiadás](https://img.shields.io/github/v/release/omii623/GarasLog?label=kiad%C3%A1s)](https://github.com/omii623/GarasLog/releases/latest)
@@ -121,7 +121,7 @@ a *fawazahmed0 currency-api* (jsDelivr / Cloudflare Pages) és a
 
 ## Licenc
 
-Garaslog – Copyright (C) 2026 omii623
+GarasLog – Copyright (C) 2026 omii623
 
 ```
 This program is free software: you can redistribute it and/or modify

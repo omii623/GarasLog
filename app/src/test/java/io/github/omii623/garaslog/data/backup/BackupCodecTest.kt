@@ -46,7 +46,7 @@ class BackupCodecTest {
     }
 
     @Test fun `régi cashApp mentés is visszaállítható`() {
-        val old = BackupCodec.encode(sample).replace(""""app":"Garaslog"""", """"app":"cashApp"""")
+        val old = BackupCodec.encode(sample).replace(""""app":"GarasLog"""", """"app":"cashApp"""")
         assertTrue(old.contains(""""app":"cashApp""""))
         assertEquals(sample.tables.keys, BackupCodec.decode(old, maxDbVersion = 2).tables.keys)
     }

@@ -25,10 +25,10 @@ class BackupFormatException(val reason: Reason, detail: String? = null) : Except
 /**
  * JSON mentés kódolása és ellenőrzött beolvasása. Android-függetlenül tesztelhető.
  *
- * Formátum: `{"app":"Garaslog","format":1,"dbVersion":2,"exportedAt":…,"settings":{…},"tables":{"accounts":[{…}],…}}`
+ * Formátum: `{"app":"GarasLog","format":1,"dbVersion":2,"exportedAt":…,"settings":{…},"tables":{"accounts":[{…}],…}}`
  */
 object BackupCodec {
-    private const val APP = "Garaslog"
+    private const val APP = "GarasLog"
 
     /** A régi név (2.0 előtt): az akkor készült mentések is visszaállíthatók. */
     private val ACCEPTED_APPS = setOf(APP, "cashApp")
@@ -51,7 +51,7 @@ object BackupCodec {
 
     /**
      * @param maxDbVersion a futó app adatbázis-verziója; újabb verziójú mentést nem tölt be
-     * @throws BackupFormatException ha a fájl nem Garaslog (vagy régi cashApp) mentés
+     * @throws BackupFormatException ha a fájl nem GarasLog (vagy régi cashApp) mentés
      */
     fun decode(json: String, maxDbVersion: Int): Backup {
         val root = runCatching { JSONObject(json) }.getOrElse { throw BackupFormatException(BackupFormatException.Reason.NOT_JSON) }
