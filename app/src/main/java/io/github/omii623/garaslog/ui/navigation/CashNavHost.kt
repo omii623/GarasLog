@@ -1,5 +1,8 @@
 package io.github.omii623.garaslog.ui.navigation
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -9,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -71,7 +75,12 @@ fun CashApp(openPendingRequest: Int = 0) {
         // A testTag-ek resource-id-ként is látszanak → a Maestro flow-k `id:`-vel, nyelvtől függetlenül érik el őket.
         modifier = Modifier.semantics { testTagsAsResourceId = true },
         bottomBar = {
-            if (showBottomBar) {
+            // Animált megjelenés: különben a sáv egy képkocka alatt ugrik be/ki, és vele ugrik a tartalom magassága.
+            AnimatedVisibility(
+                visible = showBottomBar,
+                enter = expandVertically(expandFrom = Alignment.Top),
+                exit = shrinkVertically(shrinkTowards = Alignment.Top),
+            ) {
                 NavigationBar {
                     TopLevelDestination.entries.forEach { dest ->
                         NavigationBarItem(
@@ -86,7 +95,17 @@ fun CashApp(openPendingRequest: Int = 0) {
             }
         },
     ) { padding ->
-        NavHost(navController, startDestination = Routes.HOME, modifier = Modifier.padding(padding)) {
+        NavHost(
+            navController,
+            startDestination = Routes.HOME,
+            modifier = Modifier.padding(padding),
+            enterTransition = NavTransitions.enter,
+            exitTransition = NavTransitions.exit,
+            popEnterTransition = NavTransitions.popEnter,
+            popExitTransition = NavTransitions.popExit,
+            predictivePopEnterTransition = NavTransitions.predictivePopEnter,
+            predictivePopExitTransition = NavTransitions.predictivePopExit,
+        ) {
             composable(Routes.HOME) {
                 HomeRoute(
                     HomeActions(
