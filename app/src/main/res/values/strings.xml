@@ -314,13 +314,13 @@
     <string name="cur_msg_protected">Az alap pénznem és az EUR (árfolyam-alap) nem törölhető</string>
     <string name="bk_title">Export / import</string>
     <string name="bk_json_title">Teljes mentés (JSON)</string>
-    <string name="bk_json_text">Minden adat egy fájlba: számlák, tételek, kategóriák, ismétlődő tételek, költségkeretek, pénznemek és beállítások. Ebből bármikor visszaállítható minden, akár másik telefonon is.</string>
+    <string name="bk_json_text">Minden adat egy fájlba: számlák, tételek, kategóriák, ismétlődő tételek, költségkeretek, pénznemek és beállítások. A fájl jelszóval titkosítható. Ebből bármikor visszaállítható minden, akár másik telefonon is.</string>
     <string name="bk_json_button">Mentés fájlba</string>
     <string name="bk_restore_title">Visszaállítás mentésből</string>
-    <string name="bk_restore_text">Egy korábbi JSON mentés betöltése. A jelenlegi adatok helyére kerül – előtte érdemes friss mentést készíteni.</string>
+    <string name="bk_restore_text">Egy korábbi JSON mentés betöltése (a titkosítotthoz a jelszava kell). A jelenlegi adatok helyére kerül – előtte érdemes friss mentést készíteni.</string>
     <string name="bk_restore_button">Mentés kiválasztása…</string>
     <string name="bk_csv_title">Tételek táblázatként (CSV)</string>
-    <string name="bk_csv_text">Az összes tétel Excelben / Google Táblázatokban megnyitható formában (pontosvesszővel elválasztva). Csak export, visszatölteni a JSON mentést lehet.</string>
+    <string name="bk_csv_text">Az összes tétel Excelben / Google Táblázatokban megnyitható formában (pontosvesszővel elválasztva). Csak export, visszatölteni a JSON mentést lehet. A CSV-fájl nem titkosított.</string>
     <string name="bk_csv_button">CSV export</string>
     <string name="bk_working">Folyamatban…</string>
     <string name="bk_confirm_title">Visszaállítás?</string>
@@ -530,4 +530,105 @@
     <string name="bank_bank_balance_hint">Nem kötelező. Számolt: %1$s. Ha a bank mást mutat (pl. korábbi előtörlesztés vagy kamatváltozás miatt), a terv ettől folytatódik.</string>
     <string name="bank_preview_now">Hátralék most: %1$s · hátralévő részletek: %2$d</string>
     <string name="bank_row_bank_balance">Előtte a bank szerinti hátralék: %1$s</string>
+
+    <!-- Alkalmazászár: PIN-billentyűzet és zárolóképernyő -->
+    <plurals name="pin_dots_description">
+        <item quantity="one">%1$d / %2$d számjegy megadva</item>
+        <item quantity="other">%1$d / %2$d számjegy megadva</item>
+    </plurals>
+    <string name="pin_key_delete">Törlés</string>
+    <string name="pin_key_biometric">Feloldás biometriával</string>
+    <string name="lock_prompt">Add meg a PIN-kódot</string>
+    <string name="lock_wrong_pin">Hibás PIN-kód.</string>
+    <plurals name="lock_wrong_pin_remaining">
+        <item quantity="one">Hibás PIN-kód. Még %1$d próbálkozás.</item>
+        <item quantity="other">Hibás PIN-kód. Még %1$d próbálkozás.</item>
+    </plurals>
+    <string name="lock_lockout_title">Túl sok hibás próbálkozás</string>
+    <string name="lock_lockout_retry">Próbáld újra %1$s múlva</string>
+    <string name="lock_pin_unavailable">A PIN-kód nem ellenőrizhető. Koppints az „Elfelejtetted a PIN-kódot?” lehetőségre.</string>
+    <string name="lock_forgot">Elfelejtetted a PIN-kódot?</string>
+    <string name="lock_forgot_title">Elfelejtett PIN-kód</string>
+    <string name="lock_forgot_text">Új PIN-kódot a telefon képernyőzárával (minta, PIN vagy jelszó) állíthatsz be. Az adataid megmaradnak.\n\nHa a telefonon nincs képernyőzár, csak az összes adat törlése segít – utána visszaállíthatod a legutóbbi mentést.</string>
+    <string name="lock_forgot_device_credential">Képernyőzár</string>
+    <string name="lock_forgot_text_no_device_lock">A telefonon nincs képernyőzár, ezért a PIN-kód nem állítható vissza. Csak az összes adat törlése segít (a zár is kikapcsol) – utána visszaállíthatod a legutóbbi mentést.</string>
+    <string name="lock_forgot_reset_data">Adatok törlése…</string>
+    <string name="lock_biometric_invalidated_title">Biometrikus feloldás kikapcsolva</string>
+    <string name="lock_biometric_invalidated_text">Új ujjlenyomatot adtak a telefonhoz, ezért a biometrikus feloldást újra be kell kapcsolnod.</string>
+    <string name="biometric_prompt_title">GarasLog feloldása</string>
+    <string name="biometric_prompt_subtitle">Használd az ujjlenyomatodat vagy az arcodat</string>
+    <string name="biometric_prompt_use_pin">PIN-kód használata</string>
+    <string name="biometric_enable_subtitle">Erősítsd meg a bekapcsoláshoz</string>
+    <string name="device_credential_title">Új PIN-kód beállítása</string>
+    <string name="device_credential_subtitle">Add meg a telefon képernyőzárát</string>
+
+    <!-- Beállítások: BIZTONSÁG szakasz -->
+    <string name="set_section_security">BIZTONSÁG</string>
+    <string name="set_app_lock">Alkalmazászár</string>
+    <string name="set_app_lock_hint">PIN-kód indításkor és visszatéréskor</string>
+    <string name="set_change_pin">PIN-kód módosítása</string>
+    <string name="set_biometric">Feloldás biometriával</string>
+    <string name="set_biometric_hint">Ujjlenyomat vagy arc</string>
+    <string name="set_biometric_no_hardware">A telefonon nincs ujjlenyomat- vagy arcérzékelő</string>
+    <string name="set_biometric_none_enrolled">Nincs beállítva ujjlenyomat vagy arc a telefonon</string>
+    <string name="set_biometric_unavailable">A biometrikus feloldás most nem érhető el</string>
+    <string name="set_biometric_enroll">Ujjlenyomat vagy arc felvétele a telefonon</string>
+    <string name="set_auto_lock">Automatikus zárolás</string>
+    <string name="set_auto_lock_hint">Ennyi idő után a háttérben</string>
+    <string name="set_auto_lock_immediately">Azonnal</string>
+    <string name="set_auto_lock_one_minute">1 perc</string>
+    <string name="set_auto_lock_five_minutes">5 perc</string>
+    <string name="set_scrambled_keypad">Kevert számbillentyűzet</string>
+    <string name="set_scrambled_keypad_hint">A számjegyek minden alkalommal máshol</string>
+
+    <!-- PIN beállítása / módosítása / a zár kikapcsolása -->
+    <string name="pin_setup_title_create">PIN-kód beállítása</string>
+    <string name="pin_setup_title_change">PIN-kód módosítása</string>
+    <string name="pin_setup_title_disable">Alkalmazászár kikapcsolása</string>
+    <string name="pin_setup_step">%1$d. LÉPÉS / %2$d</string>
+    <string name="pin_setup_new_title">Adj meg egy új PIN-kódot</string>
+    <string name="pin_setup_new_hint">4–8 számjegy</string>
+    <string name="pin_setup_confirm_title">Írd be újra a PIN-kódot</string>
+    <string name="pin_setup_confirm_hint">Ellenőrzés</string>
+    <string name="pin_setup_current_title">Add meg a jelenlegi PIN-kódot</string>
+    <string name="pin_setup_current_hint_change">Utána kérjük az újat</string>
+    <string name="pin_setup_current_hint_disable">A zár kikapcsolásához</string>
+    <string name="pin_setup_continue">Tovább</string>
+    <string name="pin_setup_mismatch">A két PIN-kód nem egyezik. Kezdd újra.</string>
+    <string name="pin_setup_weak">Ezt a PIN-kódot könnyű kitalálni. Választhatsz másikat is.</string>
+    <string name="pin_setup_unavailable">A PIN-kód nem ellenőrizhető.</string>
+    <string name="pin_disable_confirm_title">Kikapcsolod a zárat?</string>
+    <string name="pin_disable_confirm_text">A PIN-kód és a biometrikus feloldás törlődik, az app ezután zár nélkül nyílik meg.</string>
+    <string name="pin_disable_confirm">Kikapcsolás</string>
+    <!-- Megerősítés érzékeny műveletek előtt (TERV 2.11, mockup 11) -->
+    <string name="reauth_title">Megerősítés</string>
+    <string name="reauth_reason_backup">A mentés fájlba írásához szükséges</string>
+    <string name="reauth_reason_csv">A CSV export elkészítéséhez szükséges</string>
+    <string name="reauth_reason_restore">A mentés visszaállításához szükséges</string>
+    <string name="reauth_reason_reset">Az összes adat törléséhez szükséges</string>
+    <string name="reauth_pin_unavailable">A PIN-kód nem ellenőrizhető. Zárold az appot, és a zárolóképernyőn válaszd az „Elfelejtetted a PIN-kódot?” lehetőséget.</string>
+
+    <!-- Titkosított mentés (TERV 2.12, mockup 12–14) -->
+    <string name="bk_pw_title">Mentés titkosítása</string>
+    <string name="bk_pw_text">A fájlt csak ezzel a jelszóval lehet majd visszaállítani. Az app nem jegyzi meg.</string>
+    <string name="bk_pw_password">Jelszó</string>
+    <string name="bk_pw_repeat">Jelszó újra</string>
+    <string name="bk_pw_mismatch">A két jelszó nem egyezik.</string>
+    <string name="bk_pw_none">Jelszó nélkül (nem titkosított)</string>
+    <string name="bk_pw_none_warning">A fájlt bárki elolvashatja, aki hozzáfér (pl. felhő, e-mail).</string>
+    <plurals name="bk_pw_hint">
+        <item quantity="one">Legalább %1$d karakter. Ha elfelejted, a mentés nem állítható vissza.</item>
+        <item quantity="other">Legalább %1$d karakter. Ha elfelejted, a mentés nem állítható vissza.</item>
+    </plurals>
+    <string name="bk_pw_save">Mentés…</string>
+    <string name="bk_pw_show">Jelszó megjelenítése</string>
+    <string name="bk_pw_hide">Jelszó elrejtése</string>
+    <string name="bk_import_pw_title">Titkosított mentés</string>
+    <string name="bk_import_pw_text">Add meg a mentéskor választott jelszót.</string>
+    <string name="bk_import_pw_wrong">Hibás jelszó, vagy a fájl sérült.</string>
+    <string name="bk_import_pw_open">Megnyitás</string>
+    <string name="bk_pin_offer_title">Alkalmazászár beállítása?</string>
+    <string name="bk_pin_offer_text">A mentés idején be volt kapcsolva az alkalmazászár. A PIN-kód nem kerül a mentésbe, ezért a zár most ki van kapcsolva – beállítasz egy új PIN-kódot?</string>
+    <string name="bk_pin_offer_button">PIN-kód beállítása</string>
+    <string name="bk_pin_offer_later">Később</string>
 </resources>

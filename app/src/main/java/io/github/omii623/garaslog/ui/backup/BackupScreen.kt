@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,31 +53,108 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.omii623.garaslog.R
 import io.github.omii623.garaslog.data.backup.BackupFormatException
 import io.github.omii623.garaslog.ui.AppViewModelProvider
+import io.github.omii623.garaslog.ui.TestTags
 import io.github.omii623.garaslog.ui.components.formatDate
+import io.github.omii623.garaslog.ui.lock.ReauthAction
+import io.github.omii623.garaslog.ui.lock.ReauthGate
+import io.github.omii623.garaslog.ui.lock.ReauthViewModel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Export / import. Bekapcsolt zárnál mindhárom művelet előtt megerősítés kell (TERV 2.11, K8): a [ReauthGate] a
+ * jóváhagyás után indítja a műveletet. A fájlválasztók idejére a zárolás rövid kivételt kap ([BackupViewModel.externalActivity]).
+ *
+ * @param onPinSetup visszaállítás után, ha a mentésben be volt kapcsolva a zár (K5): a PIN beállítása
+ */
 @Composable
 fun BackupRoute(
     onBack: () -> Unit,
+    onPinSetup: () -> Unit = {},
     viewModel: BackupViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    reauth: ReauthViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val today = LocalDate.now()
 
     val exportJson = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        uri?.let(viewModel::exportJson)
+        viewModel.onJsonFileChosen(uri)
     }
     val exportCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        uri?.let(viewModel::exportCsv)
+        viewModel.onCsvFileChosen(uri)
     }
     // Néhány fájlkezelő a .json-t nem application/json-ként adja → minden fájl választható, a tartalmat ellenőrizzük.
     val pickBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let(viewModel::pickRestoreFile)
+        viewModel.onRestoreFileChosen(uri)
     }
 
+    ReauthGate(
+        viewModel = reauth,
+        onApproved = { action ->
+            when (action) {
+                ReauthAction.BACKUP_JSON -> viewModel.setExportDialogVisible(true)
+                ReauthAction.EXPORT_CSV -> {
+                    viewModel.externalActivity.beginExternalActivity()
+                    exportCsv.launch("garaslog-tetelek-$today.csv")
+                }
+                ReauthAction.RESTORE -> {
+                    viewModel.externalActivity.beginExternalActivity()
+                    pickBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*"))
+                }
+                ReauthAction.RESET_DATA -> Unit
+            }
+        },
+    ) {
+        BackupScreen(
+            state = state,
+            actions = BackupActions(
+                onBack = onBack,
+                onExportJson = { reauth.request(ReauthAction.BACKUP_JSON) },
+                onExportCsv = { reauth.request(ReauthAction.EXPORT_CSV) },
+                onRestore = { reauth.request(ReauthAction.RESTORE) },
+                onExportPassword = { password ->
+                    viewModel.chooseExportPassword(password)
+                    viewModel.externalActivity.beginExternalActivity()
+                    exportJson.launch("garaslog-mentes-$today.json")
+                },
+                onExportDialogDismiss = { viewModel.setExportDialogVisible(false) },
+                onImportPassword = viewModel::submitImportPassword,
+                onImportPasswordDismiss = viewModel::cancelRestore,
+                onConfirmRestore = viewModel::confirmRestore,
+                onCancelRestore = viewModel::cancelRestore,
+                onPinSetup = {
+                    viewModel.pinSetupOfferHandled()
+                    onPinSetup()
+                },
+                onPinSetupLater = viewModel::pinSetupOfferHandled,
+                onMessageShown = viewModel::messageShown,
+                onErrorShown = viewModel::errorShown,
+            ),
+        )
+    }
+}
+
+data class BackupActions(
+    val onBack: () -> Unit = {},
+    val onExportJson: () -> Unit = {},
+    val onExportCsv: () -> Unit = {},
+    val onRestore: () -> Unit = {},
+    val onExportPassword: (CharArray?) -> Unit = {},
+    val onExportDialogDismiss: () -> Unit = {},
+    val onImportPassword: (CharArray) -> Unit = {},
+    val onImportPasswordDismiss: () -> Unit = {},
+    val onConfirmRestore: () -> Unit = {},
+    val onCancelRestore: () -> Unit = {},
+    val onPinSetup: () -> Unit = {},
+    val onPinSetupLater: () -> Unit = {},
+    val onMessageShown: () -> Unit = {},
+    val onErrorShown: () -> Unit = {},
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BackupScreen(state: BackupUiState, actions: BackupActions) {
     val snackbar = remember { SnackbarHostState() }
     val messageText = state.message?.let {
         stringResource(
@@ -91,7 +169,7 @@ fun BackupRoute(
     LaunchedEffect(state.message) {
         if (messageText != null) {
             snackbar.showSnackbar(messageText)
-            viewModel.messageShown()
+            actions.onMessageShown()
         }
     }
 
@@ -102,7 +180,11 @@ fun BackupRoute(
             TopAppBar(
                 windowInsets = WindowInsets(0),
                 title = { Text(stringResource(R.string.bk_title), fontWeight = FontWeight.Bold) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+                navigationIcon = {
+                    IconButton(onClick = actions.onBack, Modifier.testTag(TestTags.BACK)) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                    }
+                },
             )
         },
     ) { padding ->
@@ -116,7 +198,8 @@ fun BackupRoute(
                 text = stringResource(R.string.bk_json_text),
                 button = stringResource(R.string.bk_json_button),
                 enabled = !state.isWorking,
-                onClick = { exportJson.launch("garaslog-mentes-$today.json") },
+                onClick = actions.onExportJson,
+                buttonTag = TestTags.BACKUP_JSON,
             )
             ActionCard(
                 icon = Icons.Filled.Restore,
@@ -125,7 +208,8 @@ fun BackupRoute(
                 button = stringResource(R.string.bk_restore_button),
                 enabled = !state.isWorking,
                 danger = true,
-                onClick = { pickBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) },
+                onClick = actions.onRestore,
+                buttonTag = TestTags.BACKUP_RESTORE,
             )
             ActionCard(
                 icon = Icons.Filled.TableChart,
@@ -133,7 +217,8 @@ fun BackupRoute(
                 text = stringResource(R.string.bk_csv_text),
                 button = stringResource(R.string.bk_csv_button),
                 enabled = !state.isWorking,
-                onClick = { exportCsv.launch("garaslog-tetelek-$today.csv") },
+                onClick = actions.onExportCsv,
+                buttonTag = TestTags.BACKUP_CSV,
             )
             if (state.isWorking) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -145,9 +230,21 @@ fun BackupRoute(
         }
     }
 
+    BackupDialogs(state, actions)
+}
+
+/** A képernyő párbeszédablakai: jelszó (export / import), visszaállítás megerősítése, hiba, PIN-ajánlat. */
+@Composable
+private fun BackupDialogs(state: BackupUiState, actions: BackupActions) {
+    if (state.exportDialog) {
+        ExportPasswordDialog(onConfirm = actions.onExportPassword, onDismiss = actions.onExportDialogDismiss)
+    }
+    state.importPassword?.let { prompt ->
+        ImportPasswordDialog(state = prompt, onSubmit = actions.onImportPassword, onDismiss = actions.onImportPasswordDismiss)
+    }
     state.pendingRestore?.let { s ->
         AlertDialog(
-            onDismissRequest = viewModel::cancelRestore,
+            onDismissRequest = actions.onCancelRestore,
             title = { Text(stringResource(R.string.bk_confirm_title)) },
             text = {
                 Text(
@@ -159,19 +256,32 @@ fun BackupRoute(
                 )
             },
             confirmButton = {
-                TextButton(onClick = viewModel::confirmRestore) {
+                TextButton(onClick = actions.onConfirmRestore, Modifier.testTag(TestTags.BACKUP_CONFIRM_RESTORE)) {
                     Text(stringResource(R.string.bk_confirm_button), color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = viewModel::cancelRestore) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { TextButton(onClick = actions.onCancelRestore) { Text(stringResource(R.string.cancel)) } },
         )
     }
     state.error?.let { e ->
         AlertDialog(
-            onDismissRequest = viewModel::errorShown,
+            onDismissRequest = actions.onErrorShown,
             title = { Text(stringResource(R.string.bk_error_title)) },
             text = { Text(stringResource(R.string.bk_error_text, errorReason(e))) },
-            confirmButton = { TextButton(onClick = viewModel::errorShown) { Text(stringResource(R.string.ok)) } },
+            confirmButton = { TextButton(onClick = actions.onErrorShown) { Text(stringResource(R.string.ok)) } },
+        )
+    }
+    if (state.offerPinSetup && state.pendingRestore == null && state.error == null) {
+        AlertDialog(
+            onDismissRequest = actions.onPinSetupLater,
+            title = { Text(stringResource(R.string.bk_pin_offer_title)) },
+            text = { Text(stringResource(R.string.bk_pin_offer_text)) },
+            confirmButton = {
+                TextButton(onClick = actions.onPinSetup, Modifier.testTag(TestTags.BACKUP_PIN_OFFER)) {
+                    Text(stringResource(R.string.bk_pin_offer_button))
+                }
+            },
+            dismissButton = { TextButton(onClick = actions.onPinSetupLater) { Text(stringResource(R.string.bk_pin_offer_later)) } },
         )
     }
 }
@@ -189,6 +299,7 @@ private fun errorReason(e: BackupError): String = stringResource(
             BackupFormatException.Reason.UNREADABLE -> R.string.bk_err_unreadable
             BackupFormatException.Reason.EMPTY -> R.string.bk_err_empty
             BackupFormatException.Reason.BROKEN_REFERENCE -> R.string.bk_err_broken_reference
+            BackupFormatException.Reason.WRONG_PASSWORD -> R.string.bk_import_pw_wrong
         }
     }
 )
@@ -201,6 +312,7 @@ private fun ActionCard(
     button: String,
     enabled: Boolean,
     onClick: () -> Unit,
+    buttonTag: String,
     danger: Boolean = false,
 ) {
     Card(
@@ -219,10 +331,10 @@ private fun ActionCard(
                     onClick = onClick,
                     enabled = enabled,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag(buttonTag),
                 ) { Text(button) }
             } else {
-                Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text(button) }
+                Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag(buttonTag)) { Text(button) }
             }
         }
     }

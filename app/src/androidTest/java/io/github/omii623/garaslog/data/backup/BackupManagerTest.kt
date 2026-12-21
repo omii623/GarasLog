@@ -51,6 +51,33 @@ class BackupManagerTest {
         file.delete()
     }
 
+    /** Sima (jelszó nélküli) mentés beolvasása. */
+    private suspend fun readBackup(uri: Uri): Backup = (manager.open(uri) as BackupFile.Plain).backup
+
+    /** Jelszavas mentés → visszaállítás: ugyanaz jön vissza, hibás jelszóval pedig nem nyílik ki (PIN-terv 2.12). */
+    @Test
+    fun encryptedExportRestoreRoundtrip() = runTest {
+        val (accountId, categoryId) = TestDb.seedBasics(db)
+        db.transactionDao().insert(
+            TransactionEntity(
+                type = TransactionType.EXPENSE, date = LocalDate.of(2026, 3, 4), amountMinor = 999, currencyCode = "HUF",
+                accountId = accountId, accountAmountMinor = 999, categoryId = categoryId, note = "titkos",
+            )
+        )
+        val before = dump()
+        val uri = Uri.fromFile(file)
+        manager.exportJson(uri, "teszt-jelszo-1".toCharArray())
+        assertTrue(BackupCrypto.isEncrypted(file.readText()))
+        db.openHelper.writableDatabase.execSQL("DELETE FROM transactions")
+
+        val encrypted = manager.open(uri) as BackupFile.Encrypted
+        val wrong = runCatching { manager.decrypt(encrypted, "rossz-jelszo".toCharArray()) }.exceptionOrNull()
+        assertEquals(BackupFormatException.Reason.WRONG_PASSWORD, (wrong as BackupFormatException).reason)
+        manager.restore(manager.decrypt(encrypted, "teszt-jelszo-1".toCharArray()))
+
+        assertEquals(before, dump())
+    }
+
     private fun dump(): Map<String, List<List<String?>>> = BackupManager.TABLES.associateWith { table ->
         db.openHelper.readableDatabase.query("SELECT * FROM $table ORDER BY 1").use { c ->
             buildList {
@@ -70,7 +97,7 @@ class BackupManagerTest {
         )
         val before = dump()
         val uri = Uri.fromFile(file)
-        manager.exportJson(uri)
+        manager.exportJson(uri, null)
 
         // Az adatok módosulnak a mentés után…
         db.transactionDao().deleteById(txId)
@@ -82,7 +109,7 @@ class BackupManagerTest {
         )
 
         // …majd visszaállítjuk.
-        val backup = manager.readBackup(uri)
+        val backup = readBackup(uri)
         assertEquals(1, manager.summarize(backup).transactions)
         manager.restore(backup)
 
@@ -114,13 +141,13 @@ class BackupManagerTest {
         val before = dump()
         val outstandingBefore = db.loanDao().getWithBalance(lent)!!.outstandingMinor
         val uri = Uri.fromFile(file)
-        manager.exportJson(uri)
+        manager.exportJson(uri, null)
 
         // Módosítás a mentés után: az egyik kölcsön törlődik, a másik újranyílik.
         loans.delete(lent)
         loans.reopen(borrowed)
 
-        val backup = manager.readBackup(uri)
+        val backup = readBackup(uri)
         assertEquals(2, backup.tables["loans"]!!.size)
         manager.restore(backup)
 
@@ -140,8 +167,8 @@ class BackupManagerTest {
                 currencyCode = "HUF", accountId = accountId, accountAmountMinor = 500, categoryId = categoryId)
         )
         val uri = Uri.fromFile(file)
-        manager.exportJson(uri)
-        val current = manager.readBackup(uri)
+        manager.exportJson(uri, null)
+        val current = readBackup(uri)
         val loanColumns = setOf("loanId", "loanOpening", "loanAmountMinor")
         val old = current.copy(
             dbVersion = 3,
@@ -187,10 +214,10 @@ class BackupManagerTest {
 
         val before = dump()
         val uri = Uri.fromFile(file)
-        manager.exportJson(uri)
+        manager.exportJson(uri, null)
         dao.deleteById(loanId)
 
-        val backup = manager.readBackup(uri)
+        val backup = readBackup(uri)
         assertEquals(1, backup.tables["bank_loans"]!!.size)
         assertEquals(1, backup.tables["bank_loan_events"]!!.size)
         manager.restore(backup)
@@ -209,8 +236,8 @@ class BackupManagerTest {
                 currencyCode = "HUF", accountId = accountId, accountAmountMinor = 700, categoryId = categoryId)
         )
         val uri = Uri.fromFile(file)
-        manager.exportJson(uri)
-        val current = manager.readBackup(uri)
+        manager.exportJson(uri, null)
+        val current = readBackup(uri)
         val old = current.copy(
             dbVersion = 4,
             tables = (current.tables - "bank_loans" - "bank_loan_events").mapValues { (table, rows) ->
