@@ -153,6 +153,68 @@ class ReauthViewModelTest {
         assertEquals(0, security.failedAttempts.first())
     }
 
+    @Test fun `megszakítás közben befejeződő helyes PIN nem hagy jóvá egy újabb kérést`() = runTest(dispatcher) {
+        security.setPin("4821".toCharArray())
+        val vm = viewModel()
+        request(vm, ReauthAction.EXPORT_CSV)
+        "4821".forEach { vm.onDigit(it - '0') } // az ellenőrzés elindul, de még nem futott le
+        vm.cancel()
+        request(vm, ReauthAction.RESET_DATA)
+        runCurrent()
+        assertEquals(ReauthAction.RESET_DATA, vm.state.value.pending)
+        assertNull(vm.state.value.approved)
+        assertFalse(vm.state.value.busy)
+        // Az új kérés a saját PIN-jével jóváhagyható.
+        type(vm, "4821")
+        assertEquals(ReauthAction.RESET_DATA, vm.state.value.approved)
+    }
+
+    @Test fun `megszakítás közben befejeződő hibás PIN is számít, de az új kérésen nem jelez hibát`() = runTest(dispatcher) {
+        security.setPin("4821".toCharArray())
+        val vm = viewModel()
+        request(vm, ReauthAction.EXPORT_CSV)
+        "1111".forEach { vm.onDigit(it - '0') }
+        vm.cancel()
+        request(vm, ReauthAction.RESET_DATA)
+        runCurrent()
+        assertEquals(1, security.failedAttempts.first())
+        assertEquals(ReauthAction.RESET_DATA, vm.state.value.pending)
+        assertNull(vm.state.value.error)
+        assertTrue(vm.state.value.keypadEnabled)
+    }
+
+    @Test fun `két gyors kérés közül az első marad`() = runTest(dispatcher) {
+        security.setPin("4821".toCharArray())
+        val vm = viewModel()
+        vm.request(ReauthAction.EXPORT_CSV)
+        vm.request(ReauthAction.RESET_DATA) // az első még töltődik
+        runCurrent()
+        assertEquals(ReauthAction.EXPORT_CSV, vm.state.value.pending)
+    }
+
+    @Test fun `a betöltés közbeni megszakítás után nem jön fel a megerősítés`() = runTest(dispatcher) {
+        security.setPin("4821".toCharArray())
+        val vm = viewModel()
+        vm.request(ReauthAction.RESET_DATA)
+        vm.cancel()
+        runCurrent()
+        assertNull(vm.state.value.pending)
+        assertNull(vm.state.value.approved)
+        // A foglalás felszabadult: újra kérhető.
+        request(vm, ReauthAction.BACKUP_JSON)
+        assertEquals(ReauthAction.BACKUP_JSON, vm.state.value.pending)
+    }
+
+    @Test fun `kikapcsolt zárnál a betöltés közbeni megszakítás után sincs jóváhagyás`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.request(ReauthAction.RESET_DATA)
+        vm.cancel()
+        runCurrent()
+        assertNull(vm.state.value.approved)
+        request(vm, ReauthAction.BACKUP_JSON)
+        assertEquals(ReauthAction.BACKUP_JSON, vm.state.value.approved)
+    }
+
     @Test fun `biometria siker - jóváhagyva, a számláló nullázva`() = runTest(dispatcher) {
         security.setPin("4821".toCharArray())
         security.setBiometricEnabled(true)

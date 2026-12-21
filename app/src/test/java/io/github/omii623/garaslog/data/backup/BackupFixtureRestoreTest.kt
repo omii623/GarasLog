@@ -8,6 +8,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.omii623.garaslog.data.local.CashDatabase
 import io.github.omii623.garaslog.data.repository.RecurringRepository
 import io.github.omii623.garaslog.data.settings.SettingsRepository
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -103,6 +105,16 @@ class BackupFixtureRestoreTest {
         // Jelszó nélkül a régi, sima formátum készül.
         manager.exportJson(Uri.fromFile(out), null)
         assertTrue(manager.open(Uri.fromFile(out)) is BackupFile.Plain)
+    }
+
+    @Test fun `a visszafejtés megszakításakor is nullázódik a jelszó, ha a számítás el sem indul`() = runBlocking {
+        val encrypted = manager.open(fixture("titkositott-mentes-format2.json")) as BackupFile.Encrypted
+        val password = FIXTURE_PASSWORD.toCharArray()
+        launch {
+            coroutineContext.job.cancel()
+            manager.decrypt(encrypted, password)
+        }.join()
+        assertTrue(password.all { it == '\u0000' })
     }
 
     private companion object {

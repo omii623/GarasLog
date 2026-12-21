@@ -29,11 +29,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -71,17 +67,15 @@ fun SettingsRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    // Az „Összes adat törlése” bekapcsolt zárnál megerősítéssel indul (TERV 2.11); utána jön a kétlépéses megerősítés.
-    var resetConfirmRequests by rememberSaveable { mutableIntStateOf(0) }
     // Visszatéréskor (pl. a rendszer beállításaiból) a biometria állapota megváltozhatott.
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshBiometricStatus()
         onPauseOrDispose { }
     }
-    ReauthGate(viewModel = reauth, onApproved = { if (it == ReauthAction.RESET_DATA) resetConfirmRequests++ }) {
+    // Az „Összes adat törlése” bekapcsolt zárnál megerősítéssel indul (TERV 2.11); utána jön a kétlépéses megerősítés.
+    ReauthGate(viewModel = reauth, onApproved = { if (it == ReauthAction.RESET_DATA) viewModel.resetConfirmation.start() }) {
         SettingsScreen(
             state = state,
-            resetConfirmRequests = resetConfirmRequests,
             actions = SettingsActions(
                 onBack = onBack,
                 onAccounts = onAccounts,
@@ -101,6 +95,8 @@ fun SettingsRoute(
                 onAutoLockTimeout = viewModel::setAutoLockTimeout,
                 onScrambledKeypad = viewModel::setScrambledKeypad,
                 onResetStart = { reauth.request(ReauthAction.RESET_DATA) },
+                onResetNext = viewModel.resetConfirmation::next,
+                onResetCancel = viewModel.resetConfirmation::cancel,
                 onResetAll = viewModel::resetAllData,
                 onResetMessageShown = viewModel::resetMessageShown,
             ),
@@ -125,34 +121,25 @@ data class SettingsActions(
     val onBiometricEnroll: () -> Unit = {},
     val onAutoLockTimeout: (AutoLockTimeout) -> Unit = {},
     val onScrambledKeypad: (Boolean) -> Unit = {},
-    /** Az „Összes adat törlése” sor; null → a kétlépéses megerősítés azonnal indul (megerősítés nélkül). */
-    val onResetStart: (() -> Unit)? = null,
+    /** Az „Összes adat törlése” sor: megerősítés (bekapcsolt zárnál), utána a kétlépéses törlés-megerősítés. */
+    val onResetStart: () -> Unit = {},
+    /** „Tovább” az első megerősítő ablakban. */
+    val onResetNext: () -> Unit = {},
+    /** A törlés-megerősítés elvetése. */
+    val onResetCancel: () -> Unit = {},
     val onResetAll: () -> Unit = {},
     val onResetMessageShown: () -> Unit = {},
 )
 
-/** A törlés két lépésben kér megerősítést. */
-private enum class ResetStep { NONE, CONFIRM, TYPE_WORD }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, resetConfirmRequests: Int = 0) {
+fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
     val snackbar = remember { SnackbarHostState() }
     val resetDoneText = stringResource(R.string.set_reset_done)
     LaunchedEffect(state.resetDone) {
         if (state.resetDone) {
             snackbar.showSnackbar(resetDoneText)
             actions.onResetMessageShown()
-        }
-    }
-    var resetStep by remember { mutableStateOf(ResetStep.NONE) }
-    // A megerősítés (PIN/biometria) után nő: ilyenkor indul a kétlépéses törlés-megerősítés. A kezelt érték mentett
-    // állapot, így forgatás vagy a megerősítés oldaláról visszatérés után sem indul újra.
-    var handledResetRequests by rememberSaveable { mutableIntStateOf(resetConfirmRequests) }
-    LaunchedEffect(resetConfirmRequests) {
-        if (resetConfirmRequests != handledResetRequests) {
-            handledResetRequests = resetConfirmRequests
-            resetStep = ResetStep.CONFIRM
         }
     }
 
@@ -237,7 +224,7 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, resetConfir
                 Divider()
                 Row(
                     Modifier.fillMaxWidth()
-                        .clickable(enabled = !state.isResetting) { actions.onResetStart?.invoke() ?: run { resetStep = ResetStep.CONFIRM } }
+                        .clickable(enabled = !state.isResetting, onClick = actions.onResetStart)
                         .testTag(TestTags.SETTINGS_RESET_ALL)
                         .padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -262,18 +249,18 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, resetConfir
         }
     }
 
-    when (resetStep) {
+    when (state.resetStep) {
         ResetStep.CONFIRM -> ConfirmDialog(
             title = stringResource(R.string.set_reset_title),
             text = stringResource(R.string.set_reset_text),
             confirmLabel = stringResource(R.string.set_reset_next),
-            onConfirm = { resetStep = ResetStep.TYPE_WORD },
-            onDismiss = { resetStep = ResetStep.NONE },
+            onConfirm = actions.onResetNext,
+            onDismiss = actions.onResetCancel,
         )
         ResetStep.TYPE_WORD -> TypeToConfirmDialog(
             word = stringResource(R.string.set_reset_word),
-            onConfirm = { resetStep = ResetStep.NONE; actions.onResetAll() },
-            onDismiss = { resetStep = ResetStep.NONE },
+            onConfirm = actions.onResetAll,
+            onDismiss = actions.onResetCancel,
         )
         ResetStep.NONE -> Unit
     }

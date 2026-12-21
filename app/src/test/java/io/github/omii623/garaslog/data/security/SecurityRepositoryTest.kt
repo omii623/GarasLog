@@ -10,6 +10,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 
 /** A [SecurityRepository] memóriabeli DataStore-ral, hamis pepperrel és órával. */
 class SecurityRepositoryTest {
@@ -153,6 +154,52 @@ class SecurityRepositoryTest {
         assertEquals(5, repo.pinLength.first())
         assertEquals(PinVerifyResult.Wrong(1, 4, false), repo.verifyPin(pin("1234")))
         assertEquals(PinVerifyResult.Success, repo.verifyPin(pin("98765")))
+    }
+
+    @Test fun `PIN módosításakor nem készül új pepper-kulcs`() = runBlocking {
+        repo.setPin(pin("1234"))
+        assertEquals(1, pepper.generation)
+        repo.setPin(pin("98765"))
+        assertEquals(1, pepper.generation)
+        assertEquals(PinVerifyResult.Success, repo.verifyPin(pin("98765")))
+    }
+
+    @Test fun `ha a PIN módosításának írása elbukik, a régi PIN még működik`() = runBlocking {
+        repo.setPin(pin("1234"))
+        store.failNextEdit = true
+        assertThrows(IOException::class.java) { runBlocking { repo.setPin(pin("98765")) } }
+        assertEquals(4, repo.pinLength.first())
+        assertEquals(PinVerifyResult.Success, repo.verifyPin(pin("1234")))
+    }
+
+    @Test fun `elveszett kulcs után az új PIN beállítása új kulcsot készít`() = runBlocking {
+        repo.setPin(pin("1234"))
+        pepper.deleteKey()
+        repo.setPin(pin("5678"))
+        assertEquals(2, pepper.generation)
+        assertEquals(PinVerifyResult.Success, repo.verifyPin(pin("5678")))
+    }
+
+    @Test fun `a limitet elérő ellenőrzés közbeni leállás után is tart a várakozás`() = runBlocking {
+        repo.setPin(pin("1234"))
+        wrong(4)
+        pepper.failNextMac = true
+        assertThrows(IllegalStateException::class.java) { runBlocking { repo.verifyPin(pin("0000")) } }
+        repo = newRepository()
+        assertEquals(5, repo.failedAttempts.first())
+        assertEquals(30_000L, repo.currentLockout()!!.remainingMillis)
+        assertTrue(repo.verifyPin(pin("1234")) is PinVerifyResult.LockedOut)
+        clock.advance(30_000)
+        assertEquals(PinVerifyResult.Success, repo.verifyPin(pin("1234")))
+        assertNull(repo.currentLockout())
+    }
+
+    @Test fun `a limitet elérő jó PIN nem hagy várakozást`() = runBlocking {
+        repo.setPin(pin("1234"))
+        wrong(4)
+        assertEquals(PinVerifyResult.Success, repo.verifyPin(pin("1234")))
+        assertNull(repo.currentLockout())
+        assertEquals(0, repo.failedAttempts.first())
     }
 
     @Test fun `elveszett pepper-kulcs esetén a PIN nem ellenőrizhető`() = runBlocking {

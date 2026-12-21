@@ -16,6 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,6 +39,7 @@ import io.github.omii623.garaslog.ui.backup.BackupActions
 import io.github.omii623.garaslog.ui.backup.BackupScreen
 import io.github.omii623.garaslog.ui.backup.BackupUiState
 import io.github.omii623.garaslog.ui.backup.ExportPasswordDialog
+import io.github.omii623.garaslog.ui.backup.ExportPasswordForm
 import io.github.omii623.garaslog.ui.backup.ImportPasswordDialog
 import io.github.omii623.garaslog.ui.backup.ImportPasswordUi
 import io.github.omii623.garaslog.ui.backup.PasswordDialogFrame
@@ -114,13 +119,18 @@ class BackupSecurityScreenshotTest {
     }
 
     private fun exportWithPassword(theme: ThemeMode) {
-        backup(theme) { ExportPasswordDialog(onConfirm = {}, onDismiss = {}, initialPassword = PASSWORD, frame = inlineFrame) }
+        val form = ExportPasswordForm(password = PASSWORD, repeat = PASSWORD)
+        backup(theme) { ExportPasswordDialog(form, onFormChange = {}, onConfirm = {}, onDismiss = {}, frame = inlineFrame) }
         compose.onNodeWithTag(TestTags.BACKUP_PASSWORD_CONFIRM).assertIsEnabled()
         capture("export_jelszo", theme)
     }
 
     private fun exportWithoutPassword(theme: ThemeMode) {
-        backup(theme) { ExportPasswordDialog(onConfirm = {}, onDismiss = {}, frame = inlineFrame) }
+        backup(theme) {
+            // A mezők állapotát élesben a ViewModel tartja; itt egy helyi állapot helyettesíti.
+            var form by remember { mutableStateOf(ExportPasswordForm()) }
+            ExportPasswordDialog(form, onFormChange = { form = it }, onConfirm = {}, onDismiss = {}, frame = inlineFrame)
+        }
         compose.onNodeWithTag(TestTags.BACKUP_PASSWORD_CONFIRM).assertIsNotEnabled()
         compose.onNodeWithTag(TestTags.BACKUP_NO_PASSWORD).performClick()
         compose.onNodeWithTag(TestTags.BACKUP_NO_PASSWORD_WARNING).assertExists()
@@ -129,8 +139,10 @@ class BackupSecurityScreenshotTest {
     }
 
     private fun importWrongPassword(theme: ThemeMode) {
-        val state = ImportPasswordUi("garaslog-mentes-2026-12-21.json", wrongPassword = true)
-        backup(theme) { ImportPasswordDialog(state, onSubmit = {}, onDismiss = {}, initialPassword = "rossz12", frame = inlineFrame) }
+        val state = ImportPasswordUi("garaslog-mentes-2026-12-21.json", wrongPassword = true, password = "rossz12")
+        backup(theme) {
+            ImportPasswordDialog(state, onPasswordChange = {}, onToggleVisible = {}, onSubmit = {}, onDismiss = {}, frame = inlineFrame)
+        }
         compose.onNodeWithTag(TestTags.BACKUP_IMPORT_ERROR, useUnmergedTree = true).assertExists()
         capture("import_jelszo_hiba", theme)
     }

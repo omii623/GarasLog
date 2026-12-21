@@ -204,6 +204,20 @@ class PinSetupViewModelTest {
         assertTrue(vm.state.value.keypadEnabled)
     }
 
+    @Test fun `change - betöltés közben a billentyűzet tiltva, a 6 jegyű PIN-ből nem megy el 4 jegy`() = runTest(dispatcher) {
+        security.setPin("482193".toCharArray())
+        val vm = PinSetupViewModel(PinSetupMode.CHANGE, security, biometrics, { biometricStatus })
+        assertFalse(vm.state.value.keypadEnabled)
+        type(vm, "4821") // a tárolt PIN hossza még nem ismert: a jegyek elvesznek, nem ellenőrződnek
+        assertEquals(0, security.failedAttempts.first())
+        assertEquals(PinSetupStep.CURRENT, vm.state.value.step)
+        assertEquals(6, vm.state.value.currentPinLength)
+        assertEquals(0, vm.state.value.enteredCount)
+        assertTrue(vm.state.value.keypadEnabled)
+        type(vm, "482193")
+        assertEquals(PinSetupStep.NEW, vm.state.value.step)
+    }
+
     // --- Kikapcsolás (disable) ---
 
     @Test fun `disable - helyes PIN és megerősítés után a zár kikapcsol`() = runTest(dispatcher) {

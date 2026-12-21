@@ -26,11 +26,16 @@ import kotlinx.coroutines.launch
  */
 class MainActivity : AppCompatActivity() {
 
-    /** Minden értesítés-koppintásnál nő → a navigáció ilyenkor a jóváhagyás oldalra ugrik. */
+    /**
+     * Minden értesítés-koppintásnál nő → a navigáció ilyenkor a jóváhagyás oldalra ugrik. Az Activity újraépítésén
+     * (forgatás, nyelvváltás, folyamat-visszaállítás) át megmarad, mert a navigáció „már kezelt” értéke is mentett
+     * állapot: így a zárolóképernyőn forgatva sem vész el a még nem kezelt kérés.
+     */
     private val openPendingRequests = mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openPendingRequests.intValue = savedInstanceState?.getInt(STATE_OPEN_PENDING_REQUESTS) ?: 0
         enableEdgeToEdge()
         val container = (application as CashApplication).container
         val settings = container.settingsRepository
@@ -63,6 +68,7 @@ class MainActivity : AppCompatActivity() {
                     CashApp(
                         openPendingRequest = openPendingRequests.intValue,
                         openPinSetupRequest = pinSetupRequest,
+                        pinSetupToken = lockManager.processToken,
                         navController = navController,
                     )
                 }
@@ -81,6 +87,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_OPEN_PENDING_REQUESTS, openPendingRequests.intValue)
+    }
+
     override fun onDestroy() {
         (application as CashApplication).container.biometricAuthenticator.detach(this)
         super.onDestroy()
@@ -95,5 +106,9 @@ class MainActivity : AppCompatActivity() {
         if (intent?.getBooleanExtra(RecurringNotifications.EXTRA_OPEN_PENDING, false) == true) {
             openPendingRequests.intValue++
         }
+    }
+
+    private companion object {
+        const val STATE_OPEN_PENDING_REQUESTS = "openPendingRequests"
     }
 }

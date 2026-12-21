@@ -25,10 +25,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -70,23 +66,20 @@ private val AlertDialogFrame: PasswordDialogFrame = { onDismissRequest, title, t
  * letiltva, narancs figyelmeztetés). Alapból titkosított, a választást az app nem jegyzi meg (K11). A „Mentés…” csak
  * akkor aktív, ha a két jelszó egyezik és elég hosszú, vagy ha jelszó nélkül ment.
  *
- * A mezők szövege csak a párbeszédablak életéig él (`remember`, nem a mentett állapotban); a [onConfirm] `CharArray`-t
- * kap, amelyet a mentés a használat után kinulláz (a beviteli mező saját `String`-je nem nullázható).
- * Az [initialPassword] és a [frame] csak a képernyőkép-tesztekhez van.
+ * Állapotmentes: a mezők a ViewModelben élnek ([form], forgatás után is megmaradnak, de nem a mentett állapotban), az
+ * ablak bezárásakor törlődnek. Az [onConfirm] `CharArray`-t kap, amelyet a mentés a használat után kinulláz (a beviteli
+ * mező saját `String`-je nem nullázható). A [frame] csak a képernyőkép-tesztekhez van.
  */
 @Composable
 fun ExportPasswordDialog(
+    form: ExportPasswordForm,
+    onFormChange: (ExportPasswordForm) -> Unit,
     onConfirm: (password: CharArray?) -> Unit,
     onDismiss: () -> Unit,
-    initialPassword: String = "",
     frame: PasswordDialogFrame = AlertDialogFrame,
 ) {
-    var password by remember { mutableStateOf(initialPassword) }
-    var repeat by remember { mutableStateOf(initialPassword) }
-    var visible by remember { mutableStateOf(false) }
-    var noPassword by remember { mutableStateOf(false) }
-    val mismatch = repeat.isNotEmpty() && password != repeat
-    val valid = noPassword || (password.length >= MIN_BACKUP_PASSWORD_LENGTH && password == repeat)
+    val noPassword = form.noPassword
+    val mismatch = form.mismatch
 
     frame(
         onDismiss,
@@ -95,20 +88,20 @@ fun ExportPasswordDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.bk_pw_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 PasswordField(
-                    value = if (noPassword) "" else password,
-                    onValueChange = { password = it },
+                    value = if (noPassword) "" else form.password,
+                    onValueChange = { onFormChange(form.copy(password = it)) },
                     label = stringResource(R.string.bk_pw_password),
-                    visible = visible,
-                    onToggleVisible = { visible = !visible },
+                    visible = form.visible,
+                    onToggleVisible = { onFormChange(form.copy(visible = !form.visible)) },
                     enabled = !noPassword,
                     modifier = Modifier.testTag(TestTags.BACKUP_PASSWORD),
                 )
                 PasswordField(
-                    value = if (noPassword) "" else repeat,
-                    onValueChange = { repeat = it },
+                    value = if (noPassword) "" else form.repeat,
+                    onValueChange = { onFormChange(form.copy(repeat = it)) },
                     label = stringResource(R.string.bk_pw_repeat),
-                    visible = visible,
-                    onToggleVisible = { visible = !visible },
+                    visible = form.visible,
+                    onToggleVisible = { onFormChange(form.copy(visible = !form.visible)) },
                     enabled = !noPassword,
                     isError = mismatch && !noPassword,
                     supportingText = if (mismatch && !noPassword) stringResource(R.string.bk_pw_mismatch) else null,
@@ -117,7 +110,7 @@ fun ExportPasswordDialog(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .toggleable(value = noPassword, role = Role.Checkbox, onValueChange = { noPassword = it })
+                        .toggleable(value = noPassword, role = Role.Checkbox, onValueChange = { onFormChange(form.copy(noPassword = it)) })
                         .testTag(TestTags.BACKUP_NO_PASSWORD),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -147,8 +140,8 @@ fun ExportPasswordDialog(
         },
         {
             TextButton(
-                onClick = { onConfirm(if (noPassword) null else password.toCharArray()) },
-                enabled = valid,
+                onClick = { onConfirm(if (noPassword) null else form.password.toCharArray()) },
+                enabled = form.valid,
                 modifier = Modifier.testTag(TestTags.BACKUP_PASSWORD_CONFIRM),
             ) { Text(stringResource(R.string.bk_pw_save)) }
         },
@@ -158,19 +151,18 @@ fun ExportPasswordDialog(
 
 /**
  * „Titkosított mentés” (mockup 14): a fájl neve, a jelszó, és hibás jelszó esetén „Hibás jelszó, vagy a fájl sérült.”
- * Újrapróbálható; az ellenőrzés (kulcsszármaztatás) alatt a gomb letiltva, mellette folyamatjelző. Az
- * [initialPassword] és a [frame] csak a képernyőkép-tesztekhez van.
+ * Újrapróbálható; az ellenőrzés (kulcsszármaztatás) alatt a gomb letiltva, mellette folyamatjelző. Állapotmentes: a
+ * jelszó és a láthatóság a [state]-ben (a ViewModelben) él. A [frame] csak a képernyőkép-tesztekhez van.
  */
 @Composable
 fun ImportPasswordDialog(
     state: ImportPasswordUi,
+    onPasswordChange: (String) -> Unit,
+    onToggleVisible: () -> Unit,
     onSubmit: (CharArray) -> Unit,
     onDismiss: () -> Unit,
-    initialPassword: String = "",
     frame: PasswordDialogFrame = AlertDialogFrame,
 ) {
-    var password by remember { mutableStateOf(initialPassword) }
-    var visible by remember { mutableStateOf(false) }
     frame(
         onDismiss,
         { Text(stringResource(R.string.bk_import_pw_title)) },
@@ -181,11 +173,11 @@ fun ImportPasswordDialog(
                     Text(stringResource(R.string.bk_import_pw_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 PasswordField(
-                    value = password,
-                    onValueChange = { password = it },
+                    value = state.password,
+                    onValueChange = onPasswordChange,
                     label = stringResource(R.string.bk_pw_password),
-                    visible = visible,
-                    onToggleVisible = { visible = !visible },
+                    visible = state.visible,
+                    onToggleVisible = onToggleVisible,
                     enabled = !state.checking,
                     isError = state.wrongPassword,
                     supportingText = if (state.wrongPassword) stringResource(R.string.bk_import_pw_wrong) else null,
@@ -198,8 +190,8 @@ fun ImportPasswordDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (state.checking) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 TextButton(
-                    onClick = { onSubmit(password.toCharArray()) },
-                    enabled = password.isNotEmpty() && !state.checking,
+                    onClick = { onSubmit(state.password.toCharArray()) },
+                    enabled = state.password.isNotEmpty() && !state.checking,
                     modifier = Modifier.testTag(TestTags.BACKUP_IMPORT_OPEN),
                 ) { Text(stringResource(R.string.bk_import_pw_open)) }
             }

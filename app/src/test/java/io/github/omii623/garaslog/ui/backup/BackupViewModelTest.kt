@@ -9,6 +9,7 @@ import io.github.omii623.garaslog.data.backup.BackupFormatException
 import io.github.omii623.garaslog.data.backup.BackupManager
 import io.github.omii623.garaslog.data.backup.BackupOperations
 import io.github.omii623.garaslog.data.security.ExternalActivityGuard
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -101,6 +102,34 @@ class BackupViewModelTest {
         assertTrue(ops.exportedPasswords.isEmpty())
     }
 
+    @Test fun `a jelszó-ablak mezői a ViewModelben élnek, bezáráskor törlődnek`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.setExportDialogVisible(true)
+        assertEquals(ExportPasswordForm(), vm.uiState.value.exportForm)
+        val filled = ExportPasswordForm(password = "titkos-jelszo", repeat = "titkos-jelszo", visible = true)
+        vm.passwordInputs.updateExportForm(filled)
+        assertEquals(filled, vm.uiState.value.exportForm)
+        assertTrue(vm.uiState.value.exportForm!!.valid)
+        // A jelszó nem kerül a naplóba / toString-be.
+        assertFalse(vm.uiState.value.toString().contains("titkos-jelszo"))
+        vm.setExportDialogVisible(false)
+        assertNull(vm.uiState.value.exportForm)
+        // Bezárt ablakra érkező késői változás nem nyitja újra.
+        vm.passwordInputs.updateExportForm(filled)
+        assertNull(vm.uiState.value.exportForm)
+        vm.setExportDialogVisible(true)
+        assertEquals(ExportPasswordForm(), vm.uiState.value.exportForm)
+    }
+
+    @Test fun `a jelszó-ablak űrlapjának érvényessége`() {
+        assertFalse(ExportPasswordForm().valid)
+        assertTrue(ExportPasswordForm(noPassword = true).valid)
+        assertFalse(ExportPasswordForm(password = "rovid12", repeat = "rovid12").valid)
+        assertFalse(ExportPasswordForm(password = "hosszu-jelszo", repeat = "hosszu-jelsz").valid)
+        assertTrue(ExportPasswordForm(password = "hosszu-jelszo", repeat = "hosszu-jelsz").mismatch)
+        assertFalse(ExportPasswordForm(password = "hosszu-jelszo").mismatch)
+    }
+
     @Test fun `CSV export`() = runTest(dispatcher) {
         val vm = viewModel()
         vm.externalActivity.beginExternalActivity()
@@ -165,6 +194,55 @@ class BackupViewModelTest {
         assertEquals(0, ops.restores)
     }
 
+    @Test fun `titkosított mentés - a beírt jelszó és a láthatóság a ViewModelben él, Mégse után törlődik`() = runTest(dispatcher) {
+        ops.file = BackupFile.Encrypted("{}", "f.json")
+        val vm = viewModel()
+        vm.onRestoreFileChosen(uri)
+        runCurrent()
+        vm.passwordInputs.setImportPassword("rossz-jelszo")
+        vm.passwordInputs.toggleImportPasswordVisible()
+        assertEquals(ImportPasswordUi("f.json", password = "rossz-jelszo", visible = true), vm.uiState.value.importPassword)
+        assertFalse(vm.uiState.value.toString().contains("rossz-jelszo"))
+        // Hibás jelszó után a mező tartalma marad (javítható).
+        vm.submitImportPassword("rossz-jelszo".toCharArray())
+        runCurrent()
+        assertEquals("rossz-jelszo", vm.uiState.value.importPassword?.password)
+        assertTrue(vm.uiState.value.importPassword?.wrongPassword == true)
+        vm.cancelRestore()
+        assertNull(vm.uiState.value.importPassword)
+        vm.passwordInputs.setImportPassword("x")
+        assertNull(vm.uiState.value.importPassword)
+    }
+
+    @Test fun `titkosított mentés - ellenőrzés közbeni Mégse után az eredmény nem nyit újra ablakot`() = runTest(dispatcher) {
+        ops.file = BackupFile.Encrypted("{}", null)
+        val vm = viewModel()
+        vm.onRestoreFileChosen(uri)
+        runCurrent()
+        val gate = CompletableDeferred<Unit>()
+        ops.decryptGate = gate
+        vm.submitImportPassword(FakeBackupOperations.PASSWORD.toCharArray())
+        runCurrent()
+        assertTrue(vm.uiState.value.importPassword?.checking == true)
+        vm.cancelRestore()
+        gate.complete(Unit)
+        runCurrent()
+        assertNull(vm.uiState.value.importPassword)
+        assertNull(vm.uiState.value.pendingRestore)
+        assertNull(vm.uiState.value.error)
+
+        // Egy új próbálkozás rendesen végigmegy (rossz jelszóval is újrapróbálható marad).
+        ops.decryptGate = null
+        vm.onRestoreFileChosen(uri)
+        runCurrent()
+        vm.submitImportPassword("rossz-jelszo".toCharArray())
+        runCurrent()
+        assertTrue(vm.uiState.value.importPassword?.wrongPassword == true)
+        vm.submitImportPassword(FakeBackupOperations.PASSWORD.toCharArray())
+        runCurrent()
+        assertEquals(3, vm.uiState.value.pendingRestore?.accounts)
+    }
+
     @Test fun `titkosított mentés - más hiba a jelszó után a hibaablakba kerül`() = runTest(dispatcher) {
         ops.file = BackupFile.Encrypted("{}", null)
         ops.decryptFailure = BackupFormatException(BackupFormatException.Reason.NEWER_VERSION)
@@ -224,6 +302,9 @@ class BackupViewModelTest {
         var file: BackupFile = BackupFile.Plain(SAMPLE, null)
         var openFailure: Exception? = null
         var decryptFailure: Exception? = null
+
+        /** Ha nem null, a visszafejtés erre vár (a jelszó-ellenőrzés közbeni események tesztjéhez). */
+        var decryptGate: CompletableDeferred<Unit>? = null
         var offerPinSetup = false
         val exportedPasswords = mutableListOf<String?>()
         var csvExports = 0
@@ -246,6 +327,7 @@ class BackupViewModelTest {
         }
 
         override suspend fun decrypt(file: BackupFile.Encrypted, password: CharArray): Backup {
+            decryptGate?.await()
             val ok = password.concatToString() == PASSWORD
             password.fill('\u0000')
             decryptFailure?.let { throw it }

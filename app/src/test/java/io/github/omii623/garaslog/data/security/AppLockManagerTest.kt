@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 /** Az [AppLockManager] hamis órával és kézzel léptetett életciklussal (TERV 5. szakasz). */
@@ -121,6 +122,44 @@ class AppLockManagerTest {
         manager.awayFor(10 * 60_000L)
         assertEquals(LockState.Locked, manager.state.value)
         assertEquals(1, lockCallbacks)
+    }
+
+    @Test fun `zárolva háttérbe, a háttérben feloldva - az időkorlát után a visszatérés zárol`() = runLockTest {
+        val manager = newManager()
+        manager.onAppBackground()
+        // A zárolóképernyőn indított PIN-ellenőrzés a háttérben fejeződik be.
+        manager.unlock()
+        now += 60_000
+        manager.onAppForeground()
+        assertEquals(LockState.Locked, manager.state.value)
+        assertEquals(2, lockCallbacks)
+    }
+
+    @Test fun `zárolva háttérbe, a háttérben feloldva - rövid távollét után nyitva marad`() = runLockTest {
+        val manager = newManager()
+        manager.onAppBackground()
+        manager.unlock()
+        now += 59_999
+        manager.onAppForeground()
+        assertEquals(LockState.Unlocked, manager.state.value)
+    }
+
+    @Test fun `a háttérben érkező rendszerablak-eredmény után is megmarad a kivétel a visszatérésig`() = runLockTest {
+        timeout.value = AutoLockTimeout.IMMEDIATE
+        val manager = unlockedManager()
+        manager.beginExternalActivity()
+        manager.onAppBackground()
+        now += 5_000
+        manager.endExternalActivity() // az eredmény az onStart előtt érkezik
+        manager.onAppForeground()
+        assertEquals(LockState.Unlocked, manager.state.value)
+        // A kivételt a visszatérés felhasználta.
+        manager.awayFor(0)
+        assertEquals(LockState.Locked, manager.state.value)
+    }
+
+    @Test fun `a folyamatazonosító példányonként más`() = runLockTest {
+        assertNotEquals(newManager().processToken, newManager().processToken)
     }
 
     @Test fun `bekapcsoláskor a futó munkamenet nem zárol, kikapcsoláskor felold`() = runLockTest {

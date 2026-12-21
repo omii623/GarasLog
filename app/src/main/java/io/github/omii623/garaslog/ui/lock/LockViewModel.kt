@@ -8,6 +8,7 @@ import io.github.omii623.garaslog.data.security.BiometricAvailability
 import io.github.omii623.garaslog.data.security.BiometricResult
 import io.github.omii623.garaslog.data.security.BiometricStatus
 import io.github.omii623.garaslog.data.security.DeviceCredentialAuthenticator
+import io.github.omii623.garaslog.data.security.LockState
 import io.github.omii623.garaslog.data.security.PinVerifyResult
 import io.github.omii623.garaslog.data.security.SecurityRepository
 import kotlinx.coroutines.Job
@@ -34,28 +35,48 @@ class LockViewModel(
     private val deviceCredential: DeviceCredentialAuthenticator,
     private val resetAllData: suspend () -> Unit,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(LockUiState())
+    private val _state = MutableStateFlow(LockUiState(loading = true))
     val state: StateFlow<LockUiState> = _state.asStateFlow()
 
     private val buffer = CharArray(MAX_PIN_LENGTH)
     private var count = 0
     private var ticker: Job? = null
     private var biometricJob: Job? = null
+    private var verifyJob: Job? = null
 
     /**
-     * A zárolóképernyő megjelenésekor: tiszta lap, a PIN hossza és a kevert mód beolvasása, a várakozás ellenőrzése.
-     * Ha a biometria be van kapcsolva és elérhető, a prompt magától feljön.
+     * A zárolóképernyő megjelenésekor (a `LaunchedEffect` forgatáskor is hívja): tiszta lap, a PIN hossza, a kevert mód
+     * és a várakozás beolvasása; a billentyűzet csak ezek után engedélyezett. Ha a biometria be van kapcsolva és
+     * elérhető, a prompt magától feljön.
+     *
+     * Ha épp fut egy PIN-ellenőrzés (forgatás a beküldés után), az nem szakad meg: a billentyűzet a végéig tiltva marad,
+     * és az eredménye (hiba, várakozás, figyelmeztetés) megmarad, nem írja felül a tiszta lap.
      */
     fun onShown() {
         clearBuffer()
+        val runningVerify = verifyJob?.takeIf { it.isActive }
+        _state.update { it.copy(enteredCount = 0, loading = true) }
         viewModelScope.launch {
-            _state.value = LockUiState(
-                pinLength = security.pinLength.first() ?: LockUiState.DEFAULT_PIN_LENGTH,
-                scrambled = security.scrambledKeypad.first(),
-                biometricAvailable = security.biometricEnabled.first() &&
-                    biometricAvailability.status() == BiometricStatus.AVAILABLE,
-                deviceSecure = deviceCredential.isDeviceSecure(),
-            )
+            runningVerify?.join()
+            val pinLength = security.pinLength.first() ?: LockUiState.DEFAULT_PIN_LENGTH
+            val scrambled = security.scrambledKeypad.first()
+            val biometric = security.biometricEnabled.first() &&
+                biometricAvailability.status() == BiometricStatus.AVAILABLE
+            val lockout = security.currentLockout()
+            _state.update { current ->
+                (if (runningVerify != null) current else LockUiState()).copy(
+                    pinLength = pinLength,
+                    enteredCount = 0,
+                    scrambled = scrambled,
+                    biometricAvailable = biometric,
+                    deviceSecure = deviceCredential.isDeviceSecure(),
+                    lockoutRemainingMillis = lockout?.remainingMillis,
+                    verifying = false,
+                    loading = false,
+                )
+            }
+            // A közben befejeződött ellenőrzés már feloldott (vagy a figyelmeztetésre vár): nincs mit kérni.
+            if (lockManager.state.value != LockState.Locked || _state.value.biometricInvalidatedNotice) return@launch
             startLockoutTicker()
             onBiometric()
         }
@@ -170,8 +191,9 @@ class LockViewModel(
         val pin = buffer.copyOf(count) // a repository a másolatot nullázza
         clearBuffer()
         _state.update { it.copy(verifying = true) }
-        viewModelScope.launch {
+        verifyJob = viewModelScope.launch {
             val result = security.verifyPin(pin)
+            clearBuffer() // a pöttyök nullázódnak: ne maradjon mögöttük beírt jegy
             _state.update { it.afterVerify(result) }
             when (result) {
                 PinVerifyResult.Success -> unlockWithPin()

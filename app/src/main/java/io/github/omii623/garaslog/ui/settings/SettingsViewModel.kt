@@ -18,6 +18,7 @@ import io.github.omii623.garaslog.domain.model.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -34,8 +35,13 @@ data class SettingsUiState(
     val isResetting: Boolean = false,
     /** Egyszeri jelzés: a törlés lefutott (snackbar). */
     val resetDone: Boolean = false,
+    /** Az „Összes adat törlése” kétlépéses megerősítésének aktuális lépése. */
+    val resetStep: ResetStep = ResetStep.NONE,
     val security: SecuritySettingsUi = SecuritySettingsUi(),
 )
+
+/** Az „Összes adat törlése” két lépésben kér megerősítést: [CONFIRM] („Biztosan?”), majd [TYPE_WORD] (a szó beírása). */
+enum class ResetStep { NONE, CONFIRM, TYPE_WORD }
 
 /**
  * A BIZTONSÁG szakasz (TERV 3. „Beállítások”). A 2–5. sor csak bekapcsolt zárnál látszik.
@@ -67,6 +73,9 @@ class SettingsViewModel(
 
     private data class ResetState(val running: Boolean = false, val done: Boolean = false)
 
+    /** Az „Összes adat törlése” kétlépéses megerősítése; a ViewModelben él, így forgatás után sem vész el. */
+    val resetConfirmation = ResetConfirmation(isRunning = { reset.value.running })
+
     /** A biometria állapota nem Flow: a képernyő minden visszatéréskor frissíti ([refreshBiometricStatus]). */
     private val biometricStatus = MutableStateFlow(biometricAvailability.status())
 
@@ -88,8 +97,14 @@ class SettingsViewModel(
         settingsRepository.baseCurrency,
         settingsRepository.hideAmountsDefault,
         currencyRepository.observeCurrencies(),
-        combine(language, reset, settingsRepository.recurringNotifications, securitySettings) { l, r, n, sec -> Extras(l, r, n, sec) },
-    ) { theme, base, hide, currencies, (lang, resetState, notify, securityUi) ->
+        combine(
+            language,
+            reset,
+            settingsRepository.recurringNotifications,
+            securitySettings,
+            resetConfirmation.step,
+        ) { l, r, n, sec, step -> Extras(l, r, n, sec, step) },
+    ) { theme, base, hide, currencies, (lang, resetState, notify, securityUi, step) ->
         SettingsUiState(
             isLoading = false,
             language = lang,
@@ -100,6 +115,7 @@ class SettingsViewModel(
             recurringNotifications = notify,
             isResetting = resetState.running,
             resetDone = resetState.done,
+            resetStep = step,
             security = securityUi,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
@@ -164,6 +180,7 @@ class SettingsViewModel(
     fun resetAllData() {
         if (reset.value.running) return
         reset.value = ResetState(running = true)
+        resetConfirmation.cancel()
         viewModelScope.launch {
             dataResetter.resetAll()
             reset.value = ResetState(done = true)
@@ -177,5 +194,32 @@ class SettingsViewModel(
         val reset: ResetState,
         val recurringNotifications: Boolean,
         val security: SecuritySettingsUi,
+        val resetStep: ResetStep,
     )
+}
+
+/**
+ * Az „Összes adat törlése” kétlépéses megerősítése (a [SettingsViewModel] része): bekapcsolt zárnál a PIN/biometrikus
+ * megerősítés (`ReauthGate`) után indul, különben azonnal.
+ *
+ * @param isRunning fut-e már a törlés (ilyenkor nem indul új megerősítés)
+ */
+class ResetConfirmation internal constructor(private val isRunning: () -> Boolean) {
+    private val _step = MutableStateFlow(ResetStep.NONE)
+    val step: StateFlow<ResetStep> = _step.asStateFlow()
+
+    /** A megerősítés indítása: „Biztosan?” ablak. */
+    fun start() {
+        if (!isRunning()) _step.value = ResetStep.CONFIRM
+    }
+
+    /** „Tovább” az első ablakban: a szó beírása következik. */
+    fun next() {
+        _step.update { if (it == ResetStep.CONFIRM) ResetStep.TYPE_WORD else it }
+    }
+
+    /** Elvetés (bármelyik lépésben), illetve a törlés indulásakor. */
+    fun cancel() {
+        _step.value = ResetStep.NONE
+    }
 }

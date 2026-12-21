@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -64,8 +65,9 @@ sealed interface PinVerifyResult {
 /**
  * A zár adatai és a PIN ellenőrzése (TERV 2.1, 2.2).
  *
- * A hibás próbálkozások számlálója **az ellenőrzés előtt** nő és tartósan tárolódik (aki a hibás próbálkozás
- * pillanatában kilövi az appot, az sem kerüli meg a limitet), siker után nullázódik. A PIN-t kapó függvények a
+ * A hibás próbálkozások számlálója **az ellenőrzés előtt** nő és tartósan tárolódik, a limitet elérő próbálkozásnál
+ * a várakozással együtt (aki a hibás próbálkozás pillanatában kilövi az appot, az sem kerüli meg a limitet), siker
+ * után nullázódik. A PIN-t kapó függvények a
  * kapott `CharArray`-t használat után kinullázzák.
  */
 class SecurityRepository(
@@ -104,22 +106,27 @@ class SecurityRepository(
     val scrambledKeypad: Flow<Boolean> = store.data.map { it[KEY_SCRAMBLED] ?: false }
 
     /**
-     * Új PIN beállítása (bekapcsolás vagy módosítás): új só és új pepper-kulcs, a számláló és a várakozás nullázódik.
-     * A [pin] tömb a végén nullázódik. @throws IllegalArgumentException ha a PIN nem 4–8 számjegy
+     * Új PIN beállítása (bekapcsolás vagy módosítás): új só, a számláló és a várakozás nullázódik. A pepper-kulcs csak
+     * akkor készül, ha még nincs; módosításkor a meglévő marad, így a kulcs sosem cserélődik az új ellenőrző kiírása
+     * előtt (leállás vagy írási hiba után a régi PIN továbbra is működik). Az írás a hash után megszakíthatatlan, hogy
+     * a coroutine megszakítása ne hagyjon félkész állapotot. A [pin] tömb a végén nullázódik.
+     * @throws IllegalArgumentException ha a PIN nem 4–8 számjegy
      */
     suspend fun setPin(pin: CharArray): Unit = mutex.withLock {
         try {
             require(PinHasher.isValidPin(pin)) { "A PIN 4–8 számjegy" }
             val hash = withContext(cryptoDispatcher) {
-                pepper.createKey()
+                if (!pepper.hasKey()) pepper.createKey()
                 hasher.hash(pin)
             }
-            store.edit { prefs ->
-                prefs[KEY_PIN_HASH] = hash.hash
-                prefs[KEY_SALT] = hash.salt
-                prefs[KEY_ITERATIONS] = hash.iterations
-                prefs[KEY_PIN_LENGTH] = hash.length
-                prefs.resetAttempts()
+            withContext(NonCancellable) {
+                store.edit { prefs ->
+                    prefs[KEY_PIN_HASH] = hash.hash
+                    prefs[KEY_SALT] = hash.salt
+                    prefs[KEY_ITERATIONS] = hash.iterations
+                    prefs[KEY_PIN_LENGTH] = hash.length
+                    prefs.resetAttempts()
+                }
             }
         } finally {
             pin.fill(ZERO_CHAR)
@@ -149,24 +156,25 @@ class SecurityRepository(
 
     /** Az ellenőrzés maga; [failed] a hibás próbálkozások száma, ha ez is hibás. */
     private suspend fun checkPin(pin: CharArray, stored: PinHash, failed: Int): PinVerifyResult {
-        // A számláló az ellenőrzés ELŐTT nő és kiíródik.
-        store.edit { it[KEY_FAILED] = failed }
+        // A számláló az ellenőrzés ELŐTT nő és kiíródik; ha ez a hiba várakozást indítana, a várakozás is ugyanebben az
+        // írásban rögzül (siker esetén törlődik), így az ellenőrzés közbeni leállás sem hagy várakozás nélküli limitet.
+        val lockout = policy.startLockout(failed, clock.now())
+        store.edit { prefs ->
+            prefs[KEY_FAILED] = failed
+            lockout?.let { prefs.putLockout(it) }
+        }
         val ok = try {
             withContext(cryptoDispatcher) { hasher.verify(pin, stored) }
         } catch (_: PepperUnavailableException) {
             null
         }
-        val lockout = if (ok == false) policy.startLockout(failed, clock.now()) else null
         return when {
             ok == null -> PinVerifyResult.Unavailable
             ok -> {
                 store.edit { it.resetAttempts() }
                 PinVerifyResult.Success
             }
-            lockout != null -> {
-                store.edit { it.putLockout(lockout) }
-                PinVerifyResult.LockedOut(lockout.untilWallMillis, lockout.durationMillis)
-            }
+            lockout != null -> PinVerifyResult.LockedOut(lockout.untilWallMillis, lockout.durationMillis)
             else -> PinVerifyResult.Wrong(failed, policy.remainingAttempts(failed), policy.shouldShowRemaining(failed))
         }
     }

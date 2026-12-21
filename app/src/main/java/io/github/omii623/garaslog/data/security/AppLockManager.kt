@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 /** Az alkalmazászár állapota (TERV 2.5). */
 sealed interface LockState {
@@ -59,11 +60,20 @@ class AppLockManager(
      */
     val pinSetupRequests: StateFlow<Int> = _pinSetupRequests.asStateFlow()
 
+    /**
+     * Folyamatonként egyedi azonosító a [pinSetupRequests] mellé: a számláló minden folyamatban 0-ról indul, ezért a
+     * navigáció mentett „már kezelt” értéke csak ugyanabban a folyamatban vethető össze vele (process death után nem).
+     */
+    val processToken: String = UUID.randomUUID().toString()
+
     @Volatile private var enabled = false
 
     @Volatile private var timeout = AutoLockTimeout.DEFAULT
 
-    /** Mikor került háttérbe az app (`elapsedRealtime`); null, ha előtérben van, vagy zárolva ment háttérbe. */
+    /**
+     * Mikor került háttérbe az app (`elapsedRealtime`); null, ha előtérben van. Zárolt állapotban is feljegyezzük: a
+     * zárolóképernyőn indult PIN-ellenőrzés a háttérben is feloldhat, és a visszatéréskor akkor is az időkorlát dönt.
+     */
     private var backgroundedAt: Long? = null
 
     /** Mikor nyílt meg egy rendszerablak (fájlválasztó, biometrikus prompt), amely után nem kell zárolni. */
@@ -107,7 +117,7 @@ class AppLockManager(
 
     /** Az app háttérbe került (`onStop`, a képernyő kikapcsolása is). */
     fun onAppBackground() {
-        backgroundedAt = if (_state.value == LockState.Unlocked) elapsedRealtime() else null
+        backgroundedAt = elapsedRealtime()
     }
 
     /** Az app előtérbe került (`onStart`): ha a beállított időnél tovább volt háttérben, zárol. */
@@ -131,9 +141,13 @@ class AppLockManager(
         externalActivitySince = elapsedRealtime()
     }
 
-    /** A rendszerablak bezárult: a kivétel megszűnik (ha a visszatérés már megtörtént, ez nem csinál semmit). */
+    /**
+     * A rendszerablak bezárult: a kivétel megszűnik (ha a visszatérés már megtörtént, ez nem csinál semmit). Ha az
+     * eredmény még a háttérben (az `onStart` előtt) érkezik, a kivétel megmarad, amíg a visszatérés fel nem használja
+     * (legfeljebb [MAX_EXTERNAL_ACTIVITY_MILLIS]-ig érvényes).
+     */
     override fun endExternalActivity() {
-        externalActivitySince = null
+        if (backgroundedAt == null) externalActivitySince = null
     }
 
     /** Zárolás most (bekapcsolt zárnál). */

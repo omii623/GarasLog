@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -62,6 +63,8 @@ import io.github.omii623.garaslog.ui.transactions.TransactionsRoute
  *
  * @param openPendingRequest értesítésre koppintáskor nő – ilyenkor megnyílik az Ismétlődő tételek oldal.
  * @param openPinSetupRequest az elfelejtett PIN képernyőzáras visszaállítása után nő – ilyenkor megnyílik a PIN beállítása.
+ * @param pinSetupToken az [openPinSetupRequest] számláló folyamatának azonosítója (`AppLockManager.processToken`): a
+ *   számláló minden folyamatban 0-ról indul, a kezelt értéket csak ugyanabban a folyamatban szabad vele összevetni.
  * @param navController a zár rétege (`AppLockGate`) fölött jön létre: zároláskor a CashApp kikerül a kompozícióból,
  *   de a NavController ugyanaz marad. Ha itt bent jönne létre, minden zárolás után egy új példány iratkozna fel az
  *   Activity életciklusára (a régi ott maradna az Activity végéig).
@@ -70,10 +73,11 @@ import io.github.omii623.garaslog.ui.transactions.TransactionsRoute
 fun CashApp(
     openPendingRequest: Int = 0,
     openPinSetupRequest: Int = 0,
+    pinSetupToken: String = "",
     navController: NavHostController = rememberNavController(),
 ) {
     // A már kezelt kérés száma: a zár feloldása után a CashApp újra kompozícionálódik (a mentett állapotából), ilyenkor
-    // csak az új (zárolás alatt érkezett) értesítés-koppintás navigáljon. Forgatás után az Activity számlálója nulláról indul.
+    // csak az új (zárolás alatt érkezett) értesítés-koppintás navigáljon. Az Activity számlálója is mentett állapot.
     var handledPendingRequest by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(openPendingRequest) {
         if (openPendingRequest != handledPendingRequest) {
@@ -81,12 +85,15 @@ fun CashApp(
             handledPendingRequest = openPendingRequest
         }
     }
-    // Az elfelejtett PIN után: a régi PIN már törölve (a zár ki van kapcsolva), itt lehet újat megadni.
+    // Az elfelejtett PIN után: a régi PIN már törölve (a zár ki van kapcsolva), itt lehet újat megadni. A kezelt érték a
+    // folyamat azonosítójával együtt mentett: process death után az új folyamat számlálója nem egyezhet a régivel.
     var handledPinSetupRequest by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(openPinSetupRequest) {
-        if (openPinSetupRequest != handledPinSetupRequest) {
+    var handledPinSetupToken by rememberSaveable { mutableStateOf(pinSetupToken) }
+    LaunchedEffect(openPinSetupRequest, pinSetupToken) {
+        if (isNewRequest(pinSetupToken, openPinSetupRequest, handledPinSetupToken, handledPinSetupRequest)) {
             if (openPinSetupRequest > 0) navController.navigate(Routes.pinSetup(PinSetupMode.CREATE)) { launchSingleTop = true }
             handledPinSetupRequest = openPinSetupRequest
+            handledPinSetupToken = pinSetupToken
         }
     }
     val backStack by navController.currentBackStackEntryAsState()
@@ -326,3 +333,10 @@ private fun NavHostController.navigateTopLevel(route: String) {
         restoreState = true
     }
 }
+
+/**
+ * Új-e egy folyamatonként számolt kérés a már kezelthez képest: más folyamat (azonosító) vagy más számláló. A zárolás
+ * és feloldás miatti újrakompozíció (ugyanaz a folyamat és számláló) nem számít újnak.
+ */
+internal fun isNewRequest(token: String, count: Int, handledToken: String, handledCount: Int): Boolean =
+    token != handledToken || count != handledCount

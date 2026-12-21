@@ -69,6 +69,8 @@ enum class ForgotPinStep { NONE, DIALOG, RESET_CONFIRM, RESET_TYPE_WORD }
  * @param deviceSecure van-e a telefonon képernyőzár (az elfelejtett PIN párbeszédablak ehhez igazodik)
  * @param biometricInvalidatedNotice a PIN-es feloldás után: „új ujjlenyomatot adtak a telefonhoz” figyelmeztetés
  * @param resetting az „Összes adat törlése” fut (az elfelejtett PIN miatt)
+ * @param loading a PIN hossza és a várakozás még töltődik: addig a billentyűzet le van tiltva (különben egy 6 jegyű PIN
+ *   esetén az alapértelmezett 4 jegy után elküldené a félkész PIN-t)
  */
 data class LockUiState(
     val pinLength: Int = DEFAULT_PIN_LENGTH,
@@ -83,9 +85,10 @@ data class LockUiState(
     val deviceSecure: Boolean = false,
     val biometricInvalidatedNotice: Boolean = false,
     val resetting: Boolean = false,
+    val loading: Boolean = false,
 ) {
     val keypadEnabled: Boolean
-        get() = lockoutRemainingMillis == null && !verifying && !resetting && error != LockError.Unavailable
+        get() = !loading && lockoutRemainingMillis == null && !verifying && !resetting && error != LockError.Unavailable
 
     companion object {
         const val DEFAULT_PIN_LENGTH = 4

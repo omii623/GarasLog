@@ -171,9 +171,9 @@ private fun DigitKey(digit: Int, showLetters: Boolean, enabled: Boolean, onClick
         ) {
             Text(digit.toString(), fontSize = 26.sp, color = MaterialTheme.colorScheme.onSurface)
             val letters = PinKeyOrder.letters(digit)
-            if (showLetters && letters.isNotEmpty()) {
+            if (showLetters && letters != null) {
                 Text(
-                    letters,
+                    stringResource(letters),
                     fontSize = 8.sp,
                     lineHeight = 8.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

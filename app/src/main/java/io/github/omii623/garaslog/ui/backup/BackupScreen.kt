@@ -119,6 +119,9 @@ fun BackupRoute(
                     exportJson.launch("garaslog-mentes-$today.json")
                 },
                 onExportDialogDismiss = { viewModel.setExportDialogVisible(false) },
+                onExportFormChange = viewModel.passwordInputs::updateExportForm,
+                onImportPasswordChange = viewModel.passwordInputs::setImportPassword,
+                onImportPasswordVisible = viewModel.passwordInputs::toggleImportPasswordVisible,
                 onImportPassword = viewModel::submitImportPassword,
                 onImportPasswordDismiss = viewModel::cancelRestore,
                 onConfirmRestore = viewModel::confirmRestore,
@@ -142,6 +145,9 @@ data class BackupActions(
     val onRestore: () -> Unit = {},
     val onExportPassword: (CharArray?) -> Unit = {},
     val onExportDialogDismiss: () -> Unit = {},
+    val onExportFormChange: (ExportPasswordForm) -> Unit = {},
+    val onImportPasswordChange: (String) -> Unit = {},
+    val onImportPasswordVisible: () -> Unit = {},
     val onImportPassword: (CharArray) -> Unit = {},
     val onImportPasswordDismiss: () -> Unit = {},
     val onConfirmRestore: () -> Unit = {},
@@ -236,11 +242,22 @@ fun BackupScreen(state: BackupUiState, actions: BackupActions) {
 /** A képernyő párbeszédablakai: jelszó (export / import), visszaállítás megerősítése, hiba, PIN-ajánlat. */
 @Composable
 private fun BackupDialogs(state: BackupUiState, actions: BackupActions) {
-    if (state.exportDialog) {
-        ExportPasswordDialog(onConfirm = actions.onExportPassword, onDismiss = actions.onExportDialogDismiss)
+    state.exportForm?.let { form ->
+        ExportPasswordDialog(
+            form = form,
+            onFormChange = actions.onExportFormChange,
+            onConfirm = actions.onExportPassword,
+            onDismiss = actions.onExportDialogDismiss,
+        )
     }
     state.importPassword?.let { prompt ->
-        ImportPasswordDialog(state = prompt, onSubmit = actions.onImportPassword, onDismiss = actions.onImportPasswordDismiss)
+        ImportPasswordDialog(
+            state = prompt,
+            onPasswordChange = actions.onImportPasswordChange,
+            onToggleVisible = actions.onImportPasswordVisible,
+            onSubmit = actions.onImportPassword,
+            onDismiss = actions.onImportPasswordDismiss,
+        )
     }
     state.pendingRestore?.let { s ->
         AlertDialog(

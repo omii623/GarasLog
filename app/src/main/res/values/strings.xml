@@ -538,6 +538,15 @@
     </plurals>
     <string name="pin_key_delete">Törlés</string>
     <string name="pin_key_biometric">Feloldás biometriával</string>
+    <!-- A billentyűk betűi a számok alatt (a telefonos elrendezés szerint). -->
+    <string name="pin_key_letters_2">ABC</string>
+    <string name="pin_key_letters_3">DEF</string>
+    <string name="pin_key_letters_4">GHI</string>
+    <string name="pin_key_letters_5">JKL</string>
+    <string name="pin_key_letters_6">MNO</string>
+    <string name="pin_key_letters_7">PQRS</string>
+    <string name="pin_key_letters_8">TUV</string>
+    <string name="pin_key_letters_9">WXYZ</string>
     <string name="lock_prompt">Add meg a PIN-kódot</string>
     <string name="lock_wrong_pin">Hibás PIN-kód.</string>
     <plurals name="lock_wrong_pin_remaining">

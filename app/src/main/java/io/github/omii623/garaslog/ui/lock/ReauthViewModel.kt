@@ -65,25 +65,50 @@ class ReauthViewModel(
     private var ticker: Job? = null
     private var biometricJob: Job? = null
 
-    /** Megerősítés kérése az [action] előtt. Ha épp fut egy másik, ez nem csinál semmit. */
+    /**
+     * A folyamatban lévő kérés azonosítója ([NO_REQUEST], ha nincs). A [request] szinkron foglalja le (a betöltés
+     * előtt), a [cancel] és a jóváhagyás szabadítja fel. Minden aszinkron eredmény (betöltés, PIN-ellenőrzés,
+     * biometria) csak akkor érvényes, ha a saját kérése még mindig ez: egy megszakított kérés elkésett eredménye így
+     * nem hagyhat jóvá egy későbbit.
+     */
+    private var activeRequest = NO_REQUEST
+    private var lastRequestId = NO_REQUEST
+
+    /** Megerősítés kérése az [action] előtt. Ha épp fut egy másik (vagy még töltődik), ez nem csinál semmit. */
     fun request(action: ReauthAction) {
-        if (_state.value.pending != null || _state.value.approved != null) return
+        if (activeRequest != NO_REQUEST || _state.value.approved != null) return
+        val id = ++lastRequestId
+        activeRequest = id
         viewModelScope.launch {
-            if (!security.lockEnabled.first()) {
-                _state.update { it.copy(approved = action) }
-                return@launch
+            var opened = false
+            try {
+                if (!security.lockEnabled.first()) {
+                    if (activeRequest == id) {
+                        activeRequest = NO_REQUEST
+                        _state.update { it.copy(approved = action) }
+                    }
+                    return@launch
+                }
+                val biometric = security.biometricEnabled.first() &&
+                    biometricAvailability.status() == BiometricStatus.AVAILABLE
+                val pinLength = security.pinLength.first() ?: LockUiState.DEFAULT_PIN_LENGTH
+                val scrambled = security.scrambledKeypad.first()
+                if (activeRequest != id) return@launch // betöltés közben megszakították
+                clearBuffer()
+                _state.value = ReauthUiState(
+                    pending = action,
+                    pinLength = pinLength,
+                    scrambled = scrambled,
+                    biometricAvailable = biometric,
+                )
+                opened = true
+                startLockoutTicker()
+                // Mint a zárolóképernyőn: bekapcsolt biometriánál a rendszer ablaka magától feljön.
+                if (biometric) onBiometric()
+            } finally {
+                // Hiba vagy megszakítás a betöltés közben: a foglalás ne ragadjon be.
+                if (!opened && activeRequest == id) activeRequest = NO_REQUEST
             }
-            clearBuffer()
-            val biometric = security.biometricEnabled.first() && biometricAvailability.status() == BiometricStatus.AVAILABLE
-            _state.value = ReauthUiState(
-                pending = action,
-                pinLength = security.pinLength.first() ?: LockUiState.DEFAULT_PIN_LENGTH,
-                scrambled = security.scrambledKeypad.first(),
-                biometricAvailable = biometric,
-            )
-            startLockoutTicker()
-            // Mint a zárolóképernyőn: bekapcsolt biometriánál a rendszer ablaka magától feljön.
-            if (biometric) onBiometric()
         }
     }
 
@@ -105,11 +130,12 @@ class ReauthViewModel(
     /** Biometrikus megerősítés (a várakozás alatt is); siker után a közös számláló nullázódik. */
     fun onBiometric() {
         if (_state.value.pending == null || !_state.value.biometricUsable || biometricJob?.isActive == true) return
+        val id = activeRequest
         biometricJob = viewModelScope.launch {
             when (biometrics.authenticate()) {
                 BiometricResult.Success -> {
                     security.resetFailedAttempts()
-                    approve()
+                    approve(id)
                 }
                 BiometricResult.KeyInvalidated -> {
                     // Új ujjlenyomat vagy lekerült képernyőzár: a biometria kikapcsol, itt marad a PIN.
@@ -123,6 +149,7 @@ class ReauthViewModel(
 
     /** A felső sáv nyila / a Vissza gomb: a művelet elmarad. */
     fun cancel() {
+        activeRequest = NO_REQUEST
         reset()
         _state.value = ReauthUiState()
     }
@@ -134,9 +161,14 @@ class ReauthViewModel(
         val pin = buffer.copyOf(count) // a repository a másolatot nullázza
         clearBuffer()
         _state.update { it.copy(busy = true) }
+        val id = activeRequest
         viewModelScope.launch {
-            when (val result = security.verifyPin(pin)) {
-                PinVerifyResult.Success -> approve()
+            // Az ellenőrzés nem szakad meg (a hibás próbálkozás így biztosan számít), de az eredménye eldobódik, ha a
+            // kérését közben megszakították.
+            val result = security.verifyPin(pin)
+            if (activeRequest != id) return@launch
+            when (result) {
+                PinVerifyResult.Success -> approve(id)
                 is PinVerifyResult.Wrong -> _state.update {
                     it.copy(
                         busy = false,
@@ -156,8 +188,10 @@ class ReauthViewModel(
         }
     }
 
-    private fun approve() {
+    private fun approve(id: Long) {
+        if (activeRequest != id) return
         val action = _state.value.pending ?: return
+        activeRequest = NO_REQUEST
         reset()
         _state.value = ReauthUiState(approved = action)
     }
@@ -186,5 +220,6 @@ class ReauthViewModel(
 
     private companion object {
         const val ZERO_CHAR = '\u0000'
+        const val NO_REQUEST = 0L
     }
 }

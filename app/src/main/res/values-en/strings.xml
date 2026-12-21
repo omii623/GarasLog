@@ -538,6 +538,14 @@
     </plurals>
     <string name="pin_key_delete">Delete</string>
     <string name="pin_key_biometric">Unlock with biometrics</string>
+    <string name="pin_key_letters_2">ABC</string>
+    <string name="pin_key_letters_3">DEF</string>
+    <string name="pin_key_letters_4">GHI</string>
+    <string name="pin_key_letters_5">JKL</string>
+    <string name="pin_key_letters_6">MNO</string>
+    <string name="pin_key_letters_7">PQRS</string>
+    <string name="pin_key_letters_8">TUV</string>
+    <string name="pin_key_letters_9">WXYZ</string>
     <string name="lock_prompt">Enter your PIN</string>
     <string name="lock_wrong_pin">Wrong PIN.</string>
     <plurals name="lock_wrong_pin_remaining">

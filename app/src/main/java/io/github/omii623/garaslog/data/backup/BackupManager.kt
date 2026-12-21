@@ -100,7 +100,12 @@ class BackupManager(
     }
 
     override suspend fun decrypt(file: BackupFile.Encrypted, password: CharArray): Backup {
-        val json = withContext(cryptoDispatcher) { crypto.decrypt(file.envelope, password).decodeToString() }
+        // A nullázás itt is: ha a megszakítás miatt a számítási blokk el sem indul, a BackupCrypto nem nulláz.
+        val json = try {
+            withContext(cryptoDispatcher) { crypto.decrypt(file.envelope, password).decodeToString() }
+        } finally {
+            password.fill(ZERO_CHAR)
+        }
         return withContext(Dispatchers.IO) { decodeChecked(json) }
     }
 

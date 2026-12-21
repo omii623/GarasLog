@@ -11,6 +11,7 @@ import io.github.omii623.garaslog.data.security.InMemoryPreferencesStore
 import io.github.omii623.garaslog.data.security.LockState
 import io.github.omii623.garaslog.data.security.PinHasher
 import io.github.omii623.garaslog.data.security.SecurityRepository
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -29,6 +30,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.coroutines.CoroutineContext
 
 /**
  * A zárolóképernyő logikája valós [SecurityRepository]-val (memóriabeli DataStore, hamis pepper és óra), hamis
@@ -59,6 +61,14 @@ class LockViewModelTest {
     private suspend fun TestScope.setUpLocked(pin: String = "4821", biometric: Boolean = false): Pair<AppLockManager, LockViewModel> {
         security.setPin(pin.toCharArray())
         security.setBiometricEnabled(biometric)
+        val (manager, vm) = createLocked(security)
+        vm.onShown()
+        runCurrent()
+        return manager to vm
+    }
+
+    /** Zárolt állapot és egy még meg nem jelent zárolóképernyő ViewModelje. */
+    private fun TestScope.createLocked(security: SecurityRepository): Pair<AppLockManager, LockViewModel> {
         val manager = AppLockManager(security.lockEnabled, security.autoLockTimeout, backgroundScope)
         manager.start()
         runCurrent()
@@ -73,8 +83,6 @@ class LockViewModelTest {
                 security.clearAll()
             },
         )
-        vm.onShown()
-        runCurrent()
         return manager to vm
     }
 
@@ -146,6 +154,65 @@ class LockViewModelTest {
         runCurrent()
         assertEquals(0, vm.state.value.enteredCount)
         assertNull(vm.state.value.error)
+    }
+
+    @Test fun `betöltés közben a billentyűzet tiltva - a 6 jegyű PIN-ből nem megy el 4 jegy`() = runTest(dispatcher) {
+        security.setPin("482193".toCharArray())
+        val (manager, vm) = createLocked(security)
+        assertFalse(vm.state.value.keypadEnabled)
+        vm.onShown()
+        type(vm, "4821") // a PIN hossza még nem ismert: a jegyek elvesznek, nem ellenőrződnek
+        assertEquals(0, security.failedAttempts.first())
+        assertEquals(6, vm.state.value.pinLength)
+        assertTrue(vm.state.value.keypadEnabled)
+        assertEquals(0, vm.state.value.enteredCount)
+        type(vm, "482193")
+        assertEquals(LockState.Unlocked, manager.state.value)
+    }
+
+    @Test fun `betöltés után várakozásnál a billentyűzet tiltva marad`() = runTest(dispatcher) {
+        security.setPin("4821".toCharArray())
+        repeat(5) { security.verifyPin("0000".toCharArray()) }
+        val (_, vm) = createLocked(security)
+        vm.onShown()
+        runCurrent()
+        assertNotNull(vm.state.value.lockoutRemainingMillis)
+        assertFalse(vm.state.value.keypadEnabled)
+        clock.advance(30_000)
+        advanceTimeBy(30_001)
+    }
+
+    @Test fun `forgatás futó ellenőrzés közben - nincs új jegy, a hiba megmarad, a puffer üres`() = runTest(dispatcher) {
+        // Kapuzott hash: az ellenőrzés addig áll, amíg a teszt tovább nem engedi.
+        val gate = GateDispatcher()
+        val slow = SecurityRepository(
+            store = InMemoryPreferencesStore(),
+            pepper = pepper,
+            clock = clock,
+            hasher = PinHasher(pepper, iterations = 1_000),
+            cryptoDispatcher = gate,
+            biometricKey = biometricKey,
+        )
+        slow.setPin("4821".toCharArray())
+        val (manager, vm) = createLocked(slow)
+        vm.onShown()
+        runCurrent()
+        gate.open = false
+        type(vm, "0000") // az ellenőrzés elindul, a hash-re vár
+        assertTrue(vm.state.value.verifying)
+        vm.onShown() // forgatás: a LaunchedEffect újra lefut
+        runCurrent()
+        vm.onDigit(1) // a futó ellenőrzés alatt nem fogad jegyet
+        assertEquals(0, vm.state.value.enteredCount)
+        gate.release()
+        runCurrent()
+        assertEquals(1, slow.failedAttempts.first())
+        assertEquals(LockError.WrongPin(null), vm.state.value.error)
+        assertEquals(0, vm.state.value.enteredCount)
+        assertTrue(vm.state.value.keypadEnabled)
+        // Nem maradt elrejtett jegy a pufferben: a helyes PIN elsőre felold.
+        type(vm, "4821")
+        assertEquals(LockState.Unlocked, manager.state.value)
     }
 
     // --- Biometria (TERV 2.4) ---
@@ -300,5 +367,20 @@ class LockViewModelTest {
         assertEquals(ForgotPinStep.DIALOG, vm.state.value.forgotStep)
         assertFalse(vm.state.value.deviceSecure)
         assertFalse(vm.state.value.keypadEnabled)
+    }
+
+    /** Zárt állapotban visszatartja a kapott munkát, [release]-re lefuttatja; nyitva azonnal futtat. */
+    private class GateDispatcher : CoroutineDispatcher() {
+        var open = true
+        private val queue = ArrayDeque<Runnable>()
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            if (open) block.run() else queue.addLast(block)
+        }
+
+        fun release() {
+            open = true
+            while (queue.isNotEmpty()) queue.removeFirst().run()
+        }
     }
 }

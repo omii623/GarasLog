@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.IOException
 
 /**
  * Memóriában tartott Preferences DataStore. A fájlos DataStore Windowson JVM-en nem használható tesztben: a második
@@ -17,6 +18,15 @@ class InMemoryPreferencesStore : DataStore<Preferences> {
     private val mutex = Mutex()
     override val data: Flow<Preferences> = state
 
+    /** A következő írás hibára fut (szimulált írási hiba), az állapot nem változik. */
+    var failNextEdit = false
+
     override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
-        mutex.withLock { transform(state.value).also { state.value = it } }
+        mutex.withLock {
+            if (failNextEdit) {
+                failNextEdit = false
+                throw IOException("szimulált írási hiba")
+            }
+            transform(state.value).also { state.value = it }
+        }
 }

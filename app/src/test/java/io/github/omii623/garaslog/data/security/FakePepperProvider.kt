@@ -5,11 +5,15 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * Hamis pepper a JVM-tesztekhez (a Keystore ott nem fut): HmacSHA256 egy memóriában tartott tesztkulccsal.
- * Minden [createKey] új kulcsot ad (mint a valódi), a [failNextMac] pedig a következő [mac]-et hibára futtatja.
+ * Minden [createKey] új kulcsot ad (mint a valódi; a [generation] számolja), a [failNextMac] pedig a következő
+ * [mac]-et hibára futtatja.
  */
 class FakePepperProvider : PepperProvider {
     private var key: ByteArray? = null
-    private var generation = 0
+
+    /** Eddig hány kulcs készült. */
+    var generation = 0
+        private set
     var failNextMac = false
 
     override fun hasKey(): Boolean = key != null

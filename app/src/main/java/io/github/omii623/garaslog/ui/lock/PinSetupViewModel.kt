@@ -54,6 +54,7 @@ sealed interface PinSetupError {
  * @param weakPin az új PIN könnyen kitalálható (figyelmeztetés, nem tiltás, K3)
  * @param confirmDisable a jelenlegi PIN helyes, a kikapcsolás megerősítő ablaka látszik
  * @param biometricAvailable a zár kikapcsolásakor a jelenlegi PIN helyett biometria is használható (TERV 3.)
+ * @param loading a tárolt PIN hossza és a várakozás még töltődik: addig a billentyűzet le van tiltva
  * @param finished kész (vagy megszakítva): vissza a Beállításokba
  */
 data class PinSetupUiState(
@@ -72,6 +73,7 @@ data class PinSetupUiState(
     val confirmDisable: Boolean = false,
     val finished: Boolean = false,
     val biometricAvailable: Boolean = false,
+    val loading: Boolean = false,
 ) {
     /** Hányadik lépés (1-től) és hány van összesen („1. LÉPÉS / 3”). */
     val stepNumber: Int get() = mode.steps.indexOf(step) + 1
@@ -94,7 +96,8 @@ data class PinSetupUiState(
         }
 
     val keypadEnabled: Boolean
-        get() = !busy && !mismatchShown && !confirmDisable && lockoutRemainingMillis == null && error != PinSetupError.Unavailable
+        get() = !loading && !busy && !mismatchShown && !confirmDisable && lockoutRemainingMillis == null &&
+            error != PinSetupError.Unavailable
 
     /** A „Tovább” gomb: az új PIN-nél 4 jegytől, a többi lépésben a teljes hossznál (ott magától is továbblép). */
     val canContinue: Boolean
@@ -103,7 +106,7 @@ data class PinSetupUiState(
 
     /** A biometria gomb: csak a jelenlegi PIN lépésében (kikapcsoláskor), ha épp nem fut más. */
     val biometricUsable: Boolean
-        get() = biometricAvailable && step == PinSetupStep.CURRENT && !confirmDisable && !busy
+        get() = biometricAvailable && step == PinSetupStep.CURRENT && !confirmDisable && !busy && !loading
 
     /** Piros pöttyök: nem egyező megerősítés vagy hibás jelenlegi PIN. */
     val dotsError: Boolean get() = mismatchShown || error is PinSetupError.WrongPin
@@ -122,7 +125,7 @@ class PinSetupViewModel(
     private val biometrics: BiometricAuthenticator,
     private val biometricAvailability: BiometricAvailability,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(PinSetupUiState(mode = mode))
+    private val _state = MutableStateFlow(PinSetupUiState(mode = mode, loading = true))
     val state: StateFlow<PinSetupUiState> = _state.asStateFlow()
 
     private val buffer = CharArray(PinHasher.MAX_LENGTH)
@@ -136,11 +139,14 @@ class PinSetupViewModel(
             val scrambled = security.scrambledKeypad.first()
             val biometric = mode == PinSetupMode.DISABLE && security.biometricEnabled.first() &&
                 biometricAvailability.status() == BiometricStatus.AVAILABLE
+            val lockout = if (PinSetupStep.CURRENT in mode.steps) security.currentLockout() else null
             _state.update {
                 it.copy(
                     currentPinLength = pinLength ?: LockUiState.DEFAULT_PIN_LENGTH,
                     scrambled = scrambled,
                     biometricAvailable = biometric,
+                    lockoutRemainingMillis = lockout?.remainingMillis,
+                    loading = false,
                 )
             }
             when {

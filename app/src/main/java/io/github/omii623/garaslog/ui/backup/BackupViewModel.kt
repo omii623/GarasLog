@@ -9,22 +9,56 @@ import io.github.omii623.garaslog.data.backup.BackupFormatException
 import io.github.omii623.garaslog.data.backup.BackupManager
 import io.github.omii623.garaslog.data.backup.BackupOperations
 import io.github.omii623.garaslog.data.security.ExternalActivityGuard
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 enum class BackupMessage { JSON_EXPORTED, CSV_EXPORTED, RESTORED, EXPORT_FAILED }
 
 /**
- * A titkosított mentés jelszókérő ablaka (mockup 14).
+ * A titkosított mentés jelszókérő ablaka (mockup 14). A beírt jelszó a ViewModelben él (forgatás után is megmarad), de
+ * nem kerül mentett állapotba, és a [toString] nem írja ki.
  *
  * @param fileName a kiválasztott fájl neve (ha ismert)
  * @param wrongPassword az előző próbálkozás nem sikerült („Hibás jelszó, vagy a fájl sérült.”)
  * @param checking a jelszó ellenőrzése (kulcsszármaztatás) folyamatban
+ * @param password a mezőbe írt jelszó
+ * @param visible a jelszó látható (szem ikon)
  */
-data class ImportPasswordUi(val fileName: String?, val wrongPassword: Boolean = false, val checking: Boolean = false)
+data class ImportPasswordUi(
+    val fileName: String?,
+    val wrongPassword: Boolean = false,
+    val checking: Boolean = false,
+    val password: String = "",
+    val visible: Boolean = false,
+) {
+    override fun toString() = "ImportPasswordUi(fileName=$fileName, wrongPassword=$wrongPassword, checking=$checking, visible=$visible)"
+}
+
+/**
+ * A JSON-mentés jelszó-ablakának mezői (mockup 12, 13). A ViewModelben él (forgatás után is megmarad), az ablak
+ * bezárásakor törlődik; nem kerül mentett állapotba, és a [toString] nem írja ki a jelszót.
+ *
+ * @param noPassword „Jelszó nélkül” bejelölve (a mezők letiltva)
+ */
+data class ExportPasswordForm(
+    val password: String = "",
+    val repeat: String = "",
+    val visible: Boolean = false,
+    val noPassword: Boolean = false,
+) {
+    /** A második mező már nem üres, és eltér az elsőtől. */
+    val mismatch: Boolean get() = repeat.isNotEmpty() && password != repeat
+
+    /** A „Mentés…” aktív: jelszó nélkül, vagy a két jelszó egyezik és elég hosszú. */
+    val valid: Boolean get() = noPassword || (password.length >= MIN_BACKUP_PASSWORD_LENGTH && password == repeat)
+
+    override fun toString() = "ExportPasswordForm(visible=$visible, noPassword=$noPassword)"
+}
 
 data class BackupUiState(
     val isWorking: Boolean = false,
@@ -33,13 +67,16 @@ data class BackupUiState(
     val message: BackupMessage? = null,
     /** Visszaállítási hiba oka; null = nincs hiba. [BackupError.Unknown]: nem formátumhiba (pl. I/O). */
     val error: BackupError? = null,
-    /** A JSON-mentés jelszó-párbeszédablaka (mockup 12, 13) látszik. */
-    val exportDialog: Boolean = false,
+    /** A JSON-mentés jelszó-párbeszédablaka (mockup 12, 13) és a mezői; null = nem látszik. */
+    val exportForm: ExportPasswordForm? = null,
     /** A titkosított mentés jelszókérő ablaka; null = nem látszik. */
     val importPassword: ImportPasswordUi? = null,
     /** Visszaállítás után: a mentésben be volt kapcsolva az alkalmazászár, most nincs PIN → felajánljuk (K5). */
     val offerPinSetup: Boolean = false,
-)
+) {
+    /** A JSON-mentés jelszó-párbeszédablaka látszik. */
+    val exportDialog: Boolean get() = exportForm != null
+}
 
 sealed interface BackupError {
     data class Format(val reason: BackupFormatException.Reason) : BackupError
@@ -67,6 +104,12 @@ class BackupViewModel(
     private var pendingBackup: Backup? = null
     private var pendingEncrypted: BackupFile.Encrypted? = null
 
+    /** A futó jelszó-ellenőrzés; a jelszóablak bezárása megszakítja, és az eredményét figyelmen kívül hagyjuk. */
+    private var importAttempt: Job? = null
+
+    /** A jelszavas ablakok mezői (gépelés, szem ikon); az ablakok nyitását és zárását a ViewModel intézi. */
+    val passwordInputs = PasswordInputs(_uiState)
+
     /** A fájlválasztóra váró JSON-mentés: titkosítva (a jelszóval) vagy simán. Null: nincs (pl. a folyamat újraindult). */
     private var pendingExport: PendingExport? = null
 
@@ -88,14 +131,14 @@ class BackupViewModel(
      */
     fun setExportDialogVisible(visible: Boolean) {
         if (visible && _uiState.value.isWorking) return
-        _uiState.update { it.copy(exportDialog = visible) }
+        _uiState.update { it.copy(exportForm = if (visible) ExportPasswordForm() else null) }
     }
 
     /** „Mentés…”: a jelszó (vagy null = jelszó nélkül) a fájlválasztó idejére; utána a fájlválasztó indul. */
     fun chooseExportPassword(password: CharArray?) {
         clearPendingExport()
         pendingExport = password?.let { PendingExport.Encrypted(it) } ?: PendingExport.Plain
-        _uiState.update { it.copy(exportDialog = false) }
+        _uiState.update { it.copy(exportForm = null) }
     }
 
     /** A JSON-mentés fájlválasztójának eredménye; null = megszakítva. */
@@ -153,8 +196,11 @@ class BackupViewModel(
             return
         }
         _uiState.update { it.copy(importPassword = prompt.copy(checking = true)) }
-        viewModelScope.launch {
-            runCatching { backupManager.decrypt(file, password) }
+        importAttempt = viewModelScope.launch {
+            val result = runCatching { backupManager.decrypt(file, password) }
+            // Az ablakot közben bezárták (cancelRestore): az eredmény már senkit nem érdekel.
+            if (!isActive) return@launch
+            result
                 .onSuccess { backup ->
                     pendingEncrypted = null
                     _uiState.update { s -> s.copy(importPassword = null) }
@@ -162,7 +208,7 @@ class BackupViewModel(
                 }
                 .onFailure { e ->
                     if ((e as? BackupFormatException)?.reason == BackupFormatException.Reason.WRONG_PASSWORD) {
-                        _uiState.update { s -> s.copy(importPassword = prompt.copy(wrongPassword = true, checking = false)) }
+                        _uiState.update { s -> s.copy(importPassword = s.importPassword?.copy(wrongPassword = true, checking = false)) }
                     } else {
                         pendingEncrypted = null
                         _uiState.update { s -> s.copy(importPassword = null) }
@@ -188,6 +234,8 @@ class BackupViewModel(
 
     /** A visszaállítás elvetése (a jelszókérő vagy a „Visszaállítás?” ablakban): semmi nem változik. */
     fun cancelRestore() {
+        importAttempt?.cancel()
+        importAttempt = null
         pendingEncrypted = null
         pendingBackup = null
         _uiState.update { it.copy(importPassword = null, pendingRestore = null) }
@@ -229,5 +277,26 @@ class BackupViewModel(
 
     private companion object {
         const val ZERO_CHAR = '\u0000'
+    }
+}
+
+/**
+ * A jelszavas ablakok mezőinek változásai (a [BackupViewModel] része). A mezők a ViewModel állapotában élnek, így
+ * forgatás után is megmaradnak; bezárt ablakra érkező késői változás nem nyitja újra az ablakot.
+ */
+class PasswordInputs internal constructor(private val state: MutableStateFlow<BackupUiState>) {
+    /** A JSON-mentés jelszó-ablakának mezői (gépelés, szem ikon, „Jelszó nélkül”). */
+    fun updateExportForm(form: ExportPasswordForm) {
+        state.update { s -> if (s.exportForm == null) s else s.copy(exportForm = form) }
+    }
+
+    /** A jelszókérő ablak mezője. */
+    fun setImportPassword(password: String) {
+        state.update { s -> s.copy(importPassword = s.importPassword?.copy(password = password)) }
+    }
+
+    /** A jelszókérő ablak szem ikonja. */
+    fun toggleImportPasswordVisible() {
+        state.update { s -> s.copy(importPassword = s.importPassword?.let { it.copy(visible = !it.visible) }) }
     }
 }

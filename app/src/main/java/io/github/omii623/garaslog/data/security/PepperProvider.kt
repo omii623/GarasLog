@@ -21,7 +21,7 @@ interface PepperProvider {
     /** Van-e kulcs (ha nincs, a [mac] hibát dob). */
     fun hasKey(): Boolean
 
-    /** Új kulcs (a régi, ha volt, elvész): a PIN beállításakor. */
+    /** Új kulcs (a régi, ha volt, elvész): az első PIN beállításakor, ha még nincs kulcs (módosításkor a meglévő marad). */
     fun createKey()
 
     /** HMAC-SHA256 a kulccsal. @throws PepperUnavailableException ha nincs kulcs */

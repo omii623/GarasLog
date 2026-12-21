@@ -79,7 +79,7 @@ class ReauthGateTest {
         compose.onNodeWithTag(CONTENT).assertExists()
     }
 
-    @Test fun `helyes PIN után fut, a nyíl megszakítja`() {
+    @Test fun `a nyíl megszakítja, a művelet nem fut`() {
         runBlocking { security.setPin("4821".toCharArray()) }
         setGate()
         compose.runOnIdle { viewModel.request(ReauthAction.RESET_DATA) }
@@ -87,9 +87,16 @@ class ReauthGateTest {
         compose.onNodeWithTag(CONTENT).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.BACK).performClick()
         waitFor(CONTENT)
+        compose.waitForIdle()
         assertEquals(emptyList<ReauthAction>(), approved)
+    }
 
+    @Test fun `helyes PIN után a művelet egyszer fut`() {
+        runBlocking { security.setPin("4821".toCharArray()) }
+        setGate()
         compose.runOnIdle { viewModel.request(ReauthAction.RESET_DATA) }
+        waitFor(TestTags.REAUTH_SCREEN)
+        compose.onNodeWithTag(CONTENT).assertDoesNotExist()
         waitFor(TestTags.REAUTH_SCREEN)
         "4821".forEach { compose.onNodeWithTag(TestTags.pinKey(it - '0')).performClick() }
         await { approved.isNotEmpty() }
