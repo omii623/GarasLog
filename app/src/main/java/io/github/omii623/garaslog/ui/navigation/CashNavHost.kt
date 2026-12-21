@@ -9,6 +9,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -44,6 +47,8 @@ import io.github.omii623.garaslog.ui.loan.LoanEditRoute
 import io.github.omii623.garaslog.ui.loan.LoanHubScreen
 import io.github.omii623.garaslog.ui.loan.LoanMovementRoute
 import io.github.omii623.garaslog.ui.loan.LoansRoute
+import io.github.omii623.garaslog.ui.lock.PinSetupMode
+import io.github.omii623.garaslog.ui.lock.PinSetupRoute
 import io.github.omii623.garaslog.ui.more.MoreScreen
 import io.github.omii623.garaslog.ui.recurring.RecurringRoute
 import io.github.omii623.garaslog.ui.recurring.RuleEditRoute
@@ -56,12 +61,33 @@ import io.github.omii623.garaslog.ui.transactions.TransactionsRoute
  * Az app váza: alsó sáv a fő oldalakon + a navigációs gráf.
  *
  * @param openPendingRequest értesítésre koppintáskor nő – ilyenkor megnyílik az Ismétlődő tételek oldal.
+ * @param openPinSetupRequest az elfelejtett PIN képernyőzáras visszaállítása után nő – ilyenkor megnyílik a PIN beállítása.
+ * @param navController a zár rétege (`AppLockGate`) fölött jön létre: zároláskor a CashApp kikerül a kompozícióból,
+ *   de a NavController ugyanaz marad. Ha itt bent jönne létre, minden zárolás után egy új példány iratkozna fel az
+ *   Activity életciklusára (a régi ott maradna az Activity végéig).
  */
 @Composable
-fun CashApp(openPendingRequest: Int = 0) {
-    val navController = rememberNavController()
+fun CashApp(
+    openPendingRequest: Int = 0,
+    openPinSetupRequest: Int = 0,
+    navController: NavHostController = rememberNavController(),
+) {
+    // A már kezelt kérés száma: a zár feloldása után a CashApp újra kompozícionálódik (a mentett állapotából), ilyenkor
+    // csak az új (zárolás alatt érkezett) értesítés-koppintás navigáljon. Forgatás után az Activity számlálója nulláról indul.
+    var handledPendingRequest by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(openPendingRequest) {
-        if (openPendingRequest > 0) navController.navigate(Routes.RECURRING) { launchSingleTop = true }
+        if (openPendingRequest != handledPendingRequest) {
+            if (openPendingRequest > 0) navController.navigate(Routes.RECURRING) { launchSingleTop = true }
+            handledPendingRequest = openPendingRequest
+        }
+    }
+    // Az elfelejtett PIN után: a régi PIN már törölve (a zár ki van kapcsolva), itt lehet újat megadni.
+    var handledPinSetupRequest by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(openPinSetupRequest) {
+        if (openPinSetupRequest != handledPinSetupRequest) {
+            if (openPinSetupRequest > 0) navController.navigate(Routes.pinSetup(PinSetupMode.CREATE)) { launchSingleTop = true }
+            handledPinSetupRequest = openPinSetupRequest
+        }
     }
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
@@ -122,10 +148,20 @@ fun CashApp(openPendingRequest: Int = 0) {
                     onCategories = { navController.navigate(Routes.CATEGORIES) },
                     onCurrencies = { navController.navigate(Routes.CURRENCIES) },
                     onBackup = { navController.navigate(Routes.BACKUP) },
+                    onPinSetup = { mode -> navController.navigate(Routes.pinSetup(mode)) },
                 )
             }
+            composable(
+                Routes.PIN_SETUP,
+                arguments = listOf(navArgument(Routes.ARG_MODE) { type = NavType.StringType; defaultValue = PinSetupMode.CREATE.name }),
+            ) {
+                PinSetupRoute(onDone = { navController.popBackStack() })
+            }
             composable(Routes.BACKUP) {
-                BackupRoute(onBack = { navController.popBackStack() })
+                BackupRoute(
+                    onBack = { navController.popBackStack() },
+                    onPinSetup = { navController.navigate(Routes.pinSetup(PinSetupMode.CREATE)) },
+                )
             }
 
             composable(Routes.ACCOUNTS) {

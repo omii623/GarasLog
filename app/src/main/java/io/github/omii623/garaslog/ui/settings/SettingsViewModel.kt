@@ -4,6 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.omii623.garaslog.data.DataResetter
 import io.github.omii623.garaslog.data.repository.CurrencyRepository
+import io.github.omii623.garaslog.data.security.AutoLockTimeout
+import io.github.omii623.garaslog.data.security.BiometricAuthenticator
+import io.github.omii623.garaslog.data.security.BiometricAvailability
+import io.github.omii623.garaslog.data.security.BiometricResult
+import io.github.omii623.garaslog.data.security.BiometricStatus
+import io.github.omii623.garaslog.data.security.SecurityRepository
 import io.github.omii623.garaslog.data.settings.AppLanguage
 import io.github.omii623.garaslog.data.settings.LanguageManager
 import io.github.omii623.garaslog.data.settings.SettingsRepository
@@ -28,12 +34,31 @@ data class SettingsUiState(
     val isResetting: Boolean = false,
     /** Egyszeri jelzés: a törlés lefutott (snackbar). */
     val resetDone: Boolean = false,
+    val security: SecuritySettingsUi = SecuritySettingsUi(),
 )
+
+/**
+ * A BIZTONSÁG szakasz (TERV 3. „Beállítások”). A 2–5. sor csak bekapcsolt zárnál látszik.
+ *
+ * @param biometricStatus a telefon biometriája; ha nem [BiometricStatus.AVAILABLE], a kapcsoló letiltva, magyarázattal
+ */
+data class SecuritySettingsUi(
+    val lockEnabled: Boolean = false,
+    val biometricEnabled: Boolean = false,
+    val biometricStatus: BiometricStatus = BiometricStatus.UNAVAILABLE,
+    val autoLockTimeout: AutoLockTimeout = AutoLockTimeout.DEFAULT,
+    val scrambledKeypad: Boolean = false,
+) {
+    val biometricAvailable: Boolean get() = biometricStatus == BiometricStatus.AVAILABLE
+}
 
 class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     currencyRepository: CurrencyRepository,
     private val dataResetter: DataResetter,
+    private val security: SecurityRepository,
+    private val biometricAvailability: BiometricAvailability,
+    private val biometrics: BiometricAuthenticator,
 ) : ViewModel() {
 
     /** A nyelvet az Android tárolja, nem Flow – ezért helyben tartjuk az aktuálisat. */
@@ -42,13 +67,29 @@ class SettingsViewModel(
 
     private data class ResetState(val running: Boolean = false, val done: Boolean = false)
 
+    /** A biometria állapota nem Flow: a képernyő minden visszatéréskor frissíti ([refreshBiometricStatus]). */
+    private val biometricStatus = MutableStateFlow(biometricAvailability.status())
+
+    /** Fut a bekapcsoláskori próba-prompt (egyszerre csak egy). */
+    private var biometricEnrolling = false
+
+    private val securitySettings = combine(
+        security.lockEnabled,
+        security.biometricEnabled,
+        biometricStatus,
+        security.autoLockTimeout,
+        security.scrambledKeypad,
+    ) { lock, biometric, status, timeout, scrambled ->
+        SecuritySettingsUi(lock, biometric, status, timeout, scrambled)
+    }
+
     val uiState: StateFlow<SettingsUiState> = combine(
         settingsRepository.themeMode,
         settingsRepository.baseCurrency,
         settingsRepository.hideAmountsDefault,
         currencyRepository.observeCurrencies(),
-        combine(language, reset, settingsRepository.recurringNotifications) { l, r, n -> Triple(l, r, n) },
-    ) { theme, base, hide, currencies, (lang, resetState, notify) ->
+        combine(language, reset, settingsRepository.recurringNotifications, securitySettings) { l, r, n, sec -> Extras(l, r, n, sec) },
+    ) { theme, base, hide, currencies, (lang, resetState, notify, securityUi) ->
         SettingsUiState(
             isLoading = false,
             language = lang,
@@ -59,6 +100,7 @@ class SettingsViewModel(
             recurringNotifications = notify,
             isResetting = resetState.running,
             resetDone = resetState.done,
+            security = securityUi,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -84,6 +126,41 @@ class SettingsViewModel(
         viewModelScope.launch { settingsRepository.setRecurringNotifications(enabled) }
     }
 
+    /**
+     * A biometria állapotának újraolvasása (a Beállítások minden előtérbe kerülésekor: a felhasználó közben
+     * felvehetett ujjlenyomatot a rendszer beállításaiban).
+     */
+    fun refreshBiometricStatus() {
+        biometricStatus.value = biometricAvailability.status()
+    }
+
+    /**
+     * Feloldás biometriával (TERV 2.4). Bekapcsolni csak elérhető biometriánál lehet, és csak egy sikeres próba-prompt
+     * után kapcsol be (ez hozza létre a Keystore-kulcsot is). Kikapcsoláskor a kulcs törlődik.
+     */
+    fun setBiometricEnabled(enabled: Boolean) {
+        if (!enabled) {
+            viewModelScope.launch { security.setBiometricEnabled(false) }
+        } else if (biometricStatus.value == BiometricStatus.AVAILABLE && !biometricEnrolling) {
+            biometricEnrolling = true
+            viewModelScope.launch {
+                try {
+                    if (biometrics.enroll() == BiometricResult.Success) security.setBiometricEnabled(true)
+                } finally {
+                    biometricEnrolling = false
+                }
+            }
+        }
+    }
+
+    fun setAutoLockTimeout(timeout: AutoLockTimeout) {
+        viewModelScope.launch { security.setAutoLockTimeout(timeout) }
+    }
+
+    fun setScrambledKeypad(enabled: Boolean) {
+        viewModelScope.launch { security.setScrambledKeypad(enabled) }
+    }
+
     fun resetAllData() {
         if (reset.value.running) return
         reset.value = ResetState(running = true)
@@ -94,4 +171,11 @@ class SettingsViewModel(
     }
 
     fun resetMessageShown() = reset.update { it.copy(done = false) }
+
+    private data class Extras(
+        val language: AppLanguage,
+        val reset: ResetState,
+        val recurringNotifications: Boolean,
+        val security: SecuritySettingsUi,
+    )
 }
