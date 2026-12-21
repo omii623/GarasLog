@@ -1,11 +1,22 @@
 package io.github.omii623.garaslog.ui.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -14,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -76,22 +88,26 @@ fun CashApp(openPendingRequest: Int = 0) {
         modifier = Modifier.semantics { testTagsAsResourceId = true },
         bottomBar = {
             // Animált megjelenés: különben a sáv egy képkocka alatt ugrik be/ki, és vele ugrik a tartalom magassága.
-            AnimatedVisibility(
-                visible = showBottomBar,
-                enter = expandVertically(expandFrom = Alignment.Top),
-                exit = shrinkVertically(shrinkTowards = Alignment.Top),
-            ) {
-                NavigationBar {
-                    TopLevelDestination.entries.forEach { dest ->
-                        NavigationBarItem(
-                            selected = currentRoute == dest.route,
-                            onClick = { navController.navigateTopLevel(dest.route) },
-                            icon = { Icon(dest.icon, contentDescription = null) },
-                            label = { Text(stringResource(dest.label)) },
-                            modifier = Modifier.testTag(TestTags.nav(dest.route)),
-                        )
-                    }
+            // A rendszer alsó sávjának helye az animáción kívül marad (a Scaffold a slot mért magasságával
+            // számol): így a sáv nem zsugorodik a gesztussáv alá, és az animáció végén sincs visszaugrás.
+            val insetColor by animateColorAsState(
+                targetValue = if (showBottomBar) NavigationBarDefaults.containerColor else Color.Transparent,
+                label = "bottomInsetColor",
+            )
+            Column {
+                AnimatedVisibility(
+                    visible = showBottomBar,
+                    enter = expandVertically(expandFrom = Alignment.Top),
+                    exit = shrinkVertically(shrinkTowards = Alignment.Top),
+                ) {
+                    BottomNavigationBar(currentRoute, navController)
                 }
+                Spacer(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(insetColor)
+                        .windowInsetsBottomHeight(WindowInsets.navigationBars),
+                )
             }
         },
     ) { padding ->
@@ -307,5 +323,21 @@ private fun NavHostController.navigateTopLevel(route: String) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+}
+
+@Composable
+private fun BottomNavigationBar(currentRoute: String?, navController: NavHostController) {
+    // Alul nincs beállítás: a rendszersáv helyét a hívó tartja fenn, az animált részen kívül.
+    NavigationBar(windowInsets = NavigationBarDefaults.windowInsets.only(WindowInsetsSides.Horizontal)) {
+        TopLevelDestination.entries.forEach { dest ->
+            NavigationBarItem(
+                selected = currentRoute == dest.route,
+                onClick = { navController.navigateTopLevel(dest.route) },
+                icon = { Icon(dest.icon, contentDescription = null) },
+                label = { Text(stringResource(dest.label)) },
+                modifier = Modifier.testTag(TestTags.nav(dest.route)),
+            )
+        }
     }
 }
