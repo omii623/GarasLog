@@ -1,0 +1,11 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='108' height='108' viewBox='0 0 108 108'>
+<title>GarasLog logó – A · Érme-G</title>
+<defs></defs>
+<g id='background'><rect width='108' height='108' fill='#1E3A5F'/></g>
+<g id='foreground'><circle cx='54' cy='56' r='25' fill='#B97A0E'/>
+<circle cx='54' cy='54' r='25' fill='#F4B63F'/>
+<circle cx='54' cy='54' r='20' fill='none' stroke='#D9951F' stroke-width='2'/>
+<path d='M62.49,45.51 A12,12 0 1 0 66,54 H55' fill='none' stroke='#1E3A5F' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/></g>
+<g id='monochrome' display='none'><circle cx='54' cy='54' r='23' fill='none' stroke='#000000' stroke-width='4'/>
+<path d='M62.49,45.51 A12,12 0 1 0 66,54 H55' fill='none' stroke='#000000' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/></g>
+</svg>
