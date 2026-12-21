@@ -76,7 +76,10 @@ class SettingsRepository(context: Context) {
         store.edit { it.clear() }
     }
 
-    /** Mentéshez: a beállítások szövegként (csak a ténylegesen beállítottak). */
+    /**
+     * Mentéshez: a beállítások szövegként (csak a ténylegesen beállítottak).
+     * A zár adatai (`SecurityRepository`) szándékosan nincsenek benne: a PIN-hash másik eszközön használhatatlan.
+     */
     suspend fun snapshot(): Map<String, String> {
         val prefs = store.data.first()
         return buildMap {
