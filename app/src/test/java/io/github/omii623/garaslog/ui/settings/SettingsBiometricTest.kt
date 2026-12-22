@@ -21,6 +21,7 @@ import io.github.omii623.garaslog.data.settings.SettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -30,6 +31,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -46,8 +48,9 @@ class SettingsBiometricTest {
     private val database = Room.inMemoryDatabaseBuilder(context, CashDatabase::class.java).allowMainThreadQueries().build()
     private val pepper = FakePepperProvider()
     private val biometricKey = FakeBiometricKeyStore()
+    private val store = InMemoryPreferencesStore()
     private val security = SecurityRepository(
-        store = InMemoryPreferencesStore(),
+        store = store,
         pepper = pepper,
         clock = FakeClock(),
         hasher = PinHasher(pepper, iterations = 1_000),
@@ -79,6 +82,19 @@ class SettingsBiometricTest {
         return vm
     }
 
+    /**
+     * A törlés és a pénznemlista valódi szálon fut (Room, DataStore): a tesztütemezőt léptetve megvárjuk, hogy az
+     * egyszeri visszajelzés megjelenjen a [SettingsViewModel.uiState]-ben.
+     */
+    private fun TestScope.awaitMessage(vm: SettingsViewModel) {
+        repeat(AWAIT_ROUNDS) {
+            runCurrent()
+            if (vm.uiState.value.message != null) return
+            Thread.sleep(AWAIT_STEP_MS)
+        }
+        error("Nem jött egyszeri visszajelzés")
+    }
+
     @Test fun `bekapcsolás sikeres próba-prompt után`() = runTest(dispatcher) {
         security.setPin("4821".toCharArray())
         val vm = viewModel()
@@ -100,6 +116,41 @@ class SettingsBiometricTest {
         runCurrent()
         assertEquals(2, biometrics.enrollCalls)
         assertFalse(security.biometricEnabled.first())
+    }
+
+    @Test fun `ha a próba-prompt kivételt dob, nem omlik össze, visszajelez és újrapróbálható`() = runTest(dispatcher) {
+        security.setPin("4821".toCharArray())
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        biometrics.enrollError = IllegalStateException("Keystore-hiba")
+        vm.setBiometricEnabled(true)
+        awaitMessage(vm)
+        assertFalse(security.biometricEnabled.first())
+        assertEquals(SettingsMessage.BIOMETRIC_FAILED, vm.uiState.value.message)
+        vm.messageShown()
+        biometrics.enrollError = null
+        vm.setBiometricEnabled(true)
+        runCurrent()
+        assertEquals(2, biometrics.enrollCalls)
+        assertTrue(security.biometricEnabled.first())
+        assertNull(vm.uiState.value.message)
+    }
+
+    @Test fun `ha az adattörlés hibára fut, nem ragad be és újrapróbálható`() = runTest(dispatcher) {
+        security.setPin("4821".toCharArray())
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        store.failNextEdit = true
+        vm.resetAllData()
+        awaitMessage(vm)
+        assertFalse(vm.uiState.value.isResetting)
+        assertEquals(SettingsMessage.RESET_FAILED, vm.uiState.value.message)
+        assertTrue(security.lockEnabled.first())
+        vm.messageShown()
+        vm.resetAllData()
+        awaitMessage(vm)
+        assertEquals(SettingsMessage.RESET_DONE, vm.uiState.value.message)
+        assertFalse(security.lockEnabled.first())
     }
 
     @Test fun `elérhetetlen biometriánál nincs prompt és nem kapcsol be`() = runTest(dispatcher) {
@@ -138,5 +189,10 @@ class SettingsBiometricTest {
         assertEquals(0, biometrics.enrollCalls)
         assertFalse(security.biometricEnabled.first())
         assertEquals(1, biometricKey.deletions)
+    }
+
+    private companion object {
+        const val AWAIT_ROUNDS = 250
+        const val AWAIT_STEP_MS = 20L
     }
 }

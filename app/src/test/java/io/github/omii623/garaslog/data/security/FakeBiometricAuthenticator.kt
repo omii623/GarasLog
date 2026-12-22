@@ -7,6 +7,8 @@ package io.github.omii623.garaslog.data.security
 class FakeBiometricAuthenticator(
     var authenticateResult: BiometricResult = BiometricResult.Success,
     var enrollResult: BiometricResult = BiometricResult.Success,
+    /** Ha nem null, az [enroll] ezt dobja (pl. Keystore-hiba). */
+    var enrollError: Exception? = null,
     var deviceSecure: Boolean = true,
     var deviceCredentialResult: Boolean = true,
 ) : BiometricAuthenticator, DeviceCredentialAuthenticator {
@@ -24,6 +26,7 @@ class FakeBiometricAuthenticator(
 
     override suspend fun enroll(): BiometricResult {
         enrollCalls++
+        enrollError?.let { throw it }
         return enrollResult
     }
 

@@ -209,6 +209,8 @@
     <string name="set_reset_word">TÖRLÉS</string>
     <string name="set_reset_type_word">A megerősítéshez írd be: %1$s</string>
     <string name="set_reset_done">Minden adat törölve.</string>
+    <string name="set_reset_failed">Az adatok törlése nem sikerült. Próbáld újra.</string>
+    <string name="set_biometric_failed">Nem sikerült bekapcsolni a biometriát. Próbáld újra.</string>
     <string name="set_version">GarasLog %1$s</string>
 
     <!-- Kimutatások -->

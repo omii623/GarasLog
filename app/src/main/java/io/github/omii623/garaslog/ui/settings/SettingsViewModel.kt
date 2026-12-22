@@ -15,6 +15,7 @@ import io.github.omii623.garaslog.data.settings.LanguageManager
 import io.github.omii623.garaslog.data.settings.SettingsRepository
 import io.github.omii623.garaslog.domain.model.Currency
 import io.github.omii623.garaslog.domain.model.ThemeMode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,12 +34,15 @@ data class SettingsUiState(
     val hideAmounts: Boolean = false,
     val recurringNotifications: Boolean = true,
     val isResetting: Boolean = false,
-    /** Egyszeri jelzés: a törlés lefutott (snackbar). */
-    val resetDone: Boolean = false,
+    /** Egyszeri jelzés (snackbar): a törlés lefutott vagy elbukott, ill. a biometria bekapcsolása hibára futott. */
+    val message: SettingsMessage? = null,
     /** Az „Összes adat törlése” kétlépéses megerősítésének aktuális lépése. */
     val resetStep: ResetStep = ResetStep.NONE,
     val security: SecuritySettingsUi = SecuritySettingsUi(),
 )
+
+/** A beállítások egyszeri visszajelzései (snackbar). */
+enum class SettingsMessage { RESET_DONE, RESET_FAILED, BIOMETRIC_FAILED }
 
 /** Az „Összes adat törlése” két lépésben kér megerősítést: [CONFIRM] („Biztosan?”), majd [TYPE_WORD] (a szó beírása). */
 enum class ResetStep { NONE, CONFIRM, TYPE_WORD }
@@ -71,7 +75,8 @@ class SettingsViewModel(
     private val language = MutableStateFlow(LanguageManager.current())
     private val reset = MutableStateFlow(ResetState())
 
-    private data class ResetState(val running: Boolean = false, val done: Boolean = false)
+    /** A törlés fut-e, és a még meg nem jelenített egyszeri visszajelzés (a biometriáé is). */
+    private data class ResetState(val running: Boolean = false, val message: SettingsMessage? = null)
 
     /** Az „Összes adat törlése” kétlépéses megerősítése; a ViewModelben él, így forgatás után sem vész el. */
     val resetConfirmation = ResetConfirmation(isRunning = { reset.value.running })
@@ -114,7 +119,7 @@ class SettingsViewModel(
             hideAmounts = hide,
             recurringNotifications = notify,
             isResetting = resetState.running,
-            resetDone = resetState.done,
+            message = resetState.message,
             resetStep = step,
             security = securityUi,
         )
@@ -162,6 +167,11 @@ class SettingsViewModel(
             viewModelScope.launch {
                 try {
                     if (biometrics.enroll() == BiometricResult.Success) security.setBiometricEnabled(true)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Keystore- vagy tárolóhiba: ne omoljon össze az app, a kapcsoló kikapcsolva marad.
+                    reset.update { it.copy(message = SettingsMessage.BIOMETRIC_FAILED) }
                 } finally {
                     biometricEnrolling = false
                 }
@@ -182,12 +192,20 @@ class SettingsViewModel(
         reset.value = ResetState(running = true)
         resetConfirmation.cancel()
         viewModelScope.launch {
-            dataResetter.resetAll()
-            reset.value = ResetState(done = true)
+            val message = try {
+                dataResetter.resetAll()
+                SettingsMessage.RESET_DONE
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Adatbázis-, beállítás- vagy Keystore-hiba: ne omoljon össze az app, és a törlés újrapróbálható legyen.
+                SettingsMessage.RESET_FAILED
+            }
+            reset.value = ResetState(message = message)
         }
     }
 
-    fun resetMessageShown() = reset.update { it.copy(done = false) }
+    fun messageShown() = reset.update { it.copy(message = null) }
 
     private data class Extras(
         val language: AppLanguage,

@@ -98,7 +98,7 @@ fun SettingsRoute(
                 onResetNext = viewModel.resetConfirmation::next,
                 onResetCancel = viewModel.resetConfirmation::cancel,
                 onResetAll = viewModel::resetAllData,
-                onResetMessageShown = viewModel::resetMessageShown,
+                onMessageShown = viewModel::messageShown,
             ),
         )
     }
@@ -128,18 +128,24 @@ data class SettingsActions(
     /** A törlés-megerősítés elvetése. */
     val onResetCancel: () -> Unit = {},
     val onResetAll: () -> Unit = {},
-    val onResetMessageShown: () -> Unit = {},
+    /** Az egyszeri visszajelzés (snackbar) megjelent. */
+    val onMessageShown: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
     val snackbar = remember { SnackbarHostState() }
-    val resetDoneText = stringResource(R.string.set_reset_done)
-    LaunchedEffect(state.resetDone) {
-        if (state.resetDone) {
-            snackbar.showSnackbar(resetDoneText)
-            actions.onResetMessageShown()
+    val messageText = when (state.message) {
+        SettingsMessage.RESET_DONE -> stringResource(R.string.set_reset_done)
+        SettingsMessage.RESET_FAILED -> stringResource(R.string.set_reset_failed)
+        SettingsMessage.BIOMETRIC_FAILED -> stringResource(R.string.set_biometric_failed)
+        null -> null
+    }
+    LaunchedEffect(state.message) {
+        if (messageText != null) {
+            snackbar.showSnackbar(messageText)
+            actions.onMessageShown()
         }
     }
 

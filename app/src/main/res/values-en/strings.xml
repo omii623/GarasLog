@@ -209,6 +209,8 @@
     <string name="set_reset_word">DELETE</string>
     <string name="set_reset_type_word">To confirm, type: %1$s</string>
     <string name="set_reset_done">All data deleted.</string>
+    <string name="set_reset_failed">Deleting the data failed. Please try again.</string>
+    <string name="set_biometric_failed">Couldn\'t turn on biometrics. Please try again.</string>
     <string name="set_version">GarasLog %1$s</string>
 
     <!-- Reports -->
