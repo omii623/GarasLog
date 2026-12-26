@@ -52,6 +52,7 @@ object TransactionRowMapper {
             loanName = item.loanName,
             loanIncrease = item.loanDirection?.let { LoanMath.isIncrease(it, item.type) } ?: false,
             bankLoanName = item.bankLoanName,
+            isAdjustment = item.isAdjustment,
         )
     }
 

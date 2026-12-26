@@ -10,6 +10,7 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Balance
 import androidx.compose.material.icons.filled.BeachAccess
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Build
@@ -48,6 +49,7 @@ import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -133,6 +135,23 @@ fun ExchangeBadge(color: Color, modifier: Modifier = Modifier, size: Dp = 32.dp)
         contentAlignment = Alignment.Center,
     ) {
         Icon(ExchangeIcon.vector, contentDescription = null, tint = color, modifier = Modifier.size(size * 0.58f))
+    }
+}
+
+/** Az egyenleg-egyeztetés és a korrekció rögzített jele (mérleg). Nem kategória, ezért nem szerkeszthető. */
+object BalanceIcon {
+    val vector: ImageVector = Icons.Filled.Balance
+}
+
+/** Semleges kör a mérleg ikonnal (a korrekció sorában a kategória-jelvény helyén). */
+@Composable
+fun BalanceBadge(modifier: Modifier = Modifier, size: Dp = 32.dp) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        modifier.size(size).background(color.copy(alpha = 0.15f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(BalanceIcon.vector, contentDescription = null, tint = color, modifier = Modifier.size(size * 0.58f))
     }
 }
 

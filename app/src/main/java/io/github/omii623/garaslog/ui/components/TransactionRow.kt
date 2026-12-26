@@ -47,6 +47,8 @@ data class TransactionRowUi(
     val loanIncrease: Boolean = false,
     /** Banki hitel tételénél a hitel neve (kategória helyett). */
     val bankLoanName: String? = null,
+    /** Egyenleg-egyeztetés korrekciója (kategória helyett). */
+    val isAdjustment: Boolean = false,
 )
 
 /** Egy tranzakció sor (főoldal, később a tranzakciólista is ezt használja). */
@@ -63,6 +65,7 @@ fun TransactionRow(item: TransactionRowUi, modifier: Modifier = Modifier, onClic
             stringResource(if (item.loanIncrease) R.string.loan_row_increase else R.string.loan_row_decrease, item.loanName)
         // Banki hitel tétele mindig törlesztés (csökken a tartozás) – mint a magánkölcsönnél.
         item.bankLoanName != null -> stringResource(R.string.loan_row_decrease, item.bankLoanName)
+        item.isAdjustment -> stringResource(R.string.tx_adjustment)
         else -> when (item.type) {
             TransactionType.EXCHANGE -> stringResource(R.string.tx_exchange_title, item.fromCurrency, item.toCurrency ?: "?")
             else -> listOfNotNull(item.categoryName, item.subcategoryName).joinToString(" · ")
@@ -81,6 +84,8 @@ fun TransactionRow(item: TransactionRowUi, modifier: Modifier = Modifier, onClic
     ) {
         if (item.type == TransactionType.EXCHANGE) {
             ExchangeBadge(accent)
+        } else if (item.isAdjustment) {
+            BalanceBadge()
         } else {
             CategoryBadge(item.categoryIcon, item.categoryColor?.let { Color(it) } ?: accent, item.categoryName ?: item.loanName ?: item.bankLoanName)
         }

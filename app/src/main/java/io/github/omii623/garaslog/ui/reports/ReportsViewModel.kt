@@ -68,6 +68,8 @@ data class SliceUi(
     val isLoans: Boolean = false,
     /** A banki hitelek tételeinek csoportja (nincs kategóriája, nem fúrható le). */
     val isBankLoans: Boolean = false,
+    /** Az egyenleg-egyeztetések korrekciói (nincs kategóriájuk, nem fúrhatók le). */
+    val isAdjustments: Boolean = false,
 )
 
 data class CategoryChoice(val id: Long, val name: String, val color: Long, val icon: String)
@@ -202,6 +204,7 @@ class ReportsViewModel(
         val slices = breakdown.slices.map { s ->
             val isLoans = drillCategory == null && s.id == ReportCalculator.LOAN_GROUP_ID
             val isBankLoans = drillCategory == null && s.id == ReportCalculator.BANK_LOAN_GROUP_ID
+            val isAdjustments = drillCategory == null && s.id == ReportCalculator.ADJUSTMENT_GROUP_ID
             val cat = if (drillCategory == null) s.id?.let { catById[it] } else null
             val name = when {
                 s.isOther -> null
@@ -215,6 +218,7 @@ class ReportsViewModel(
                 color = when {
                     isLoans -> LOAN_COLOR
                     isBankLoans -> BANK_LOAN_COLOR
+                    isAdjustments -> ADJUSTMENT_COLOR
                     else -> cat?.color ?: drillCategory?.color ?: 0
                 },
                 icon = cat?.icon,
@@ -222,9 +226,10 @@ class ReportsViewModel(
                 amountText = money(s.amountMinor),
                 percentText = "${(s.share * 100).let { if (it < 0.5f) "<1" else it.roundToInt().toString() }}%",
                 isOther = s.isOther,
-                canDrill = drillCategory == null && !s.isOther && s.id != null && !isLoans && !isBankLoans,
+                canDrill = drillCategory == null && !s.isOther && s.id != null && !isLoans && !isBankLoans && !isAdjustments,
                 isLoans = isLoans,
                 isBankLoans = isBankLoans,
+                isAdjustments = isAdjustments,
             )
         }
 
@@ -255,5 +260,8 @@ class ReportsViewModel(
 
         /** A „Banki kölcsönök” szelet színe (sötét türkiz). */
         const val BANK_LOAN_COLOR = 0xFF00695C
+
+        /** A „Korrekció” szelet színe (kékesszürke). */
+        const val ADJUSTMENT_COLOR = 0xFF607D8B
     }
 }

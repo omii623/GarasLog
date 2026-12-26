@@ -3,6 +3,7 @@ package io.github.omii623.garaslog.ui.components
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -26,6 +27,8 @@ fun DateField(
     onSelect: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     label: String = stringResource(R.string.form_date),
+    /** A legkésőbbi választható nap (null: nincs korlát). */
+    maxDate: LocalDate? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     val text = formatDate(date, R.string.fmt_date)
@@ -38,6 +41,7 @@ fun DateField(
     if (open) {
         DatePickerModal(
             initial = date,
+            maxDate = maxDate,
             onConfirm = { onSelect(it); open = false },
             onDismiss = { open = false },
         )
@@ -47,10 +51,11 @@ fun DateField(
 /** Naptáras dátumválasztó párbeszédablak (önállóan is használható, pl. halasztáshoz). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DatePickerModal(initial: LocalDate, onConfirm: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+fun DatePickerModal(initial: LocalDate, onConfirm: (LocalDate) -> Unit, onDismiss: () -> Unit, maxDate: LocalDate? = null) {
     // A DatePicker UTC éjfélben számol.
     val pickerState = rememberDatePickerState(
-        initialSelectedDateMillis = initial.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
+        initialSelectedDateMillis = initial.toUtcMillis(),
+        selectableDates = remember(maxDate) { UpToDate(maxDate) },
     )
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -64,4 +69,12 @@ fun DatePickerModal(initial: LocalDate, onConfirm: (LocalDate) -> Unit, onDismis
     ) {
         DatePicker(pickerState)
     }
+}
+
+private fun LocalDate.toUtcMillis(): Long = atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
+
+@OptIn(ExperimentalMaterial3Api::class)
+private class UpToDate(private val max: LocalDate?) : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long) = max == null || utcTimeMillis <= max.toUtcMillis()
+    override fun isSelectableYear(year: Int) = max == null || year <= max.year
 }
