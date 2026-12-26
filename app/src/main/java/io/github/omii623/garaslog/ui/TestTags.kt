@@ -1,0 +1,89 @@
+package io.github.omii623.garaslog.ui
+
+/**
+ * Felületi tesztek (Maestro, Compose UI teszt) stabil szelektorai.
+ *
+ * A gyökérben bekapcsolt `testTagsAsResourceId` miatt ezek resource-id-ként is látszanak, így a Maestro
+ * flow-k nyelvtől függetlenül `id: "home_expense"` formában hivatkozhatnak rájuk. Átnevezéskor a
+ * `.maestro/` flow-kat is igazítani kell.
+ */
+object TestTags {
+    // Alsó navigációs sáv: "nav_" + útvonal (nav_home, nav_transactions, nav_reports, nav_more).
+    fun nav(route: String) = "nav_$route"
+
+    // Főoldal
+    const val HOME_INCOME = "home_income"
+    const val HOME_EXPENSE = "home_expense"
+    const val HOME_EXCHANGE = "home_exchange"
+    const val HOME_TOGGLE_AMOUNTS = "home_toggle_amounts"
+    const val HOME_TOTAL_BALANCE = "home_total_balance"
+    const val HOME_RECENT = "home_recent"
+
+    // Tétel sora a listákban
+    const val TX_ROW = "tx_row"
+
+    // Bevétel / kiadás űrlap
+    const val TX_AMOUNT = "tx_amount"
+    const val TX_ACCOUNT = "tx_account"
+    const val TX_NOTE = "tx_note"
+    const val TX_SAVE = "tx_save"
+
+    // Képernyők közös elemei
+    const val BACK = "back"
+
+    // Továbbiak menü: "menu_" + a menüpont kulcsa (menu_settings, menu_loans_hub, ...).
+    fun menu(key: String) = "menu_$key"
+
+    // Beállítások
+    const val SETTINGS_HIDE_AMOUNTS = "settings_hide_amounts"
+    const val SETTINGS_APP_LOCK = "settings_app_lock"
+    const val SETTINGS_CHANGE_PIN = "settings_change_pin"
+    const val SETTINGS_BIOMETRIC = "settings_biometric"
+    const val SETTINGS_BIOMETRIC_ENROLL = "settings_biometric_enroll"
+    const val SETTINGS_AUTO_LOCK = "settings_auto_lock"
+    const val SETTINGS_SCRAMBLED = "settings_scrambled_keypad"
+    const val SETTINGS_RESET_ALL = "settings_reset_all"
+
+    // PIN beállítása / módosítása / kikapcsolása
+    const val PIN_SETUP_SCREEN = "pin_setup_screen"
+    const val PIN_SETUP_STEP = "pin_setup_step"
+    const val PIN_SETUP_CONTINUE = "pin_setup_continue"
+    const val PIN_SETUP_ERROR = "pin_setup_error"
+    const val PIN_SETUP_WEAK = "pin_setup_weak"
+
+    // PIN-billentyűzet: a gombok a számjegyhez kötöttek (pin_key_7), nem a pozícióhoz – a kevert elrendezésben is.
+    fun pinKey(digit: Int) = "pin_key_$digit"
+
+    const val PIN_DELETE = "pin_delete"
+    const val PIN_BIOMETRIC = "pin_biometric"
+    const val PIN_DOTS = "pin_dots"
+
+    // Zárolóképernyő
+    const val LOCK_SCREEN = "lock_screen"
+    const val LOCK_ERROR = "lock_error"
+    const val LOCK_LOCKOUT = "lock_lockout"
+    const val LOCK_FORGOT = "lock_forgot"
+    const val LOCK_FORGOT_DEVICE_CREDENTIAL = "lock_forgot_device_credential"
+    const val LOCK_FORGOT_RESET = "lock_forgot_reset"
+    const val LOCK_BIOMETRIC_NOTICE_OK = "lock_biometric_notice_ok"
+
+    // Megerősítés érzékeny műveletek előtt
+    const val REAUTH_SCREEN = "reauth_screen"
+    const val REAUTH_REASON = "reauth_reason"
+    const val REAUTH_ERROR = "reauth_error"
+
+    // Export / import
+    const val BACKUP_JSON = "backup_json"
+    const val BACKUP_RESTORE = "backup_restore"
+    const val BACKUP_CSV = "backup_csv"
+    const val BACKUP_PASSWORD = "backup_password"
+    const val BACKUP_PASSWORD_REPEAT = "backup_password_repeat"
+    const val BACKUP_NO_PASSWORD = "backup_no_password"
+    const val BACKUP_NO_PASSWORD_WARNING = "backup_no_password_warning"
+    const val BACKUP_PASSWORD_CONFIRM = "backup_password_confirm"
+    const val BACKUP_IMPORT_PASSWORD = "backup_import_password"
+    const val BACKUP_IMPORT_OPEN = "backup_import_open"
+    const val BACKUP_IMPORT_ERROR = "backup_import_error"
+    const val BACKUP_CONFIRM_RESTORE = "backup_confirm_restore"
+    const val BACKUP_PIN_OFFER = "backup_pin_offer"
+}

@@ -202,6 +202,8 @@ dependencies {
 
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    // Az alkalmazászár: a folyamat előtérbe/háttérbe kerülése (ProcessLifecycleOwner).
+    implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.navigation.compose)
 
     implementation(libs.androidx.room.runtime)
@@ -211,6 +213,8 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     // Csak az alkalmazásonkénti nyelvváltáshoz (AppCompatDelegate.setApplicationLocales).
     implementation(libs.androidx.appcompat)
+    // Biometrikus feloldás (BiometricPrompt, BiometricManager).
+    implementation(libs.androidx.biometric)
     // Napi háttérfeladat: esedékes ismétlődő tételek + értesítés.
     implementation(libs.androidx.work.runtime)
 
@@ -226,6 +230,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     // valódi org.json a unit tesztekhez (az android.jar-ban csak üres csonk van)
     testImplementation(libs.org.json)
+    testImplementation(libs.kotlinx.coroutines.test)
 
     // Műszeres tesztek (migráció, DAO, mentés)
     androidTestImplementation(libs.androidx.test.runner)

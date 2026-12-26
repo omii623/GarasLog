@@ -3,6 +3,8 @@
    Mentési szabályok Android 12 (API 31) és újabb rendszereken.
    Felhőmentés és eszközök közötti átvitel ugyanazt tartalmazza, mint a backup_rules.xml:
    az adatbázist (cashapp.db + WAL/SHM) és a DataStore beállításokat.
+   A zár adatai (datastore/security.preferences_pb: PIN-hash, hibás próbálkozások) SZÁNDÉKOSAN kimaradnak:
+   a Keystore-kulcs nem költözik át, így a hash máshol használhatatlan lenne. Ne vedd fel az include-listára!
 -->
 <data-extraction-rules>
     <cloud-backup>

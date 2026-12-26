@@ -1,16 +1,39 @@
 package io.github.omii623.garaslog.ui.navigation
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -20,6 +43,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.omii623.garaslog.domain.model.TransactionType
+import io.github.omii623.garaslog.ui.TestTags
 import io.github.omii623.garaslog.ui.account.AccountDetailRoute
 import io.github.omii623.garaslog.ui.account.AccountEditRoute
 import io.github.omii623.garaslog.ui.account.AccountsRoute
@@ -40,6 +64,8 @@ import io.github.omii623.garaslog.ui.loan.LoanEditRoute
 import io.github.omii623.garaslog.ui.loan.LoanHubScreen
 import io.github.omii623.garaslog.ui.loan.LoanMovementRoute
 import io.github.omii623.garaslog.ui.loan.LoansRoute
+import io.github.omii623.garaslog.ui.lock.PinSetupMode
+import io.github.omii623.garaslog.ui.lock.PinSetupRoute
 import io.github.omii623.garaslog.ui.more.MoreScreen
 import io.github.omii623.garaslog.ui.recurring.RecurringRoute
 import io.github.omii623.garaslog.ui.recurring.RuleEditRoute
@@ -52,34 +78,83 @@ import io.github.omii623.garaslog.ui.transactions.TransactionsRoute
  * Az app váza: alsó sáv a fő oldalakon + a navigációs gráf.
  *
  * @param openPendingRequest értesítésre koppintáskor nő – ilyenkor megnyílik az Ismétlődő tételek oldal.
+ * @param openPinSetupRequest az elfelejtett PIN képernyőzáras visszaállítása után nő – ilyenkor megnyílik a PIN beállítása.
+ * @param pinSetupToken az [openPinSetupRequest] számláló folyamatának azonosítója (`AppLockManager.processToken`): a
+ *   számláló minden folyamatban 0-ról indul, a kezelt értéket csak ugyanabban a folyamatban szabad vele összevetni.
+ * @param navController a zár rétege (`AppLockGate`) fölött jön létre: zároláskor a CashApp kikerül a kompozícióból,
+ *   de a NavController ugyanaz marad. Ha itt bent jönne létre, minden zárolás után egy új példány iratkozna fel az
+ *   Activity életciklusára (a régi ott maradna az Activity végéig).
  */
 @Composable
-fun CashApp(openPendingRequest: Int = 0) {
-    val navController = rememberNavController()
+fun CashApp(
+    openPendingRequest: Int = 0,
+    openPinSetupRequest: Int = 0,
+    pinSetupToken: String = "",
+    navController: NavHostController = rememberNavController(),
+) {
+    // A már kezelt kérés száma: a zár feloldása után a CashApp újra kompozícionálódik (a mentett állapotából), ilyenkor
+    // csak az új (zárolás alatt érkezett) értesítés-koppintás navigáljon. Az Activity számlálója is mentett állapot.
+    var handledPendingRequest by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(openPendingRequest) {
-        if (openPendingRequest > 0) navController.navigate(Routes.RECURRING) { launchSingleTop = true }
+        if (openPendingRequest != handledPendingRequest) {
+            if (openPendingRequest > 0) navController.navigate(Routes.RECURRING) { launchSingleTop = true }
+            handledPendingRequest = openPendingRequest
+        }
+    }
+    // Az elfelejtett PIN után: a régi PIN már törölve (a zár ki van kapcsolva), itt lehet újat megadni. A kezelt érték a
+    // folyamat azonosítójával együtt mentett: process death után az új folyamat számlálója nem egyezhet a régivel.
+    var handledPinSetupRequest by rememberSaveable { mutableIntStateOf(0) }
+    var handledPinSetupToken by rememberSaveable { mutableStateOf(pinSetupToken) }
+    LaunchedEffect(openPinSetupRequest, pinSetupToken) {
+        if (isNewRequest(pinSetupToken, openPinSetupRequest, handledPinSetupToken, handledPinSetupRequest)) {
+            if (openPinSetupRequest > 0) navController.navigate(Routes.pinSetup(PinSetupMode.CREATE)) { launchSingleTop = true }
+            handledPinSetupRequest = openPinSetupRequest
+            handledPinSetupToken = pinSetupToken
+        }
     }
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val showBottomBar = TopLevelDestination.entries.any { it.route == currentRoute }
 
     Scaffold(
+        // A testTag-ek resource-id-ként is látszanak → a Maestro flow-k `id:`-vel, nyelvtől függetlenül érik el őket.
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         bottomBar = {
-            if (showBottomBar) {
-                NavigationBar {
-                    TopLevelDestination.entries.forEach { dest ->
-                        NavigationBarItem(
-                            selected = currentRoute == dest.route,
-                            onClick = { navController.navigateTopLevel(dest.route) },
-                            icon = { Icon(dest.icon, contentDescription = null) },
-                            label = { Text(stringResource(dest.label)) },
-                        )
-                    }
+            // Animált megjelenés: különben a sáv egy képkocka alatt ugrik be/ki, és vele ugrik a tartalom magassága.
+            // A rendszer alsó sávjának helye az animáción kívül marad (a Scaffold a slot mért magasságával
+            // számol): így a sáv nem zsugorodik a gesztussáv alá, és az animáció végén sincs visszaugrás.
+            val insetColor by animateColorAsState(
+                targetValue = if (showBottomBar) NavigationBarDefaults.containerColor else Color.Transparent,
+                label = "bottomInsetColor",
+            )
+            Column {
+                AnimatedVisibility(
+                    visible = showBottomBar,
+                    enter = expandVertically(expandFrom = Alignment.Top),
+                    exit = shrinkVertically(shrinkTowards = Alignment.Top),
+                ) {
+                    BottomNavigationBar(currentRoute, navController)
                 }
+                Spacer(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(insetColor)
+                        .windowInsetsBottomHeight(WindowInsets.navigationBars),
+                )
             }
         },
     ) { padding ->
-        NavHost(navController, startDestination = Routes.HOME, modifier = Modifier.padding(padding)) {
+        NavHost(
+            navController,
+            startDestination = Routes.HOME,
+            modifier = Modifier.padding(padding),
+            enterTransition = NavTransitions.enter,
+            exitTransition = NavTransitions.exit,
+            popEnterTransition = NavTransitions.popEnter,
+            popExitTransition = NavTransitions.popExit,
+            predictivePopEnterTransition = NavTransitions.predictivePopEnter,
+            predictivePopExitTransition = NavTransitions.predictivePopExit,
+        ) {
             composable(Routes.HOME) {
                 HomeRoute(
                     HomeActions(
@@ -115,10 +190,20 @@ fun CashApp(openPendingRequest: Int = 0) {
                     onCategories = { navController.navigate(Routes.CATEGORIES) },
                     onCurrencies = { navController.navigate(Routes.CURRENCIES) },
                     onBackup = { navController.navigate(Routes.BACKUP) },
+                    onPinSetup = { mode -> navController.navigate(Routes.pinSetup(mode)) },
                 )
             }
+            composable(
+                Routes.PIN_SETUP,
+                arguments = listOf(navArgument(Routes.ARG_MODE) { type = NavType.StringType; defaultValue = PinSetupMode.CREATE.name }),
+            ) {
+                PinSetupRoute(onDone = { navController.popBackStack() })
+            }
             composable(Routes.BACKUP) {
-                BackupRoute(onBack = { navController.popBackStack() })
+                BackupRoute(
+                    onBack = { navController.popBackStack() },
+                    onPinSetup = { navController.navigate(Routes.pinSetup(PinSetupMode.CREATE)) },
+                )
             }
 
             composable(Routes.ACCOUNTS) {
@@ -281,5 +366,28 @@ private fun NavHostController.navigateTopLevel(route: String) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+}
+
+/**
+ * Új-e egy folyamatonként számolt kérés a már kezelthez képest: más folyamat (azonosító) vagy más számláló. A zárolás
+ * és feloldás miatti újrakompozíció (ugyanaz a folyamat és számláló) nem számít újnak.
+ */
+internal fun isNewRequest(token: String, count: Int, handledToken: String, handledCount: Int): Boolean =
+    token != handledToken || count != handledCount
+
+@Composable
+private fun BottomNavigationBar(currentRoute: String?, navController: NavHostController) {
+    // Alul nincs beállítás: a rendszersáv helyét a hívó tartja fenn, az animált részen kívül.
+    NavigationBar(windowInsets = NavigationBarDefaults.windowInsets.only(WindowInsetsSides.Horizontal)) {
+        TopLevelDestination.entries.forEach { dest ->
+            NavigationBarItem(
+                selected = currentRoute == dest.route,
+                onClick = { navController.navigateTopLevel(dest.route) },
+                icon = { Icon(dest.icon, contentDescription = null) },
+                label = { Text(stringResource(dest.label)) },
+                modifier = Modifier.testTag(TestTags.nav(dest.route)),
+            )
+        }
     }
 }

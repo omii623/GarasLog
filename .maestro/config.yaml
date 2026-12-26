@@ -1,0 +1,6 @@
+# Maestro munkaterület: `maestro test .maestro` a flows/ mappa összes flow-ját futtatja ABC-sorrendben.
+# A common/ mappa csak segéd-flow-kat tartalmaz (runFlow-val hívjuk), ezeket önmagukban nem futtatjuk.
+flows:
+  - "flows/*"
+executionOrder:
+  continueOnFailure: true

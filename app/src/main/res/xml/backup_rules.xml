@@ -3,6 +3,8 @@
    Automatikus mentés szabályai Android 11 (API 30) és régebbi rendszereken.
    API 31+ esetén a data_extraction_rules.xml érvényes – a kettőt összhangban kell tartani.
    Csak az adatbázis (cashapp.db + WAL/SHM) és a DataStore beállítások kerülnek mentésre.
+   A zár adatai (datastore/security.preferences_pb: PIN-hash, hibás próbálkozások) SZÁNDÉKOSAN kimaradnak:
+   a Keystore-kulcs nem költözik át, így a hash máshol használhatatlan lenne. Ne vedd fel az include-listára!
 -->
 <full-backup-content>
     <include domain="database" path="cashapp.db" />

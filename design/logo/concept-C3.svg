@@ -1,0 +1,14 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='108' height='108' viewBox='0 0 108 108'>
+<title>GarasLog logó – C3 · Oszlopok + garas</title>
+<defs><mask id='mC3' maskUnits='userSpaceOnUse' x='0' y='0' width='108' height='108'>
+<rect width='108' height='108' fill='#fff'/>
+<path d='M74.4,50.1 A6.2,6.2 0 1 0 76.2,54.5 H70.6' fill='none' stroke='#000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></mask></defs>
+<g id='background'><rect width='108' height='108' fill='#1E3A5F'/></g>
+<g id='foreground'><rect x='26' y='65' width='16' height='7' rx='3.5' fill='#F4B63F' stroke='#B97A0E' stroke-width='1.5'/><rect x='26' y='58' width='16' height='7' rx='3.5' fill='#F4B63F' stroke='#B97A0E' stroke-width='1.5'/><rect x='42' y='65' width='16' height='7' rx='3.5' fill='#F4B63F' stroke='#B97A0E' stroke-width='1.5'/><rect x='42' y='58' width='16' height='7' rx='3.5' fill='#F4B63F' stroke='#B97A0E' stroke-width='1.5'/><rect x='42' y='51' width='16' height='7' rx='3.5' fill='#F4B63F' stroke='#B97A0E' stroke-width='1.5'/>
+<circle cx='70' cy='56.5' r='14.5' fill='#B97A0E'/>
+<circle cx='70' cy='54.5' r='14.5' fill='#F4B63F'/>
+<circle cx='70' cy='54.5' r='10.5' fill='none' stroke='#D9951F' stroke-width='1.8'/>
+<path d='M74.4,50.1 A6.2,6.2 0 1 0 76.2,54.5 H70.6' fill='none' stroke='#1E3A5F' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></g>
+<g id='monochrome' display='none'><rect x='26' y='65.75' width='16' height='5.5' rx='2.5' fill='#000000'/><rect x='26' y='58.75' width='16' height='5.5' rx='2.5' fill='#000000'/><rect x='42' y='65.75' width='16' height='5.5' rx='2.5' fill='#000000'/><rect x='42' y='58.75' width='16' height='5.5' rx='2.5' fill='#000000'/><rect x='42' y='51.75' width='16' height='5.5' rx='2.5' fill='#000000'/>
+<g mask='url(#mC3)'><circle cx='70' cy='54.5' r='14.5' fill='#000000'/></g></g>
+</svg>

@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.omii623.garaslog.R
+import io.github.omii623.garaslog.ui.TestTags
 import io.github.omii623.garaslog.ui.more.MenuCard
 import io.github.omii623.garaslog.ui.more.MoreEntry
 
@@ -43,9 +44,9 @@ fun LoanHubScreen(onBack: () -> Unit, onPrivateLoans: () -> Unit, onBankLoans: (
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
             MenuCard(
                 listOf(
-                    MoreEntry(R.string.more_loans, Icons.Filled.Handshake, onPrivateLoans),
-                    MoreEntry(R.string.loan_hub_bank, Icons.Filled.AccountBalance, onBankLoans),
-                    MoreEntry(R.string.loan_hub_calculator, Icons.Filled.Calculate, onCalculator),
+                    MoreEntry(R.string.more_loans, Icons.Filled.Handshake, onPrivateLoans, TestTags.menu("private_loans")),
+                    MoreEntry(R.string.loan_hub_bank, Icons.Filled.AccountBalance, onBankLoans, TestTags.menu("bank_loans")),
+                    MoreEntry(R.string.loan_hub_calculator, Icons.Filled.Calculate, onCalculator, TestTags.menu("loan_calculator")),
                 )
             )
         }

@@ -1,0 +1,13 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='108' height='108' viewBox='0 0 108 108'>
+<title>GarasLog logó – D · Garas-lista</title>
+<defs></defs>
+<g id='background'><rect width='108' height='108' fill='#FFF4D6'/></g>
+<g id='foreground'><circle cx='54' cy='56' r='25' fill='#0F2440'/>
+<circle cx='54' cy='54' r='25' fill='#1E3A5F'/>
+<circle cx='54' cy='54' r='20.5' fill='none' stroke='#F4B63F' stroke-width='1.6'/>
+<circle cx='43' cy='46' r='2.4' fill='#F4B63F'/><circle cx='43' cy='54' r='2.4' fill='#F4B63F'/><circle cx='43' cy='62' r='2.4' fill='#F4B63F'/>
+<path d='M49,46 H66 M49,54 H66 M49,62 H60' fill='none' stroke='#F4B63F' stroke-width='3.2' stroke-linecap='round'/></g>
+<g id='monochrome' display='none'><circle cx='54' cy='54' r='23' fill='none' stroke='#000000' stroke-width='4'/>
+<circle cx='43' cy='46' r='2.4' fill='#000000'/><circle cx='43' cy='54' r='2.4' fill='#000000'/><circle cx='43' cy='62' r='2.4' fill='#000000'/>
+<path d='M49,46 H66 M49,54 H66 M49,62 H60' fill='none' stroke='#000000' stroke-width='3.2' stroke-linecap='round'/></g>
+</svg>

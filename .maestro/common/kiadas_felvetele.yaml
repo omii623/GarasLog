@@ -1,0 +1,28 @@
+# Új kiadás a főoldalról. Paraméterek (env): OSSZEG, SZAMLA (a lenyíló lista felirata), KATEGORIA, MEGJEGYZES.
+appId: io.github.omii623.garaslog
+---
+- tapOn:
+    id: home_expense
+- tapOn:
+    id: tx_amount
+- inputText: ${OSSZEG}
+- hideKeyboard
+- tapOn:
+    id: tx_account
+- tapOn: ${SZAMLA}
+- tapOn: ${KATEGORIA}
+# A megjegyzés mező kis képernyőn a kategóriák alatt, a látható részen kívül van.
+- scrollUntilVisible:
+    element:
+      id: tx_note
+    direction: DOWN
+- tapOn:
+    id: tx_note
+- inputText: ${MEGJEGYZES}
+- hideKeyboard
+- tapOn:
+    id: tx_save
+- extendedWaitUntil:
+    visible:
+      id: home_expense
+    timeout: 10000

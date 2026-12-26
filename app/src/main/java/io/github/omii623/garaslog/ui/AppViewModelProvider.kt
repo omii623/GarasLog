@@ -28,6 +28,10 @@ import io.github.omii623.garaslog.ui.loan.LoanDetailViewModel
 import io.github.omii623.garaslog.ui.loan.LoanEditViewModel
 import io.github.omii623.garaslog.ui.loan.LoanMovementViewModel
 import io.github.omii623.garaslog.ui.loan.LoansViewModel
+import io.github.omii623.garaslog.ui.lock.LockViewModel
+import io.github.omii623.garaslog.ui.lock.PinSetupMode
+import io.github.omii623.garaslog.ui.lock.PinSetupViewModel
+import io.github.omii623.garaslog.ui.lock.ReauthViewModel
 import io.github.omii623.garaslog.ui.navigation.Routes
 import io.github.omii623.garaslog.ui.recurring.RecurringViewModel
 import io.github.omii623.garaslog.ui.recurring.RuleEditViewModel
@@ -93,10 +97,15 @@ object AppViewModelProvider {
             with(container()) { CurrenciesViewModel(settingsRepository, currencyRepository, exchangeRateRepository) }
         }
         initializer {
-            with(container()) { BackupViewModel(backupManager) }
+            with(container()) { BackupViewModel(backupManager, appLockManager) }
         }
         initializer {
-            with(container()) { SettingsViewModel(settingsRepository, currencyRepository, dataResetter) }
+            with(container()) {
+                SettingsViewModel(
+                    settingsRepository, currencyRepository, dataResetter, securityRepository, biometricAvailability,
+                    biometricAuthenticator,
+                )
+            }
         }
         initializer {
             with(container()) {
@@ -164,6 +173,26 @@ object AppViewModelProvider {
         }
         initializer {
             with(container()) { ReportsViewModel(reportRepository, categoryRepository, currencyRepository, settingsRepository) }
+        }
+        initializer {
+            with(container()) {
+                LockViewModel(
+                    security = securityRepository,
+                    lockManager = appLockManager,
+                    biometrics = biometricAuthenticator,
+                    biometricAvailability = biometricAvailability,
+                    deviceCredential = biometricAuthenticator,
+                    resetAllData = { dataResetter.resetAll() },
+                )
+            }
+        }
+        initializer {
+            val mode = createSavedStateHandle().get<String>(Routes.ARG_MODE)
+                ?.let { name -> PinSetupMode.entries.firstOrNull { it.name == name } } ?: PinSetupMode.CREATE
+            with(container()) { PinSetupViewModel(mode, securityRepository, biometricAuthenticator, biometricAvailability) }
+        }
+        initializer {
+            with(container()) { ReauthViewModel(securityRepository, biometricAuthenticator, biometricAvailability) }
         }
     }
 

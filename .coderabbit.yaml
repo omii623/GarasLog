@@ -1,0 +1,89 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit (AI kódellenőrző) beállításai. Leírás: https://docs.coderabbit.ai/reference/configuration
+# A kommentek nyelve angol; az alábbi útmutatók magyarul is érthetők a számára.
+language: en-US
+tone_instructions: >-
+  Be concise and concrete; skip praise and style nitpicks that ktlint or detekt already enforce.
+
+reviews:
+  profile: chill
+  poem: false
+  in_progress_fortune: false
+  sequence_diagrams: false
+  suggested_reviewers: false
+  related_prs: false
+
+  auto_review:
+    enabled: true
+    drafts: false
+    # Az alapág (develop) mindig. A master felé csak kiadási PR megy, annak tartalma már átnézett kód,
+    # ezért a master nincs a listában.
+    base_branches: []
+    # A függőségfrissítéseket a CI és a Dependabot automatikus beolvasztása kezeli.
+    ignore_usernames:
+      - dependabot[bot]
+
+  # Generált vagy bináris fájlok: nincs mit átnézni rajtuk.
+  path_filters:
+    - "!app/schemas/**"
+    - "!app/src/test/screenshots/**"
+    - "!design/**"
+    - "!gradle/wrapper/**"
+    - "!config/detekt/baseline-*.xml"
+    - "!LICENSE"
+
+  path_instructions:
+    - path: "app/src/main/java/**/*.kt"
+      instructions: |
+        Android app (Kotlin, Jetpack Compose, Room, kézi DI az AppContainerben).
+        - Pénzösszegek Long-ként, a pénznem legkisebb egységében (…Minor mezők) tárolódnak: ne legyen Double/Float
+          a pénzszámításban, és figyelj a kerekítésre és a pénznemek közti átváltásra.
+        - Felhasználónak szóló szöveg csak string erőforrásból jöhet (R.string), keménykódolt felirat nem.
+        - Compose: állapot a ViewModelben, a képernyő állapottalan; a TestTags azonosítóit a Maestro flow-k használják,
+          átnevezésük flow-módosítást igényel.
+    - path: "app/src/main/java/**/data/local/**"
+      instructions: |
+        Room adatbázis. Sémaváltozásnál kötelező: version emelése, Migration a Migrations.ALL listában,
+        exportált séma az app/schemas alatt és MigrationTest. Destruktív migráció nem megengedett: a felhasználók
+        adatai csak a telefonon vannak.
+    - path: "app/src/main/java/**/data/backup/**"
+      instructions: |
+        Mentés/visszaállítás (JSON, CSV). A régebbi verziókkal (a 2.0 előtti „cashApp” mentésekkel is) készült
+        fájloknak továbbra is visszaállíthatónak kell maradniuk.
+    - path: "app/src/main/res/values*/strings.xml"
+      instructions: |
+        A magyar (values) és az angol (values-en) fájlnak ugyanazokat a kulcsokat kell tartalmaznia,
+        azonos formátumhelyőrzőkkel (%1$s, %1$d…).
+    - path: "app/src/{test,androidTest}/**"
+      instructions: |
+        Tesztek: JUnit, Robolectric/Roborazzi képernyőképek (test), műszeres Room- és ViewModel-tesztek (androidTest).
+        A teszt neve magyar mondat backtickek között; egy teszt egy viselkedést ellenőrizzen.
+    - path: ".maestro/**"
+      instructions: |
+        Maestro felületi flow-k. A clearState törli az app adatait, ezért a flow-k csak emulátoron futhatnak.
+        Elem azonosítása id (testTag) alapján, felugró menükben felirat alapján. Ellenőrizd, hogy a flow nem
+        múlhat-e el idő előtt (pl. assertNotVisible várakozás nélkül).
+    - path: ".github/**"
+      instructions: |
+        GitHub Actions. Az actionök fő verzióra rögzítve (a Dependabot frissíti őket), minimális permissions, a Secretek csak ott,
+        ahol kellenek; a pull_request_target és a script-injekció (nem megbízható bemenet közvetlenül a run: sorban) kerülendő.
+        Az ágvédelmi szabályok a „Unit tesztek, lint, build” és a „Műszeres tesztek (API …)” job nevekre hivatkoznak:
+        ezek átnevezése szabálymódosítást igényel.
+
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: "Magyar nyelvű, rövid, leíró cím; ne Conventional Commits formátumú (pl. ne 'feat: …')."
+    description:
+      mode: warning
+
+  tools:
+    detekt:
+      enabled: true
+      config_file: config/detekt/detekt.yml
+    # A LanguageTool nem ismeri a magyart: a magyar szövegekre csak téves jelzéseket adna.
+    languagetool:
+      enabled: false
+
+chat:
+  art: false

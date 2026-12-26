@@ -87,10 +87,11 @@ internal fun <T> DropdownRow(
     options: List<T>,
     optionLabel: @Composable (T) -> String,
     onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
     hint: String? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
+    Box(modifier) {
         Row(
             Modifier.fillMaxWidth().clickable { expanded = true }.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -112,32 +113,43 @@ internal fun <T> DropdownRow(
     }
 }
 
+/** [enabled] = false → halvány, nem kapcsolható sor (a [hint] mondja meg, miért). */
 @Composable
-internal fun SwitchRow(label: String, hint: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(
+    label: String,
+    hint: String?,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val alpha = if (enabled) 1f else DISABLED_ALPHA
     Row(
-        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier.fillMaxWidth().clickable(enabled = enabled) { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha))
             hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }
 }
 
+private const val DISABLED_ALPHA = 0.4f
+
 /** [onClick] = null → még nem elérhető funkció (halványan, „Hamarosan…” felirattal). */
 @Composable
-internal fun LinkRow(label: String, onClick: (() -> Unit)?) {
+internal fun LinkRow(label: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     val enabled = onClick != null
     Row(
-        Modifier.fillMaxWidth().clickable(enabled = enabled) { onClick?.invoke() }.padding(horizontal = 16.dp, vertical = 16.dp),
+        modifier.fillMaxWidth().clickable(enabled = enabled) { onClick?.invoke() }.padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             if (enabled) label else "$label – ${stringResource(R.string.coming_soon)}",
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.4f),
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else DISABLED_ALPHA),
             modifier = Modifier.weight(1f),
         )
         if (enabled) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)

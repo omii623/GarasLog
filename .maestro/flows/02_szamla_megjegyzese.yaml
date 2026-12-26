@@ -1,0 +1,43 @@
+# A legutóbb választott számlát az app a futás alatt megjegyzi (SessionDefaults),
+# új indításkor viszont elfelejti.
+appId: io.github.omii623.garaslog
+name: Legutóbb választott számla megjegyzése
+tags:
+  - smoke
+---
+- runFlow: ../common/inditas_tisztan.yaml
+- runFlow:
+    file: ../common/kiadas_felvetele.yaml
+    env:
+      OSSZEG: "1500"
+      SZAMLA: "Bankszámla (HUF)"
+      KATEGORIA: "Közlekedés"
+      MEGJEGYZES: "Jegy"
+# A következő új tétel a Bankszámlával indul.
+- tapOn:
+    id: home_income
+- assertVisible:
+    text: "Bankszámla (HUF)"
+    childOf:
+      id: tx_account
+- tapOn:
+    id: back
+# Újraindítás után (új folyamat) már nem.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home_expense
+    timeout: 20000
+- tapOn:
+    id: home_expense
+# Pozitív ellenőrzés előbb: megvárja, hogy az űrlap betöltsön, és az alapértelmezett
+# (a sorrendben első, Készpénz) számla legyen kiválasztva.
+- assertVisible:
+    text: "Készpénz (HUF)"
+    childOf:
+      id: tx_account
+- assertNotVisible:
+    text: "Bankszámla (HUF)"
+    childOf:
+      id: tx_account

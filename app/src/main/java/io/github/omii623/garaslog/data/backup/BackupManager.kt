@@ -3,61 +3,129 @@ package io.github.omii623.garaslog.data.backup
 import android.content.ContentResolver
 import android.database.Cursor
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.room.withTransaction
 import io.github.omii623.garaslog.data.local.CashDatabase
 import io.github.omii623.garaslog.data.local.seed.DefaultData
 import io.github.omii623.garaslog.data.repository.RecurringRepository
 import io.github.omii623.garaslog.data.settings.SettingsRepository
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
+/** Egy beolvasott mentésfájl: sima (már ellenőrzött) vagy jelszavas (a jelszó megadásáig zárt boríték). */
+sealed interface BackupFile {
+    /** A fájl megjelenített neve (a jelszókérő ablakhoz); null, ha nem ismert. */
+    val displayName: String?
+
+    data class Plain(val backup: Backup, override val displayName: String?) : BackupFile
+
+    /** Titkosított boríték (`format: 2`); a tartalma csak a [BackupOperations.decrypt]-tel olvasható. */
+    class Encrypted(val envelope: String, override val displayName: String?) : BackupFile
+}
+
+/** A mentés-képernyő műveletei (a [BackupManager] valósítja meg; a ViewModel-tesztek hamis változatot kapnak). */
+interface BackupOperations {
+    /** JSON mentés; [password] esetén titkosítva (a tömb a végén nullázódik), null esetén sima (`format: 1`). */
+    suspend fun exportJson(uri: Uri, password: CharArray?)
+
+    suspend fun exportCsv(uri: Uri)
+
+    /** Beolvas egy mentésfájlt (még nem ír semmit); a sima mentést ellenőrzi is. */
+    suspend fun open(uri: Uri): BackupFile
+
+    /** A jelszavas mentés kinyitása és ellenőrzése; a [password] tömb a végén nullázódik. */
+    suspend fun decrypt(file: BackupFile.Encrypted, password: CharArray): Backup
+
+    fun summarize(b: Backup): BackupManager.Summary
+
+    /**
+     * A jelenlegi adatok cseréje a mentésre. Visszaadja, hogy fel kell-e ajánlani a PIN beállítását: a mentésben be volt
+     * kapcsolva az alkalmazászár, de most nincs beállítva PIN (K5).
+     */
+    suspend fun restore(backup: Backup): Boolean
+}
+
 /**
- * Export / import (terv.md 4.11):
- * - JSON mentés: az összes tábla + beállítások; visszaállításkor a jelenlegi adatok helyére kerül.
- * - CSV: a tételek táblázatként (csak export).
+ * Export / import (terv.md 4.11, PIN-terv 2.12):
+ * - JSON mentés: az összes tábla + beállítások, jelszóval titkosítva ([BackupCrypto], `format: 2`) vagy simán
+ *   (`format: 1`); visszaállításkor a jelenlegi adatok helyére kerül.
+ * - CSV: a tételek táblázatként (csak export, mindig sima).
  *
  * A táblák nyers SQL-lel mennek, így a mentés minden oszlopot tartalmaz, és új oszlopnál sem kell ide nyúlni.
+ * Az alkalmazászár adatai (PIN-hash, kulcsok) nem kerülnek a mentésbe, csak az, hogy be volt-e kapcsolva ([appLockEnabled]).
  */
 class BackupManager(
     private val database: CashDatabase,
     private val settingsRepository: SettingsRepository,
     private val recurringRepository: RecurringRepository,
     private val contentResolver: ContentResolver,
-) {
+    private val appLockEnabled: suspend () -> Boolean = { false },
+    private val crypto: BackupCrypto = BackupCrypto(),
+    private val cryptoDispatcher: CoroutineDispatcher = Dispatchers.Default,
+) : BackupOperations {
     /** Visszaállítás előtti összesítő a megerősítő ablakhoz. */
     data class Summary(val exportedAt: Long, val accounts: Int, val transactions: Int, val categories: Int, val rules: Int)
 
     // ---------------------------------------------------------------- JSON mentés
 
-    suspend fun exportJson(uri: Uri) = withContext(Dispatchers.IO) {
-        val backup = database.withTransaction {
-            Backup(
-                dbVersion = sql.version,
-                exportedAt = System.currentTimeMillis(),
-                settings = settingsRepository.snapshot(),
-                tables = TABLES.associateWith { readTable(it) },
-            )
+    override suspend fun exportJson(uri: Uri, password: CharArray?) {
+        try {
+            val lockEnabled = appLockEnabled()
+            val json = withContext(Dispatchers.IO) {
+                val backup = database.withTransaction {
+                    Backup(
+                        dbVersion = sql.version,
+                        exportedAt = System.currentTimeMillis(),
+                        settings = settingsRepository.snapshot() + (BackupCodec.SETTING_APP_LOCK to lockEnabled.toString()),
+                        tables = TABLES.associateWith { readTable(it) },
+                    )
+                }
+                BackupCodec.encode(backup)
+            }
+            // A kulcsszármaztatás lassú (600 000 iteráció): a számításra szánt szálon.
+            val content = password?.let { withContext(cryptoDispatcher) { crypto.encrypt(json.toByteArray(Charsets.UTF_8), it) } } ?: json
+            withContext(Dispatchers.IO) { write(uri, content) }
+        } finally {
+            password?.fill(ZERO_CHAR)
         }
-        write(uri, BackupCodec.encode(backup))
     }
 
-    /** Beolvas és ellenőriz egy mentést (még nem ír semmit). */
-    suspend fun readBackup(uri: Uri): Backup = withContext(Dispatchers.IO) {
+    override suspend fun open(uri: Uri): BackupFile = withContext(Dispatchers.IO) {
         val text = contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
             ?: throw BackupFormatException(BackupFormatException.Reason.UNREADABLE)
-        BackupCodec.decode(text, maxDbVersion = sql.version).also { b ->
-            if (b.count("currencies") == 0 || b.count("accounts") == 0) throw BackupFormatException(BackupFormatException.Reason.EMPTY)
-        }
+        val name = displayName(uri)
+        if (BackupCrypto.isEncrypted(text)) BackupFile.Encrypted(text, name) else BackupFile.Plain(decodeChecked(text), name)
     }
 
-    fun summarize(b: Backup) = Summary(b.exportedAt, b.count("accounts"), b.count("transactions"), b.count("categories"), b.count("recurring_rules"))
+    override suspend fun decrypt(file: BackupFile.Encrypted, password: CharArray): Backup {
+        // A nullázás itt is: ha a megszakítás miatt a számítási blokk el sem indul, a BackupCrypto nem nulláz.
+        val json = try {
+            withContext(cryptoDispatcher) { crypto.decrypt(file.envelope, password).decodeToString() }
+        } finally {
+            password.fill(ZERO_CHAR)
+        }
+        return withContext(Dispatchers.IO) { decodeChecked(json) }
+    }
+
+    /** Beolvas és ellenőriz egy sima mentést (még nem ír semmit). */
+    private fun decodeChecked(text: String): Backup = BackupCodec.decode(text, maxDbVersion = sql.version).also { b ->
+        if (b.count("currencies") == 0 || b.count("accounts") == 0) throw BackupFormatException(BackupFormatException.Reason.EMPTY)
+    }
+
+    override fun summarize(b: Backup) = Summary(b.exportedAt, b.count("accounts"), b.count("transactions"), b.count("categories"), b.count("recurring_rules"))
+
+    override suspend fun restore(backup: Backup): Boolean {
+        restoreData(backup)
+        return appLockWasEnabled(backup) && !appLockEnabled()
+    }
 
     /**
      * A jelenlegi adatok cseréje a mentésre, egyetlen tranzakcióban:
      * ha bármi hibás (pl. sérült hivatkozás), semmi nem változik.
      */
-    suspend fun restore(backup: Backup) = withContext(Dispatchers.IO) {
+    private suspend fun restoreData(backup: Backup): Unit = withContext(Dispatchers.IO) {
         database.withTransaction {
             TABLES.asReversed().forEach { sql.execSQL("DELETE FROM $it") }
             TABLES.forEach { table -> insertRows(table, backup.tables[table].orEmpty()) }
@@ -73,7 +141,7 @@ class BackupManager(
 
     // ---------------------------------------------------------------- CSV export
 
-    suspend fun exportCsv(uri: Uri) = withContext(Dispatchers.IO) {
+    override suspend fun exportCsv(uri: Uri): Unit = withContext(Dispatchers.IO) {
         val decimals = mutableMapOf<String, Int>()
         sql.query("SELECT code, decimals FROM currencies").use { c -> while (c.moveToNext()) decimals[c.getString(0)] = c.getInt(1) }
         val rows = mutableListOf<CsvRow>()
@@ -127,6 +195,13 @@ class BackupManager(
         }
     }
 
+    /** A fájl megjelenített neve (pl. „garaslog-mentes-2026-12-21.json”); ha a szolgáltató nem adja, az útvonal vége. */
+    private fun displayName(uri: Uri): String? = runCatching {
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null
+        }
+    }.getOrNull() ?: uri.lastPathSegment
+
     private fun write(uri: Uri, text: String) {
         val out = contentResolver.openOutputStream(uri, "wt") ?: error("A fájl nem írható")
         out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
@@ -144,6 +219,11 @@ class BackupManager(
     private fun Cursor.doubleOrNull(i: Int) = if (isNull(i)) null else getDouble(i)
 
     companion object {
+        private const val ZERO_CHAR = '\u0000'
+
+        /** A mentés szerint be volt-e kapcsolva az alkalmazászár (K5); régi mentésben nincs ilyen adat → false. */
+        internal fun appLockWasEnabled(backup: Backup): Boolean = backup.settings[BackupCodec.SETTING_APP_LOCK] == true.toString()
+
         /**
          * Az alap pénznem csak a mentésben ténylegesen szereplő pénznem lehet. Ha nincs ilyen
          * (pl. kézzel szerkesztett fájl), az alapértelmezett, vagy ha az sincs, az első pénznem lesz.
