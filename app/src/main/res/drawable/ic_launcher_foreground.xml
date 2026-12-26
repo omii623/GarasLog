@@ -1,16 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GarasLog ikon. Forrás és előnézet: design/logo/build-sheet.sh (V koncepció) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Egyszerű pénztárca ikon -->
+    <!-- füzet, jobb alsó sarkában az érme körüli réssel -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M34,40h40a4,4 0,0 1,4 4v24a4,4 0,0 1,-4 4h-40a4,4 0,0 1,-4 -4v-24a4,4 0,0 1,4 -4z" />
+        android:pathData="M40,28 H67 A5,5 0 0 1 72,33 V51.992 A16.5,16.5 0 0 0 53.569,76 H40 A5,5 0 0 1 35,71 V33 A5,5 0 0 1 40,28 Z" />
+    <!-- spirálgyűrűk -->
+    <path
+        android:fillColor="#B8C7DD"
+        android:pathData="M33.25,36 H38.75 A2.25,2.25 0 0 1 38.75,40.5 H33.25 A2.25,2.25 0 0 1 33.25,36 Z M33.25,48 H38.75 A2.25,2.25 0 0 1 38.75,52.5 H33.25 A2.25,2.25 0 0 1 33.25,48 Z M33.25,60 H38.75 A2.25,2.25 0 0 1 38.75,64.5 H33.25 A2.25,2.25 0 0 1 33.25,60 Z" />
+    <!-- naplósorok -->
     <path
         android:fillColor="#1E3A5F"
-        android:pathData="M60,50h16v12h-16a6,6 0,0 1,0 -12z" />
+        android:pathData="M46,38.25 H64 A1.75,1.75 0 0 1 64,41.75 H46 A1.75,1.75 0 0 1 46,38.25 Z M46,47.25 H64 A1.75,1.75 0 0 1 64,50.75 H46 A1.75,1.75 0 0 1 46,47.25 Z M46,56.25 H52.5 A1.75,1.75 0 0 1 52.5,59.75 H46 A1.75,1.75 0 0 1 46,56.25 Z" />
+    <!-- garas: perem, lap, belső gyűrű -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M64,56m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+        android:fillColor="#B97A0E"
+        android:pathData="M55,69.6 A13,13 0 1 0 81,69.6 A13,13 0 1 0 55,69.6 Z" />
+    <path
+        android:fillColor="#F4B63F"
+        android:pathData="M55,68 A13,13 0 1 0 81,68 A13,13 0 1 0 55,68 Z" />
+    <path
+        android:pathData="M58.5,68 A9.5,9.5 0 1 0 77.5,68 A9.5,9.5 0 1 0 58.5,68 Z"
+        android:strokeWidth="1.6"
+        android:strokeColor="#D9951F" />
 </vector>
