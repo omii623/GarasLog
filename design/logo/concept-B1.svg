@@ -1,0 +1,18 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='108' height='108' viewBox='0 0 108 108'>
+<title>GarasLog logó – B1 · Napló + garas, egyszerűbb</title>
+<defs><mask id='mB1' maskUnits='userSpaceOnUse' x='0' y='0' width='108' height='108'>
+<rect width='108' height='108' fill='#fff'/>
+<path d='M48,41 H63 M48,50 H57' fill='none' stroke='#000' stroke-width='4' stroke-linecap='round'/>
+<path d='M42,28 V76' stroke='#000' stroke-width='2.5'/>
+<circle cx='67' cy='67' r='17.5' fill='#000'/></mask></defs>
+<g id='background'><rect width='108' height='108' fill='#1E3A5F'/></g>
+<g id='foreground'><rect x='32' y='28' width='38' height='48' rx='6' fill='#FFFFFF'/>
+<path d='M38,28 H42 V76 H38 A6,6 0 0 1 32,70 V34 A6,6 0 0 1 38,28 Z' fill='#B8C7DD'/>
+<path d='M48,41 H63 M48,50 H57' fill='none' stroke='#1E3A5F' stroke-width='4' stroke-linecap='round'/>
+<circle cx='67' cy='67' r='17.5' fill='#1E3A5F'/>
+<circle cx='67' cy='68.8' r='14' fill='#B97A0E'/>
+<circle cx='67' cy='67' r='14' fill='#F4B63F'/>
+<circle cx='67' cy='67' r='10' fill='none' stroke='#D9951F' stroke-width='1.8'/></g>
+<g id='monochrome' display='none'><g mask='url(#mB1)'><rect x='32' y='28' width='38' height='48' rx='6' fill='#000000'/></g>
+<circle cx='67' cy='67' r='14' fill='#000000'/></g>
+</svg>
