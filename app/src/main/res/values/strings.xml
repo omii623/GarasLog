@@ -684,6 +684,7 @@
     <string name="chk_transfer">Átvezetés</string>
     <string name="chk_transfer_out">Másik számlára ment</string>
     <string name="chk_transfer_in">Másik számláról jött</string>
+    <string name="chk_transfer_hint">A másik számla egyenlege is ennyivel változik.</string>
     <string name="chk_other_account">Másik számla</string>
     <string name="chk_other_account_error">Válaszd ki a másik számlát</string>
     <string name="chk_pending_hint">%1$s · ez is lehet az oka</string>

@@ -208,6 +208,11 @@ class ReconcileScreenshotTest {
                         categoryIcon = null, accountName = "Készpénz", fromCurrency = "HUF", toCurrency = null, rateText = null,
                         amountText = "−4 450 Ft", isAdjustment = true,
                     ),
+                    TransactionRowUi(
+                        id = 2, type = TransactionType.EXCHANGE, date = day, categoryName = null, subcategoryName = null, categoryColor = null,
+                        categoryIcon = null, accountName = "Készpénz", fromCurrency = "HUF", toCurrency = "HUF", rateText = null,
+                        amountText = "−1 500 Ft", targetAccountName = "Bankszámla",
+                    ),
                 ),
             ),
             onBack = {},

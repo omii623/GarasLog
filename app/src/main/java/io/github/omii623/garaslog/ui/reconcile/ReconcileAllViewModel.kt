@@ -110,7 +110,14 @@ class ReconcileAllViewModel(
         val differenceMinor: Long? = actualMinor?.let { ReconcileCalculator.difference(source.balanceMinor, it) }
     }
 
-    private data class Snapshot(val input: Input, val rows: List<Row>, val categories: List<CategoryEntity>, val hideAmounts: Boolean)
+    private data class Snapshot(
+        val input: Input,
+        /** Melyik nap végi egyenlegek vannak a [rows]-ban. */
+        val date: LocalDate,
+        val rows: List<Row>,
+        val categories: List<CategoryEntity>,
+        val hideAmounts: Boolean,
+    )
 
     private val input = MutableStateFlow(Input(date = today))
 
@@ -120,7 +127,8 @@ class ReconcileAllViewModel(
     val saved: StateFlow<List<Long>?> = _saved
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val accounts = input.map { it.date }.distinctUntilChanged().flatMapLatest(reconcileRepository::observeActiveAccounts)
+    private val accounts: Flow<Pair<LocalDate, List<AccountWithBalance>>> = input.map { it.date }.distinctUntilChanged()
+        .flatMapLatest { date -> reconcileRepository.observeActiveAccounts(date).map { date to it } }
 
     private val snapshot: StateFlow<Snapshot?> = combine(
         input,
@@ -128,12 +136,18 @@ class ReconcileAllViewModel(
         currencyRepository.observeCurrencies(),
         combine(CategoryType.entries.map { categoryRepository.observeCategories(it) }) { lists -> lists.flatMap { it } },
         hideAmounts,
-    ) { input, accounts, currencies, categories, hide ->
+    ) { input, (date, accounts), currencies, categories, hide ->
         val rows = accounts.mapNotNull { a -> currencies[a.account.currencyCode]?.let { row(a, it, input, categories) } }
-        Snapshot(input, rows, categories, hide)
+        Snapshot(input, date, rows, categories, hide)
     }.runningFold<Snapshot, Snapshot?>(null) { previous, new ->
-        // Mentés közben az adatbázis már az új egyenleget adja: a képernyő a bezárásig a mentett állapotot mutassa.
-        if (new.input.isSaving && previous != null) previous.copy(input = new.input) else new
+        when {
+            previous == null -> new
+            // Mentés közben az adatbázis már az új egyenleget adja: a képernyő a bezárásig a mentett állapotot mutassa.
+            new.input.isSaving -> previous.copy(input = new.input)
+            // Dátumváltás után az egyenlegek egy pillanatig még az előző napéi.
+            new.date != new.input.date -> previous
+            else -> new
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val uiState: StateFlow<ReconcileAllUiState> = snapshot.map { it?.let(::build) ?: ReconcileAllUiState() }

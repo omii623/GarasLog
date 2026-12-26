@@ -184,4 +184,5 @@ private fun TransferFields(state: ItemSheetUi, actions: ItemSheetActions) {
         modifier = Modifier.fillMaxWidth(),
     )
     if (state.otherAccountError) ErrorText(stringResource(R.string.chk_other_account_error))
+    HintText(stringResource(R.string.chk_transfer_hint))
 }

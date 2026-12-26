@@ -100,6 +100,7 @@ data class TransactionListItem(
     val targetAmountMinor: Long?,
     val targetCurrencyCode: String?,
     val exchangeRate: Double?,
+    val targetAccountName: String? = null,
     /** Magánkölcsön mozgásánál a kölcsön adatai (különben null). */
     val loanId: Long? = null,
     val loanName: String? = null,

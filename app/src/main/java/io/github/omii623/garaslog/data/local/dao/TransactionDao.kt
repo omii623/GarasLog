@@ -25,6 +25,7 @@ private const val LIST_SELECT = """
                c.name AS categoryName, c.color AS categoryColor, c.icon AS categoryIcon,
                s.name AS subcategoryName,
                e.targetAccountId, e.targetAmountMinor, e.targetCurrencyCode, e.rate AS exchangeRate,
+               ta.name AS targetAccountName,
                t.loanId, l.personName AS loanName, l.direction AS loanDirection, t.loanOpening,
                l.color AS loanColor, l.icon AS loanIcon,
                t.bankLoanId, b.name AS bankLoanName, b.kind AS bankLoanKind, b.color AS bankLoanColor, b.icon AS bankLoanIcon,
@@ -34,6 +35,7 @@ private const val LIST_SELECT = """
         LEFT JOIN categories c ON c.id = t.categoryId
         LEFT JOIN subcategories s ON s.id = t.subcategoryId
         LEFT JOIN exchange_details e ON e.transactionId = t.id
+        LEFT JOIN accounts ta ON ta.id = e.targetAccountId
         LEFT JOIN loans l ON l.id = t.loanId
         LEFT JOIN bank_loans b ON b.id = t.bankLoanId
 """

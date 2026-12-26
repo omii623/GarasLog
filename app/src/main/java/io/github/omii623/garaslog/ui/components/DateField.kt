@@ -74,7 +74,7 @@ fun DatePickerModal(initial: LocalDate, onConfirm: (LocalDate) -> Unit, onDismis
 private fun LocalDate.toUtcMillis(): Long = atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
 
 @OptIn(ExperimentalMaterial3Api::class)
-private class UpToDate(private val max: LocalDate?) : SelectableDates {
+internal class UpToDate(private val max: LocalDate?) : SelectableDates {
     override fun isSelectableDate(utcTimeMillis: Long) = max == null || utcTimeMillis <= max.toUtcMillis()
     override fun isSelectableYear(year: Int) = max == null || year <= max.year
 }

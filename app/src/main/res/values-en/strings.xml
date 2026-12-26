@@ -683,6 +683,7 @@
     <string name="chk_transfer">Transfer</string>
     <string name="chk_transfer_out">Went to another account</string>
     <string name="chk_transfer_in">Came from another account</string>
+    <string name="chk_transfer_hint">The other account’s balance changes by the same amount.</string>
     <string name="chk_other_account">Other account</string>
     <string name="chk_other_account_error">Choose the other account</string>
     <string name="chk_pending_hint">%1$s · this may be the reason</string>

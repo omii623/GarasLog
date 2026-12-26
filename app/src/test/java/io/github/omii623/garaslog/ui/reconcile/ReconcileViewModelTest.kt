@@ -1,107 +1,33 @@
 package io.github.omii623.garaslog.ui.reconcile
 
-import android.app.Application
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import androidx.room.Room
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.github.omii623.garaslog.data.local.CashDatabase
-import io.github.omii623.garaslog.data.local.entity.AccountEntity
-import io.github.omii623.garaslog.data.local.entity.CategoryEntity
-import io.github.omii623.garaslog.data.local.entity.CurrencyEntity
-import io.github.omii623.garaslog.data.local.entity.TransactionEntity
-import io.github.omii623.garaslog.data.repository.AccountRepository
-import io.github.omii623.garaslog.data.repository.CategoryRepository
-import io.github.omii623.garaslog.data.repository.CurrencyRepository
+import io.github.omii623.garaslog.data.local.entity.RecurringRuleEntity
 import io.github.omii623.garaslog.data.repository.ReconcileRepository
-import io.github.omii623.garaslog.data.repository.RecurringRepository
-import io.github.omii623.garaslog.data.repository.TransactionRepository
-import io.github.omii623.garaslog.domain.model.CategoryType
+import io.github.omii623.garaslog.domain.model.RecurrenceFrequency
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.domain.reconcile.SettleKind
 import io.github.omii623.garaslog.ui.home.HomeViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.annotation.Config
 import java.time.LocalDate
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [35], application = Application::class)
-class ReconcileViewModelTest {
-    private val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), CashDatabase::class.java)
-        .allowMainThreadQueries().build()
-    private val repository = ReconcileRepository(db)
+class ReconcileViewModelTest : ReconcileTestBase() {
     private val hide = MutableStateFlow(false)
-    private val today = LocalDate.of(2026, 12, 26)
-    private val viewModels = mutableListOf<ViewModel>()
-    private var cash = 0L
-    private var bank = 0L
-    private var euro = 0L
-    private var food = 0L
-    private var salary = 0L
-
-    @Before fun setUp() = runBlocking {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-        db.currencyDao().insertAll(listOf(CurrencyEntity("HUF", "Forint", "Ft", 0), CurrencyEntity("EUR", "Euró", "€", 2)))
-        cash = account("Készpénz", "HUF", 84_300)
-        bank = account("Bank", "HUF", 612_480)
-        euro = account("Euró", "EUR", 24_000)
-        food = db.categoryDao().insert(CategoryEntity(name = "Élelmiszer", type = CategoryType.EXPENSE, icon = "food", color = 0))
-        salary = db.categoryDao().insert(CategoryEntity(name = "Fizetés", type = CategoryType.INCOME, icon = "work", color = 0))
-    }
-
-    @After fun tearDown() {
-        viewModels.forEach { it.viewModelScope.cancel() }
-        Dispatchers.resetMain()
-        db.close()
-    }
-
-    private suspend fun account(name: String, code: String, balance: Long) =
-        db.accountDao().insert(AccountEntity(name = name, currencyCode = code, initialBalanceMinor = balance, color = 0, icon = "cash"))
 
     private fun single(accountId: Long? = cash, adjustmentId: Long? = null) = ReconcileViewModel(
-        accountId, adjustmentId, AccountRepository(db), CategoryRepository(db), CurrencyRepository(db.currencyDao(), db.exchangeRateDao()),
-        RecurringRepository(db), TransactionRepository(db.transactionDao()), repository, hide, today,
-    ).also { vm -> track(vm, vm.uiState) }
+        accountId, adjustmentId, accounts, categories, currencies, recurring, transactions, repository, hide, today,
+    ).let { it.watched(it.uiState) }
 
-    private fun all() = ReconcileAllViewModel(
-        CategoryRepository(db), CurrencyRepository(db.currencyDao(), db.exchangeRateDao()), repository, hide, today,
-    ).also { vm -> track(vm, vm.uiState) }
-
-    /** A képernyő helyett: az állapotot végig figyeli valaki. */
-    private fun track(vm: ViewModel, state: StateFlow<*>) {
-        viewModels += vm
-        vm.viewModelScope.launch { state.collect {} }
-    }
-
-    private suspend fun <T> StateFlow<T>.await(condition: (T) -> Boolean): T = withTimeout(TIMEOUT) { first(condition) }
-
-    private suspend fun StateFlow<List<Long>?>.awaitSaved(): List<Long> = withTimeout(TIMEOUT) { filterNotNull().first() }
-
-    private suspend fun balance(id: Long) = db.accountDao().getBalanceAsOf(id, today)
-
-    private suspend fun rows(id: Long) = db.transactionDao().observeForAccount(id).first()
+    private fun all() = ReconcileAllViewModel(categories, currencies, repository, hide, today).let { it.watched(it.uiState) }
 
     @Test fun `az üres mező nem nulla, a nulla érvényes`() = runBlocking {
         val vm = single()
@@ -242,7 +168,7 @@ class ReconcileViewModelTest {
         assertEquals(2, ids.size)
         assertEquals(listOf(71_850L, 612_480L, 25_000L), listOf(cash, bank, euro).map { balance(it) })
         assertEquals(TransactionType.INCOME, rows(euro).single().type)
-        val undo = ReconcileUndoViewModel(repository).also { viewModels += it }
+        val undo = ReconcileUndoViewModel(repository).watched()
         undo.undo(ids)
         withTimeout(TIMEOUT) { db.transactionDao().observeForAccount(cash).first { it.isEmpty() } }
         assertEquals(84_300L, balance(cash))
@@ -262,18 +188,234 @@ class ReconcileViewModelTest {
     }
 
     @Test fun `jövőbeli tétel jelzése`() = runBlocking {
-        db.transactionDao().insert(
-            TransactionEntity(
-                type = TransactionType.EXPENSE, date = today.plusDays(7), amountMinor = 500, currencyCode = "HUF",
-                accountId = cash, accountAmountMinor = 500, categoryId = food,
-            ),
-        )
+        expense(500, today.plusDays(7))
         val state = single().uiState.await { !it.isLoading }
         assertEquals(1, state.futureCount)
         assertEquals("84\u00A0300\u00A0Ft", state.expectedText)
     }
 
-    private companion object {
-        const val TIMEOUT = 5_000L
+    // ------------------------------------------------------------------ hibaágak és jelzések
+
+    @Test fun `ha közben változott az egyenleg, szól, és a friss értékkel újra lehet menteni`() = runBlocking {
+        val vm = single()
+        vm.onAmountChange("71850")
+        vm.uiState.await { it.direction != null }
+        // A képernyő még a régi egyenleget mutatja, amikor a mentés elindul (a figyelő szál csak utána ér oda).
+        db.openHelper.writableDatabase.execSQL("UPDATE accounts SET initialBalanceMinor = 80000 WHERE id = $cash")
+        vm.save()
+        vm.uiState.await { it.balanceChanged && !it.isSaving }
+        assertNull(vm.saved.value)
+        assertEquals(0, rows(cash).size)
+        vm.dismissMessage()
+        db.invalidationTracker.refreshAsync()
+        assertEquals("−8\u00A0150\u00A0Ft", vm.uiState.await { !it.balanceChanged && it.expectedText.startsWith("80") }.differenceText)
+        vm.save()
+        vm.saved.awaitSaved()
+        assertEquals(71_850L, balance(cash))
+    }
+
+    @Test fun `sikertelen mentésnél a beírt adatok megmaradnak`() = runBlocking {
+        val vm = single()
+        vm.onAmountChange("71850")
+        vm.uiState.await { it.direction != null }
+        vm.onExplain()
+        vm.onItemCategory(food)
+        vm.onAddItem()
+        vm.uiState.await { it.items.size == 1 }
+        makeSavingFail()
+        vm.save()
+        val state = vm.uiState.await { it.saveFailed }
+        assertEquals("71850", state.amountText)
+        assertFalse(state.isSaving)
+        assertEquals(84_300L, balance(cash))
+        vm.dismissMessage()
+        assertFalse(vm.uiState.await { !it.saveFailed }.balanceChanged)
+    }
+
+    @Test fun `tétel-lap - hibás összeg, alkategória, megjegyzés, bezárás és eltávolítás`() = runBlocking {
+        val vm = single()
+        vm.onAmountChange("71850")
+        vm.uiState.await { it.direction != null }
+        vm.onExplain()
+        vm.onItemAmount("0")
+        vm.onItemCategory(food)
+        vm.onAddItem()
+        assertTrue(vm.uiState.await { it.sheet?.amountError == true }.items.isEmpty())
+        vm.onItemAmount("2450")
+        vm.onItemSubcategory(market)
+        assertEquals(market, vm.uiState.await { it.sheet?.subcategoryId != null }.sheet?.subcategoryId)
+        vm.onItemSubcategory(market) // újra koppintva leveszi
+        assertNull(vm.uiState.await { it.sheet?.subcategoryId == null }.sheet?.subcategoryId)
+        vm.onItemSubcategory(market)
+        vm.onItemNote("  szilveszter ")
+        vm.onAddItem()
+        val item = vm.uiState.await { it.items.size == 1 }.items.single()
+        assertEquals("Élelmiszer · Piac", item.title)
+        assertEquals("szilveszter", item.note)
+        vm.onOpenSheet()
+        vm.onItemKind(SettleKind.INCOME) // más irány: a kiadási kategória nem maradhat
+        assertEquals(listOf("Fizetés"), vm.uiState.await { it.sheet?.kind == SettleKind.INCOME }.sheet?.categories?.map { it.name })
+        vm.onCloseSheet()
+        vm.uiState.await { it.sheet == null }
+        vm.onRemoveItem(0)
+        assertEquals(0f, vm.uiState.await { it.items.isEmpty() }.progress)
+    }
+
+    @Test fun `átvezetésnél több lehetséges számlából választani kell`() = runBlocking {
+        val savings = account("Megtakarítás", "HUF", 0)
+        val vm = single()
+        vm.onAmountChange("90000")
+        vm.uiState.await { it.direction == DiffDirection.MORE }
+        vm.onExplain()
+        vm.onItemTransfer()
+        val sheet = checkNotNull(vm.uiState.await { it.sheet?.kind == SettleKind.TRANSFER_IN && it.sheet.otherAccounts.size == 2 }.sheet)
+        assertNull(sheet.otherAccountId)
+        vm.onItemTransfer() // már átvezetés: az irány marad
+        vm.onAddItem()
+        assertTrue(vm.uiState.await { it.sheet?.otherAccountError == true }.items.isEmpty())
+        vm.onItemOtherAccount(savings)
+        vm.onAddItem()
+        val state = vm.uiState.await { it.items.size == 1 }
+        assertEquals("Megtakarítás", state.items.single().title)
+        assertEquals(DiffDirection.MATCH, state.remainingDirection)
+        vm.save()
+        vm.saved.awaitSaved()
+        assertEquals(listOf(90_000L, -5_700L), listOf(balance(cash), balance(savings)))
+        assertTrue(rows(cash).none { it.isAdjustment })
+    }
+
+    @Test fun `eurós számlának nincs másik azonos pénznemű párja, átvezetés nem választható`() = runBlocking {
+        val vm = single(euro)
+        vm.onAmountChange("100")
+        vm.uiState.await { it.direction != null }
+        vm.onExplain()
+        assertEquals("140,00", vm.uiState.await { it.sheet != null }.sheet?.amountText)
+        assertTrue(vm.uiState.value.sheet?.otherAccounts.orEmpty().isEmpty())
+    }
+
+    @Test fun `jóváhagyásra váró tételek közül csak a számla esedékes tételei látszanak, és a későbbi egyeztetés is`() = runBlocking {
+        suspend fun rule(name: String, accountId: Long, due: LocalDate) = recurring.saveRule(
+            RecurringRuleEntity(
+                name = name, type = TransactionType.EXPENSE, amountMinor = 100, currencyCode = "HUF", accountId = accountId, categoryId = food,
+                frequency = RecurrenceFrequency.MONTHLY, startDate = due, nextDueDate = due,
+            ),
+            today,
+        )
+        rule("Netflix", cash, today.minusDays(1))
+        rule("Lakbér", bank, today.minusDays(1))
+        rule("Edzőterem", cash, today)
+        recurring.generateDue(today)
+        repository.save(listOf(ReconcileRepository.Draft(cash, today, 84_300, 84_300)))
+        val vm = single()
+        assertEquals(setOf("Netflix", "Edzőterem"), vm.uiState.await { it.pendingNames.isNotEmpty() }.pendingNames.toSet())
+        assertNull(vm.uiState.value.laterCheck)
+        vm.onDateSelect(today.minusDays(1))
+        val earlier = vm.uiState.await { it.laterCheck != null }
+        assertEquals(today, earlier.laterCheck)
+        assertEquals(listOf("Netflix"), earlier.pendingNames)
+    }
+
+    @Test fun `törölt számlánál a képernyő bezárul`() = runBlocking {
+        val vm = single(999)
+        assertTrue(vm.uiState.await { !it.isLoading }.isGone)
+    }
+
+    @Test fun `elavult korrekciónál szól, és a friss összeget tölti be`() = runBlocking {
+        repository.save(listOf(ReconcileRepository.Draft(cash, today, 84_300, 74_300)))
+        val id = rows(cash).single().id
+        val vm = single(null, id)
+        vm.uiState.await { it.step == ReconcileStep.SETTLE }
+        assertFalse(vm.onBack()) // utólagos rendezésnél nincs beíró lépés
+        vm.onOpenSheet()
+        vm.onItemCategory(food)
+        vm.onAddItem()
+        vm.uiState.await { it.items.size == 1 }
+        repository.resolveAdjustment(id, -10_000, listOf(ReconcileRepository.Item(SettleKind.EXPENSE, 4_000, today, food)))
+        vm.save()
+        val state = vm.uiState.await { it.balanceChanged && it.differenceText.contains('6') }
+        assertEquals("−6\u00A0000\u00A0Ft", state.differenceText)
+        assertEquals(74_300L, balance(cash))
+    }
+
+    @Test fun `több számla - előjel, dátum, rejtett mód, visszalépés és választás visszavonása`() = runBlocking {
+        hide.value = true
+        val vm = all()
+        vm.uiState.await { it.rows.size == 3 }
+        vm.onContinue() // üresen nem megy tovább
+        vm.save()
+        assertFalse(vm.onBack())
+        vm.onToggleSign(cash)
+        vm.onAmountChange(cash, "500")
+        vm.onToggleSign(cash)
+        val hidden = vm.uiState.await { it.rows.first().direction != null }
+        assertEquals(DiffDirection.HIDDEN, hidden.rows.first().direction)
+        assertEquals(HomeViewModel.MASK, hidden.rows.first().differenceText)
+        assertEquals("−500\u00A0Ft", hidden.rows.first().actualText)
+        vm.onToggleReveal()
+        assertEquals("−84\u00A0800\u00A0Ft", vm.uiState.await { !it.amountsHidden }.rows.first().differenceText)
+        vm.onDateSelect(today.plusDays(1))
+        assertEquals(today, vm.uiState.value.date)
+        vm.onDateSelect(today.minusDays(1))
+        vm.uiState.await { it.date == today.minusDays(1) && it.canContinue }
+        vm.onContinue()
+        vm.uiState.await { it.step == ReconcileStep.SETTLE }
+        vm.onPick(food) // nyitott lap nélkül nem csinál semmit
+        assertNull(vm.uiState.value.common)
+        vm.onOpenPicker(null)
+        assertNull(vm.uiState.await { it.picker != null }.picker?.accountId)
+        vm.onPick(food)
+        assertEquals("Élelmiszer", vm.uiState.await { it.common != null }.common?.name)
+        vm.onOpenPicker(cash)
+        vm.onPick(null) // ez a számla mégis korrekció
+        assertNull(vm.uiState.await { it.picker == null && it.rows.first().target == null }.rows.first().target)
+        vm.onOpenPicker(cash)
+        vm.onClosePicker()
+        assertTrue(vm.onBack())
+        assertEquals(ReconcileStep.ENTER, vm.uiState.await { it.step == ReconcileStep.ENTER && it.picker == null }.step)
+    }
+
+    @Test fun `több számla - az irány megfordulásakor a régi kategória nem marad`() = runBlocking {
+        val vm = all()
+        vm.uiState.await { it.rows.size == 3 }
+        vm.onAmountChange(cash, "80000")
+        vm.onOpenPicker(cash)
+        vm.onPick(food)
+        assertEquals("Élelmiszer", vm.uiState.await { it.rows.first().target != null }.rows.first().target?.name)
+        vm.onAmountChange(cash, "90000")
+        assertNull(vm.uiState.await { it.rows.first().direction == DiffDirection.MORE }.rows.first().target)
+    }
+
+    @Test fun `több számla - változott egyenleg és sikertelen mentés`() = runBlocking {
+        val vm = all()
+        vm.uiState.await { it.rows.size == 3 }
+        vm.onAmountChange(cash, "80000")
+        vm.uiState.await { it.canContinue }
+        vm.onContinue()
+        vm.onCommon(food)
+        vm.uiState.await { it.rows.first().target != null }
+        db.openHelper.writableDatabase.execSQL("UPDATE accounts SET initialBalanceMinor = 84000 WHERE id = $cash")
+        vm.save()
+        assertEquals(ReconcileStep.ENTER, vm.uiState.await { it.balanceChanged }.step)
+        vm.dismissMessage()
+        db.openHelper.writableDatabase.execSQL("UPDATE accounts SET initialBalanceMinor = 84300 WHERE id = $cash")
+        db.invalidationTracker.refreshAsync()
+        vm.uiState.await { !it.balanceChanged && it.rows.first().expectedText.startsWith("84\u00A0300") }
+        makeSavingFail()
+        vm.save()
+        assertFalse(vm.uiState.await { it.saveFailed }.isSaving)
+        assertNull(vm.saved.value)
+        assertEquals(0, rows(cash).size)
+    }
+
+    @Test fun `a visszavonás üzenete csak új egyeztetésnél jelenik meg`() {
+        val vm = ReconcileUndoViewModel(repository).watched()
+        vm.onSaved(emptyList())
+        assertNull(vm.finished.value)
+        vm.onSaved(listOf(1L))
+        vm.onSaved(listOf(2L))
+        vm.onMessageGone(listOf(1L)) // egy régebbi üzenet eltűnése nem viszi el az újat
+        assertEquals(listOf(2L), vm.finished.value)
+        vm.onMessageGone(listOf(2L))
+        assertNull(vm.finished.value)
     }
 }

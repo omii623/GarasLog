@@ -254,7 +254,8 @@ private fun CommonTarget(state: ReconcileAllUiState, actions: ReconcileAllAction
                 modifier = Modifier.testTag(TestTags.REC_ALL_CATEGORY),
             )
         }
-        if (state.hasSurplus) {
+        // Rejtett összegeknél a szöveg elárulná, hogy van többlet.
+        if (state.hasSurplus && !state.amountsHidden) {
             Text(stringResource(R.string.chk_all_income_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

@@ -49,7 +49,12 @@ data class TransactionRowUi(
     val bankLoanName: String? = null,
     /** Egyenleg-egyeztetés korrekciója (kategória helyett). */
     val isAdjustment: Boolean = false,
-)
+    /** Váltásnál a cél számla neve. */
+    val targetAccountName: String? = null,
+) {
+    /** Átvezetés: „váltás” két azonos pénznemű számla között. */
+    val isTransfer: Boolean get() = type == TransactionType.EXCHANGE && fromCurrency == toCurrency
+}
 
 /** Egy tranzakció sor (főoldal, később a tranzakciólista is ezt használja). */
 @Composable
@@ -66,13 +71,15 @@ fun TransactionRow(item: TransactionRowUi, modifier: Modifier = Modifier, onClic
         // Banki hitel tétele mindig törlesztés (csökken a tartozás) – mint a magánkölcsönnél.
         item.bankLoanName != null -> stringResource(R.string.loan_row_decrease, item.bankLoanName)
         item.isAdjustment -> stringResource(R.string.tx_adjustment)
+        item.isTransfer -> stringResource(R.string.chk_transfer)
         else -> when (item.type) {
             TransactionType.EXCHANGE -> stringResource(R.string.tx_exchange_title, item.fromCurrency, item.toCurrency ?: "?")
             else -> listOfNotNull(item.categoryName, item.subcategoryName).joinToString(" · ")
                 .ifEmpty { stringResource(R.string.tx_uncategorized) }
         }
     }
-    val subtitle = listOfNotNull(relativeDate(item.date), item.rateText ?: item.accountName).joinToString(" · ")
+    val place = if (item.isTransfer && item.targetAccountName != null) "${item.accountName} → ${item.targetAccountName}" else item.accountName
+    val subtitle = "${relativeDate(item.date)} · ${item.rateText ?: place}"
 
     Row(
         modifier = modifier

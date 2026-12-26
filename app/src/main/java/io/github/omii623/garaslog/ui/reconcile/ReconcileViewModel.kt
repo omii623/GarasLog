@@ -86,6 +86,7 @@ class ReconcileViewModel(
 
     /** A számla állapota az egyeztetés napján. */
     private data class AccountData(
+        val date: LocalDate,
         val account: AccountEntity?,
         val expectedMinor: Long,
         val futureCount: Int,
@@ -134,6 +135,7 @@ class ReconcileViewModel(
                 recurringRepository.observePending(),
             ) { account, future, last, pending ->
                 AccountData(
+                    date = date,
                     account = account?.account,
                     expectedMinor = account?.balanceMinor ?: 0,
                     futureCount = future,
@@ -166,8 +168,14 @@ class ReconcileViewModel(
         val currency = lookups.currencies[account.currencyCode] ?: return@combine null
         Snapshot(input, data, lookups, account, currency)
     }.runningFold<Snapshot?, Snapshot?>(null) { previous, new ->
-        // Mentés közben az adatbázis már az új egyenleget adja: a képernyő a bezárásig a mentett állapotot mutassa.
-        if (new != null && new.input.isSaving && previous != null) previous.copy(input = new.input) else new
+        when {
+            new == null || previous == null -> new
+            // Mentés közben az adatbázis már az új egyenleget adja: a képernyő a bezárásig a mentett állapotot mutassa.
+            new.input.isSaving -> previous.copy(input = new.input)
+            // Dátumváltás után a számla adatai egy pillanatig még az előző napéi.
+            new.data.date != new.input.date -> previous
+            else -> new
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** A számla közben eltűnt. */
@@ -322,8 +330,8 @@ class ReconcileViewModel(
         if (input.value.isSaving) return
         input.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            transactionRepository.delete(id)
-            input.update { it.copy(isGone = true) }
+            val ok = runCatching { transactionRepository.delete(id) }.isSuccess
+            input.update { if (ok) it.copy(isGone = true) else it.copy(isSaving = false, saveFailed = true) }
         }
     }
 
