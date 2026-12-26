@@ -115,7 +115,13 @@ data class TransactionListItem(
     val bankLoanKind: BankLoanKind? = null,
     val bankLoanColor: Long? = null,
     val bankLoanIcon: String? = null,
-)
+    /** Nem null: egyenleg-egyeztetésből született tétel. */
+    val balanceCheckId: Long? = null,
+) {
+    /** Korrekció: az egyeztetés megmagyarázatlan eltérése (kategória nélküli bevétel / kiadás). */
+    val isAdjustment: Boolean
+        get() = balanceCheckId != null && categoryName == null && type != TransactionType.EXCHANGE
+}
 
 /** Magánkölcsön + számolt hátralék (a kölcsön pénznemében; 0 = rendezve). */
 data class LoanWithBalance(

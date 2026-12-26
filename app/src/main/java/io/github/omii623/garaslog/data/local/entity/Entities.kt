@@ -92,10 +92,12 @@ data class SubcategoryEntity(
         ForeignKey(RecurringRuleEntity::class, ["id"], ["recurringRuleId"], onDelete = ForeignKey.SET_NULL),
         ForeignKey(LoanEntity::class, ["id"], ["loanId"]),
         ForeignKey(BankLoanEntity::class, ["id"], ["bankLoanId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(BalanceCheckEntity::class, ["id"], ["balanceCheckId"], onDelete = ForeignKey.SET_NULL),
     ],
     indices = [
         Index("accountId"), Index("currencyCode"), Index("categoryId"),
         Index("subcategoryId"), Index("recurringRuleId"), Index("date"), Index("loanId"), Index("bankLoanId"),
+        Index("balanceCheckId"),
     ],
 )
 data class TransactionEntity(
@@ -129,6 +131,30 @@ data class TransactionEntity(
      * megmarad (valódi kiadás volt), csak a hivatkozás nullázódik.
      */
     val bankLoanId: Long? = null,
+    /**
+     * Egyenleg-egyeztetésből született tétel (DB v6). Ha a kategória is hiányzik (és nem váltás), ez a **korrekció**:
+     * a megmagyarázatlan eltérés. Amint kategóriát kap, rendes tétel lesz.
+     */
+    val balanceCheckId: Long? = null,
+)
+
+/**
+ * Egyenleg-egyeztetés (DB v6): a felhasználó megszámolta, mennyi van a számlán a [date] nap végén.
+ * - [expectedMinor]: a nyilvántartott egyenleg az egyeztetés előtt; [actualMinor]: a beírt, tényleges összeg.
+ * - A különbséget rendező tételek a [TransactionEntity.balanceCheckId]-val hivatkoznak rá; ha nem volt eltérés, nincs tétele.
+ */
+@Entity(
+    tableName = "balance_checks",
+    foreignKeys = [ForeignKey(AccountEntity::class, ["id"], ["accountId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("accountId")],
+)
+data class BalanceCheckEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val accountId: Long,
+    val date: LocalDate,
+    val expectedMinor: Long,
+    val actualMinor: Long,
+    val createdAt: Long = System.currentTimeMillis(),
 )
 
 /**

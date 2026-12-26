@@ -9,6 +9,7 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.omii623.garaslog.data.local.dao.AccountDao
+import io.github.omii623.garaslog.data.local.dao.BalanceCheckDao
 import io.github.omii623.garaslog.data.local.dao.BankLoanDao
 import io.github.omii623.garaslog.data.local.dao.BudgetDao
 import io.github.omii623.garaslog.data.local.dao.CategoryDao
@@ -18,6 +19,7 @@ import io.github.omii623.garaslog.data.local.dao.LoanDao
 import io.github.omii623.garaslog.data.local.dao.RecurringDao
 import io.github.omii623.garaslog.data.local.dao.TransactionDao
 import io.github.omii623.garaslog.data.local.entity.AccountEntity
+import io.github.omii623.garaslog.data.local.entity.BalanceCheckEntity
 import io.github.omii623.garaslog.data.local.entity.BankLoanEntity
 import io.github.omii623.garaslog.data.local.entity.BankLoanEventEntity
 import io.github.omii623.garaslog.data.local.entity.BudgetEntity
@@ -51,8 +53,9 @@ import java.time.LocalDate
         LoanEntity::class,
         BankLoanEntity::class,
         BankLoanEventEntity::class,
+        BalanceCheckEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -66,6 +69,7 @@ abstract class CashDatabase : RoomDatabase() {
     abstract fun budgetDao(): BudgetDao
     abstract fun loanDao(): LoanDao
     abstract fun bankLoanDao(): BankLoanDao
+    abstract fun balanceCheckDao(): BalanceCheckDao
 
     companion object {
         private const val NAME = "cashapp.db"
@@ -211,7 +215,28 @@ object Migrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+    /**
+     * v5 → v6: egyenleg-egyeztetés. Új `balance_checks` tábla, és a tételek opcionálisan egy egyeztetéshez
+     * tartozhatnak (transactions.balanceCheckId, törléskor NULL). A meglévő tételeké NULL marad.
+     */
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `balance_checks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`accountId` INTEGER NOT NULL, `date` INTEGER NOT NULL, `expectedMinor` INTEGER NOT NULL, " +
+                    "`actualMinor` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, " +
+                    "FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_balance_checks_accountId` ON `balance_checks` (`accountId`)")
+            db.execSQL(
+                "ALTER TABLE `transactions` ADD COLUMN `balanceCheckId` INTEGER DEFAULT NULL " +
+                    "REFERENCES `balance_checks`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL"
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_transactions_balanceCheckId` ON `transactions` (`balanceCheckId`)")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 }
 
 class Converters {

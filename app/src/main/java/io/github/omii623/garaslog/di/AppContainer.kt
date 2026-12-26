@@ -11,6 +11,7 @@ import io.github.omii623.garaslog.data.repository.CategoryRepository
 import io.github.omii623.garaslog.data.repository.CurrencyRepository
 import io.github.omii623.garaslog.data.repository.ExchangeRateRepository
 import io.github.omii623.garaslog.data.repository.LoanRepository
+import io.github.omii623.garaslog.data.repository.ReconcileRepository
 import io.github.omii623.garaslog.data.repository.RecurringRepository
 import io.github.omii623.garaslog.data.repository.ReportRepository
 import io.github.omii623.garaslog.data.repository.TransactionRepository
@@ -75,6 +76,7 @@ class AppContainer(context: Context) {
     val exchangeRateRepository = ExchangeRateRepository(database.exchangeRateDao(), database.currencyDao())
     val transactionRepository = TransactionRepository(database.transactionDao())
     val recurringRepository = RecurringRepository(database)
+    val reconcileRepository = ReconcileRepository(database)
     val reportRepository = ReportRepository(database.transactionDao())
     val loanRepository = LoanRepository(database)
     val bankLoanRepository = BankLoanRepository(database)
