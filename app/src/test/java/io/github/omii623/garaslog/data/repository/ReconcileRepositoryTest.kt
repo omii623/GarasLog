@@ -114,7 +114,7 @@ class ReconcileRepositoryTest {
     @Test fun `a jövőbeli tétel nem számít bele`() = runBlocking {
         insert(TransactionType.EXPENSE, 50_000, today.plusDays(3))
         assertEquals(84_300L, asOf(cash))
-        assertEquals(1, accounts.observeCountAfter(cash, today).first())
+        assertEquals(1, repository.observeCountAfter(cash, today).first())
         save(draft(80_000))
         assertEquals(80_000L, asOf(cash))
         assertEquals(30_000L, accounts.observeWithBalance(cash).first()?.balanceMinor)

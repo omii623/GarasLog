@@ -19,21 +19,29 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -42,7 +50,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import io.github.omii623.garaslog.R
 import io.github.omii623.garaslog.domain.model.TransactionType
+import io.github.omii623.garaslog.ui.AppViewModelProvider
 import io.github.omii623.garaslog.ui.TestTags
 import io.github.omii623.garaslog.ui.account.AccountDetailRoute
 import io.github.omii623.garaslog.ui.account.AccountEditRoute
@@ -67,6 +77,9 @@ import io.github.omii623.garaslog.ui.loan.LoansRoute
 import io.github.omii623.garaslog.ui.lock.PinSetupMode
 import io.github.omii623.garaslog.ui.lock.PinSetupRoute
 import io.github.omii623.garaslog.ui.more.MoreScreen
+import io.github.omii623.garaslog.ui.reconcile.ReconcileAllRoute
+import io.github.omii623.garaslog.ui.reconcile.ReconcileRoute
+import io.github.omii623.garaslog.ui.reconcile.ReconcileUndoViewModel
 import io.github.omii623.garaslog.ui.recurring.RecurringRoute
 import io.github.omii623.garaslog.ui.recurring.RuleEditRoute
 import io.github.omii623.garaslog.ui.reports.ReportsRoute
@@ -116,7 +129,17 @@ fun CashApp(
     val currentRoute = backStack?.destination?.route
     val showBottomBar = TopLevelDestination.entries.any { it.route == currentRoute }
 
+    // Az egyeztetés utáni üzenet azon az oldalon jelenik meg, ahova a mentés után visszajutunk.
+    val reconcileUndo: ReconcileUndoViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val snackbar = remember { SnackbarHostState() }
+    ReconcileMessage(reconcileUndo, snackbar)
+    val onReconciled: (List<Long>) -> Unit = {
+        reconcileUndo.onSaved(it)
+        navController.popBackStack()
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         // A testTag-ek resource-id-ként is látszanak → a Maestro flow-k `id:`-vel, nyelvtől függetlenül érik el őket.
         modifier = Modifier.semantics { testTagsAsResourceId = true },
         bottomBar = {
@@ -163,6 +186,7 @@ fun CashApp(
                         onExchange = { navController.navigate(Routes.EXCHANGE_NEW) },
                         onTransaction = { navController.navigate(Routes.openRow(it)) },
                         onPending = { navController.navigate(Routes.RECURRING) },
+                        onReconcile = { navController.navigate(Routes.RECONCILE_ALL) { launchSingleTop = true } },
                     )
                 )
             }
@@ -211,13 +235,31 @@ fun CashApp(
                     onBack = { navController.popBackStack() },
                     onOpen = { navController.navigate(Routes.accountDetail(it)) },
                     onNew = { navController.navigate(Routes.ACCOUNT_NEW) },
+                    onReconcileAll = { navController.navigate(Routes.RECONCILE_ALL) { launchSingleTop = true } },
                 )
+            }
+            composable(
+                Routes.RECONCILE,
+                arguments = listOf(
+                    navArgument(Routes.ARG_ACCOUNT) { type = NavType.LongType; defaultValue = -1L },
+                    navArgument(Routes.ARG_ID) { type = NavType.LongType; defaultValue = -1L },
+                ),
+            ) {
+                ReconcileRoute(
+                    onBack = { navController.popBackStack() },
+                    onSaved = onReconciled,
+                    onPending = { navController.navigate(Routes.RECURRING) },
+                )
+            }
+            composable(Routes.RECONCILE_ALL) {
+                ReconcileAllRoute(onBack = { navController.popBackStack() }, onSaved = onReconciled)
             }
             composable(Routes.ACCOUNT_DETAIL, arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.LongType })) { entry ->
                 val id = entry.arguments?.getLong(Routes.ARG_ID) ?: -1L
                 AccountDetailRoute(
                     onBack = { navController.popBackStack() },
                     onEdit = { navController.navigate(Routes.accountEdit(id)) },
+                    onReconcile = { navController.navigate(Routes.reconcile(id)) { launchSingleTop = true } },
                     onTransaction = { navController.navigate(Routes.openRow(it)) },
                 )
             }
@@ -389,5 +431,19 @@ private fun BottomNavigationBar(currentRoute: String?, navController: NavHostCon
                 modifier = Modifier.testTag(TestTags.nav(dest.route)),
             )
         }
+    }
+}
+
+/** „Rendben, a számla egyezik · Visszavonás”. */
+@Composable
+private fun ReconcileMessage(viewModel: ReconcileUndoViewModel, snackbar: SnackbarHostState) {
+    val finished by viewModel.finished.collectAsStateWithLifecycle()
+    val ids = finished ?: return
+    val text = if (ids.size == 1) stringResource(R.string.chk_done) else pluralStringResource(R.plurals.chk_all_done, ids.size, ids.size)
+    val undo = stringResource(R.string.chk_undo)
+    LaunchedEffect(ids) {
+        val result = snackbar.showSnackbar(text, undo, duration = SnackbarDuration.Long)
+        if (result == SnackbarResult.ActionPerformed) viewModel.undo(ids)
+        viewModel.onMessageGone(ids)
     }
 }

@@ -5,7 +5,6 @@ import io.github.omii623.garaslog.data.local.CashDatabase
 import io.github.omii623.garaslog.data.local.entity.AccountEntity
 import io.github.omii623.garaslog.data.local.model.AccountWithBalance
 import kotlinx.coroutines.flow.Flow
-import java.time.LocalDate
 
 /**
  * Számlák kezelése.
@@ -24,14 +23,6 @@ class AccountRepository(private val db: CashDatabase) {
     fun observeAllWithBalance(): Flow<List<AccountWithBalance>> = accountDao.observeAllWithBalance()
 
     fun observeWithBalance(id: Long): Flow<AccountWithBalance?> = accountDao.observeWithBalance(id)
-
-    /** A számla egyenlege a [date] nap végén, a későbbi tételek nélkül. */
-    fun observeWithBalanceAsOf(id: Long, date: LocalDate): Flow<AccountWithBalance?> = accountDao.observeWithBalanceAsOf(id, date)
-
-    fun observeActiveWithBalanceAsOf(date: LocalDate): Flow<List<AccountWithBalance>> = accountDao.observeActiveWithBalanceAsOf(date)
-
-    /** Hány tétele van a számlának a [date] nap után. */
-    fun observeCountAfter(id: Long, date: LocalDate): Flow<Int> = accountDao.observeCountAfter(id, date)
 
     fun observeActive(): Flow<List<AccountEntity>> = accountDao.observeActive()
 

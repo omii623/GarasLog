@@ -6,6 +6,7 @@ import io.github.omii623.garaslog.data.local.entity.AccountEntity
 import io.github.omii623.garaslog.data.local.entity.BalanceCheckEntity
 import io.github.omii623.garaslog.data.local.entity.ExchangeDetailEntity
 import io.github.omii623.garaslog.data.local.entity.TransactionEntity
+import io.github.omii623.garaslog.data.local.model.AccountWithBalance
 import io.github.omii623.garaslog.domain.model.RateSource
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.domain.reconcile.ReconcileCalculator
@@ -56,6 +57,14 @@ class ReconcileRepository(private val db: CashDatabase) {
         /** Az egyenleg közben megváltozott: semmi nem került be, a felhasználó nézze át újra. */
         data object BalanceChanged : Result
     }
+
+    /** A számla egyenlege a [date] nap végén, a későbbi tételek nélkül. */
+    fun observeAccount(id: Long, date: LocalDate): Flow<AccountWithBalance?> = accountDao.observeWithBalanceAsOf(id, date)
+
+    fun observeActiveAccounts(date: LocalDate): Flow<List<AccountWithBalance>> = accountDao.observeActiveWithBalanceAsOf(date)
+
+    /** Hány tétele van a számlának a [date] nap után. */
+    fun observeCountAfter(id: Long, date: LocalDate): Flow<Int> = accountDao.observeCountAfter(id, date)
 
     fun observeLastDate(accountId: Long): Flow<LocalDate?> = checkDao.observeLastDate(accountId)
 

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.omii623.garaslog.data.repository.AccountRepository
 import io.github.omii623.garaslog.data.repository.CurrencyRepository
+import io.github.omii623.garaslog.data.repository.ReconcileRepository
 import io.github.omii623.garaslog.data.repository.TransactionRepository
 import io.github.omii623.garaslog.data.settings.SettingsRepository
 import io.github.omii623.garaslog.domain.money.MoneyFormatter
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDate
 
 data class AccountDetailUiState(
     val isLoading: Boolean = true,
@@ -23,6 +25,8 @@ data class AccountDetailUiState(
     val isArchived: Boolean = false,
     val initialBalance: String = "",
     val transactions: List<TransactionRowUi> = emptyList(),
+    /** Az utolsó egyeztetés napja (null: még nem volt). */
+    val lastCheck: LocalDate? = null,
 )
 
 /** Egy számla: egyenleg + a saját tételei (a bejövő váltásokkal együtt). */
@@ -32,6 +36,7 @@ class AccountDetailViewModel(
     currencyRepository: CurrencyRepository,
     transactionRepository: TransactionRepository,
     settingsRepository: SettingsRepository,
+    reconcileRepository: ReconcileRepository,
 ) : ViewModel() {
 
     val uiState: StateFlow<AccountDetailUiState> = combine(
@@ -39,13 +44,15 @@ class AccountDetailViewModel(
         transactionRepository.observeForAccount(accountId),
         currencyRepository.observeCurrencies(),
         settingsRepository.hideAmounts,
-    ) { account, items, currencies, hidden ->
+        reconcileRepository.observeLastDate(accountId),
+    ) { account, items, currencies, hidden, lastCheck ->
         if (account == null) return@combine AccountDetailUiState(isLoading = false, notFound = true)
         val currency = currencies[account.account.currencyCode]
         AccountDetailUiState(
             isLoading = false,
             account = account.toItemUi(currencies, hidden),
             isArchived = account.account.isArchived,
+            lastCheck = lastCheck,
             initialBalance = when {
                 hidden -> HomeViewModel.MASK
                 currency != null -> MoneyFormatter.format(account.account.initialBalanceMinor, currency)

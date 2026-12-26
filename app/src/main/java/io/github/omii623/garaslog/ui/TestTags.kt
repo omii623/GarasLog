@@ -28,6 +28,23 @@ object TestTags {
     const val TX_NOTE = "tx_note"
     const val TX_SAVE = "tx_save"
 
+    // Egyenleg egyeztetése
+    const val REC_OPEN = "rec_open"
+    const val REC_OPEN_ALL = "rec_open_all"
+    const val REC_AMOUNT = "rec_amount"
+    const val REC_SIGN = "rec_sign"
+    const val REC_DIFFERENCE = "rec_difference"
+    const val REC_EXPLAIN = "rec_explain"
+    const val REC_SAVE = "rec_save"
+    const val REC_ADD_ITEM = "rec_add_item"
+    const val REC_REMAINING = "rec_remaining"
+    const val REC_ITEM_AMOUNT = "rec_item_amount"
+    const val REC_ITEM_SAVE = "rec_item_save"
+    const val REC_ALL_NEXT = "rec_all_next"
+    const val REC_ALL_CATEGORY = "rec_all_category"
+
+    fun recAllAmount(accountId: Long) = "rec_all_amount_$accountId"
+
     // Képernyők közös elemei
     const val BACK = "back"
 
