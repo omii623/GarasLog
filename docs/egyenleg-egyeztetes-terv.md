@@ -1,6 +1,6 @@
 # Egyenleg egyeztetése – terv
 
-Állapot: a döntések megvannak, építésre kész, 2026-12-26. Alap: `origin/develop` (fe8f506, tartalma azonos a 2.1.0-val). Alkalmazáskód még nem készült.
+Állapot: elkészült a `claude/egyenleg-egyeztetes-f17d5d` ágon, 2026-12-26. Alap: `origin/develop` (fe8f506, tartalma azonos a 2.1.0-val).
 
 **A cél:** ha egy számla eltér a tényleges pénztől, a felhasználó csak annyit írjon be, mennyi van rajta valójában. A különbséget az app számolja ki, és segít rendezni.
 
@@ -220,32 +220,32 @@ Az appnak két nyelve van: magyar (`values`) és angol (`values-en`). Mindkettő
 
 | Kulcs | Magyar | Angol |
 |---|---|---|
-| `rec_action` | Egyenleg egyeztetése | Check balance |
-| `rec_title` | Egyeztetés | Balance check |
-| `rec_last` | Utoljára egyeztetve: %1$s | Last checked: %1$s |
-| `rec_today` | Ma egyeztetve | Checked today |
-| `rec_question` | Mennyi van rajta valójában? | How much is really there? |
-| `rec_recorded` / `rec_actual` | Nyilvántartva / Valójában | Recorded / Actual |
-| `rec_difference` | Eltérés | Difference |
-| `rec_less` / `rec_more` | Ennyivel kevesebb van / Ennyivel több van | This much less / This much more |
-| `rec_match` / `rec_match_hint` | Pontosan egyezik / Nem kerül be új tétel, csak feljegyezzük, hogy ma egyeztettél. | Exact match / Nothing is added, we just note that you checked today. |
-| `rec_match_save` | Kész, egyezik | Done, it matches |
-| `rec_save_adjustment` | Rögzítés korrekcióként | Save as adjustment |
-| `rec_adjustment_hint` | A korrekció beleszámít a havi kiadásba (többletnél: bevételbe) | The adjustment counts towards monthly spending (surplus: income) |
-| `rec_explain_less` / `rec_explain_more` / `rec_explain` | Megadom, mire ment el / Megadom, honnan jött / Megadom, mi volt | Say where it went / Say where it came from / Say what it was |
-| `rec_remaining` | Még megmagyarázatlan | Still unexplained |
-| `rec_add_item` | Tétel hozzáadása | Add item |
-| `rec_rest_hint` | A maradék korrekcióként kerül be. Később is megadhatod, mi volt. | The rest is saved as an adjustment. You can explain it later. |
-| `rec_done` / `rec_undo` | Rendben, a számla egyezik. / Visszavonás | All set, the account matches. / Undo |
+| `chk_action` | Egyenleg egyeztetése | Check balance |
+| `chk_title` | Egyeztetés | Balance check |
+| `chk_last` | Utoljára egyeztetve: %1$s | Last checked: %1$s |
+| `chk_today` | Ma egyeztetve | Checked today |
+| `chk_question` | Mennyi van rajta valójában? | How much is really there? |
+| `chk_recorded` / `chk_actual` | Nyilvántartva / Valójában | Recorded / Actual |
+| `chk_difference` | Eltérés | Difference |
+| `chk_less` / `chk_more` | Ennyivel kevesebb van / Ennyivel több van | This much less / This much more |
+| `chk_match` / `chk_match_hint` | Pontosan egyezik / Nem kerül be új tétel, csak feljegyezzük, hogy ma egyeztettél. | Exact match / Nothing is added, we just note that you checked today. |
+| `chk_match_save` | Kész, egyezik | Done, it matches |
+| `chk_save_adjustment` | Rögzítés korrekcióként | Save as adjustment |
+| `chk_adjustment_hint` | A korrekció beleszámít a havi kiadásba (többletnél: bevételbe) | The adjustment counts towards monthly spending (surplus: income) |
+| `chk_explain_less` / `chk_explain_more` / `chk_explain` | Megadom, mire ment el / Megadom, honnan jött / Megadom, mi volt | Say where it went / Say where it came from / Say what it was |
+| `chk_remaining` | Még megmagyarázatlan | Still unexplained |
+| `chk_add_item` | Tétel hozzáadása | Add item |
+| `chk_rest_hint` | A maradék korrekcióként kerül be. Később is megadhatod, mi volt. | The rest is saved as an adjustment. You can explain it later. |
+| `chk_done` / `chk_undo` | Rendben, a számla egyezik. / Visszavonás | All set, the account matches. / Undo |
 | `tx_adjustment` | Korrekció | Adjustment |
-| `rec_pending` (plurals) | %1$d tétel jóváhagyásra vár ezen a számlán | %1$d item(s) awaiting approval on this account |
-| `rec_future` (plurals) | %1$d jövőbeli tétel nem számít bele | %1$d future item(s) not included |
-| `rec_later_check` | Van későbbi egyeztetés is (%1$s). Az akkori egyenleg is elmozdul. | There is a later check (%1$s). That balance will shift too. |
-| `rec_changed` | Az egyenleg közben megváltozott. Nézd át újra. | The balance has changed. Please review it. |
-| `rec_hidden` | Az összegek el vannak rejtve. A szem ikonnal csak ezen a képernyőn jelennek meg. | Amounts are hidden. The eye icon shows them on this screen only. |
-| `rec_transfer` | Átvezetés | Transfer |
-| `rec_all_title` / `rec_all_hint` | Számlák egyeztetése / Írd be, amelyiket megszámoltad. A többi kimarad. | Check accounts / Fill in the ones you counted. The rest are skipped. |
-| `rec_all_same` / `rec_all_save` | Mindet ugyanoda? / Mind rögzítése | Same for all? / Save all |
+| `chk_pending` (plurals) | %1$d tétel jóváhagyásra vár ezen a számlán | %1$d item(s) awaiting approval on this account |
+| `chk_future` (plurals) | %1$d jövőbeli tétel nem számít bele | %1$d future item(s) not included |
+| `chk_later_check` | Van későbbi egyeztetés is (%1$s). Az akkori egyenleg is elmozdul. | There is a later check (%1$s). That balance will shift too. |
+| `chk_changed` | Az egyenleg közben megváltozott. Nézd át újra. | The balance has changed. Please review it. |
+| `chk_hidden` | Az összegek el vannak rejtve. A szem ikonnal csak ezen a képernyőn jelennek meg. | Amounts are hidden. The eye icon shows them on this screen only. |
+| `chk_transfer` | Átvezetés | Transfer |
+| `chk_all_title` / `chk_all_hint` | Számlák egyeztetése / Írd be, amelyiket megszámoltad. A többi kimarad. | Check accounts / Fill in the ones you counted. The rest are skipped. |
+| `chk_all_same` / `chk_all_save` | Mindet ugyanoda? / Mind rögzítése | Same for all? / Save all |
 
 ### 6.6 Tesztek
 
