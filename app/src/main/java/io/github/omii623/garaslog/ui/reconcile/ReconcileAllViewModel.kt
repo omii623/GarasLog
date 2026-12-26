@@ -68,6 +68,8 @@ data class ReconcileAllRowUi(
     val direction: DiffDirection?,
     /** Hova kerül az eltérés; null: korrekció. */
     val target: CategoryOption?,
+    /** Van a választott napnál későbbi egyeztetés, és az akkori egyenleg is elmozdul. */
+    val laterCheck: LocalDate? = null,
 )
 
 /** Kategóriaválasztó lap: egy számlához ([accountId]) vagy az összes hiányhoz (null). */
@@ -105,10 +107,14 @@ class ReconcileAllViewModel(
         val text: String,
         val actualMinor: Long?,
         val target: CategoryEntity?,
+        val lastCheck: LocalDate?,
     ) {
         val id: Long get() = source.account.id
         val differenceMinor: Long? = actualMinor?.let { ReconcileCalculator.difference(source.balanceMinor, it) }
     }
+
+    /** A számlák állapota a [date] nap végén, és hogy melyiket mikor egyeztették utoljára. */
+    private data class Balances(val date: LocalDate, val accounts: List<AccountWithBalance>, val lastChecks: Map<Long, LocalDate>)
 
     private data class Snapshot(
         val input: Input,
@@ -127,17 +133,20 @@ class ReconcileAllViewModel(
     val saved: StateFlow<List<Long>?> = _saved
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val accounts: Flow<Pair<LocalDate, List<AccountWithBalance>>> = input.map { it.date }.distinctUntilChanged()
-        .flatMapLatest { date -> reconcileRepository.observeActiveAccounts(date).map { date to it } }
+    private val balances: Flow<Balances> = input.map { it.date }.distinctUntilChanged().flatMapLatest { date ->
+        combine(reconcileRepository.observeActiveAccounts(date), reconcileRepository.observeLastDates()) { accounts, checks ->
+            Balances(date, accounts, checks)
+        }
+    }
 
     private val snapshot: StateFlow<Snapshot?> = combine(
         input,
-        accounts,
+        balances,
         currencyRepository.observeCurrencies(),
         combine(CategoryType.entries.map { categoryRepository.observeCategories(it) }) { lists -> lists.flatMap { it } },
         hideAmounts,
-    ) { input, (date, accounts), currencies, categories, hide ->
-        val rows = accounts.mapNotNull { a -> currencies[a.account.currencyCode]?.let { row(a, it, input, categories) } }
+    ) { input, (date, accounts, lastChecks), currencies, categories, hide ->
+        val rows = accounts.mapNotNull { a -> currencies[a.account.currencyCode]?.let { row(a, it, input, categories, lastChecks[a.account.id]) } }
         Snapshot(input, date, rows, categories, hide)
     }.runningFold<Snapshot, Snapshot?>(null) { previous, new ->
         when {
@@ -153,17 +162,23 @@ class ReconcileAllViewModel(
     val uiState: StateFlow<ReconcileAllUiState> = snapshot.map { it?.let(::build) ?: ReconcileAllUiState() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReconcileAllUiState())
 
-    private fun row(source: AccountWithBalance, currency: Currency, input: Input, categories: List<CategoryEntity>): Row {
+    private fun row(
+        source: AccountWithBalance,
+        currency: Currency,
+        input: Input,
+        categories: List<CategoryEntity>,
+        lastCheck: LocalDate?,
+    ): Row {
         val id = source.account.id
         val text = input.amounts[id].orEmpty()
-        val actual = ReconcileFormat.parseActual(text, currency)
+        val actual = ReconcileFormat.parseActual(text, currency, source.balanceMinor)
         val isIncome = actual != null && actual > source.balanceMinor
         val type = if (isIncome) CategoryType.INCOME else CategoryType.EXPENSE
         val common = input.commonCategoryId.takeUnless { isIncome }
         val override = categories.find { it.id == input.overrides[id] }
         // Ha az összeg átírása után az eltérés iránya megfordult, a korábban választott kategória már nem illik rá.
         val targetId = if (id in input.overrides && (override == null || override.type == type)) override?.id else common
-        return Row(source, currency, text, actual, categories.find { it.id == targetId })
+        return Row(source, currency, text, actual, categories.find { it.id == targetId }, lastCheck)
     }
 
     // ------------------------------------------------------------------ műveletek
@@ -262,12 +277,14 @@ class ReconcileAllViewModel(
                 color = account.color,
                 currencySymbol = row.currency.symbol,
                 amountText = row.text,
-                amountError = ReconcileFormat.isInvalid(row.text, row.currency),
+                amountError = ReconcileFormat.isInvalid(row.text, row.currency, row.source.balanceMinor),
                 expectedText = ReconcileFormat.money(row.source.balanceMinor, row.currency, hidden),
                 actualText = row.actualMinor?.let { ReconcileFormat.money(it, row.currency) }.orEmpty(),
                 differenceText = row.differenceMinor?.let { ReconcileFormat.money(it, row.currency, hidden, plus = true) }.orEmpty(),
                 direction = row.differenceMinor?.let { ReconcileFormat.direction(it, hidden) },
                 target = row.target?.toOption(),
+                // Ha nincs eltérés, nem készül tétel, így a későbbi egyenleg sem változik.
+                laterCheck = row.lastCheck?.takeIf { it.isAfter(s.date) && (row.differenceMinor ?: 0L) != 0L },
             )
         }
         return ReconcileAllUiState(

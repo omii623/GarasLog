@@ -694,6 +694,8 @@
     <string name="chk_hidden">Az összegek el vannak rejtve. A szem ikonnal csak ezen a képernyőn jelennek meg.</string>
     <string name="chk_done">Rendben, a számla egyezik.</string>
     <string name="chk_undo">Visszavonás</string>
+    <string name="chk_undo_failed">Nem sikerült visszavonni.</string>
+    <string name="chk_undo_retry">Újra</string>
     <string name="chk_all_title">Számlák egyeztetése</string>
     <string name="chk_all_hint">Írd be, amelyiket megszámoltad. A többi kimarad.</string>
     <string name="chk_all_recorded">Eddig: %1$s</string>

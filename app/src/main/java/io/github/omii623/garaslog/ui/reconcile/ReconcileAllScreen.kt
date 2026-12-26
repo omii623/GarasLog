@@ -65,6 +65,7 @@ import io.github.omii623.garaslog.ui.components.CategoryBadge
 import io.github.omii623.garaslog.ui.components.CategorySymbol
 import io.github.omii623.garaslog.ui.components.DateField
 import io.github.omii623.garaslog.ui.components.SaveErrorDialog
+import io.github.omii623.garaslog.ui.components.formatDate
 import io.github.omii623.garaslog.ui.theme.CashTheme
 import io.github.omii623.garaslog.ui.transaction.CategoryGrid
 import io.github.omii623.garaslog.ui.transaction.CategoryOption
@@ -202,6 +203,9 @@ private fun EnterRow(row: ReconcileAllRowUi, actions: ReconcileAllActions) = Rec
                     Text(row.differenceText, color = color, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                 }
             }
+        }
+        row.laterCheck?.let {
+            HintText(stringResource(R.string.chk_later_check, formatDate(it, R.string.fmt_short_date)), Modifier.padding(top = 8.dp))
         }
     }
 }

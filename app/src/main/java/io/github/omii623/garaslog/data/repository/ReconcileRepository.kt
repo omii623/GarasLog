@@ -12,6 +12,7 @@ import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.domain.reconcile.ReconcileCalculator
 import io.github.omii623.garaslog.domain.reconcile.SettleKind
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import kotlin.math.absoluteValue
 
@@ -67,6 +68,10 @@ class ReconcileRepository(private val db: CashDatabase) {
     fun observeCountAfter(id: Long, date: LocalDate): Flow<Int> = accountDao.observeCountAfter(id, date)
 
     fun observeLastDate(accountId: Long): Flow<LocalDate?> = checkDao.observeLastDate(accountId)
+
+    /** Számlánként a legutóbbi egyeztetés napja. */
+    fun observeLastDates(): Flow<Map<Long, LocalDate>> =
+        checkDao.observeLastDates().map { checks -> checks.associate { it.accountId to it.lastDate } }
 
     /** Az aktív számlák bármelyikének legutóbbi egyeztetése. */
     fun observeLastDateOfAny(): Flow<LocalDate?> = checkDao.observeLastDateOfAny()

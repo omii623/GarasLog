@@ -169,7 +169,7 @@ class ReconcileViewModelTest : ReconcileTestBase() {
         assertEquals(listOf(71_850L, 612_480L, 25_000L), listOf(cash, bank, euro).map { balance(it) })
         assertEquals(TransactionType.INCOME, rows(euro).single().type)
         val undo = ReconcileUndoViewModel(repository).watched()
-        undo.undo(ids)
+        undo.undo(ReconcileUndoViewModel.Message(ids))
         withTimeout(TIMEOUT) { db.transactionDao().observeForAccount(cash).first { it.isEmpty() } }
         assertEquals(84_300L, balance(cash))
     }
@@ -410,12 +410,97 @@ class ReconcileViewModelTest : ReconcileTestBase() {
     @Test fun `a visszavonás üzenete csak új egyeztetésnél jelenik meg`() {
         val vm = ReconcileUndoViewModel(repository).watched()
         vm.onSaved(emptyList())
-        assertNull(vm.finished.value)
+        assertNull(vm.message.value)
         vm.onSaved(listOf(1L))
+        val first = checkNotNull(vm.message.value)
         vm.onSaved(listOf(2L))
-        vm.onMessageGone(listOf(1L)) // egy régebbi üzenet eltűnése nem viszi el az újat
-        assertEquals(listOf(2L), vm.finished.value)
-        vm.onMessageGone(listOf(2L))
-        assertNull(vm.finished.value)
+        vm.onMessageGone(first) // egy régebbi üzenet eltűnése nem viszi el az újat
+        val second = checkNotNull(vm.message.value)
+        assertEquals(listOf(2L), second.checkIds)
+        vm.onMessageGone(second)
+        assertNull(vm.message.value)
+    }
+
+    @Test fun `sikertelen visszavonásnál semmi nem törlődik, és újra lehet próbálni`() = runBlocking {
+        val saved = repository.save(listOf(ReconcileRepository.Draft(cash, today, 84_300, 80_000))) as ReconcileRepository.Result.Saved
+        val sql = db.openHelper.writableDatabase
+        sql.execSQL("CREATE TRIGGER fail_undo BEFORE DELETE ON balance_checks BEGIN SELECT RAISE(ABORT, 'teszthiba'); END")
+        val vm = ReconcileUndoViewModel(repository).watched()
+        vm.onSaved(saved.checkIds)
+        repeat(2) { attempt ->
+            val message = checkNotNull(vm.message.value)
+            assertEquals(attempt, message.failedAttempts)
+            vm.undo(message)
+            vm.onMessageGone(message)
+            assertEquals(saved.checkIds, vm.message.await { it?.failedAttempts == attempt + 1 }?.checkIds)
+            assertEquals(80_000L, balance(cash))
+        }
+        sql.execSQL("DROP TRIGGER fail_undo")
+        val message = checkNotNull(vm.message.value)
+        vm.undo(message)
+        vm.onMessageGone(message)
+        withTimeout(TIMEOUT) { db.transactionDao().observeForAccount(cash).first { it.isEmpty() } }
+        assertEquals(84_300L, balance(cash))
+        assertNull(vm.message.value)
+    }
+
+    @Test fun `számjegy nélküli beírás hibás, az üres mező és az árva előjel csak hiányzik`() = runBlocking {
+        val huf = checkNotNull(currencies.observeCurrencies().first()["HUF"])
+        listOf(".", ",", "-.", "abc").forEach { assertTrue(it, ReconcileFormat.isInvalid(it, huf, 0)) }
+        listOf("", "  ", "-", "−", "0", "-500").forEach { assertFalse(it, ReconcileFormat.isInvalid(it, huf, 0)) }
+        val vm = all()
+        vm.uiState.await { it.rows.size == 3 }
+        vm.onAmountChange(cash, ".")
+        vm.onAmountChange(bank, "600000")
+        val state = vm.uiState.await { s -> s.rows.any { it.direction != null } }
+        assertTrue(state.rows.first().amountError)
+        assertFalse(state.canContinue)
+    }
+
+    @Test fun `számolhatatlanul nagy nyilvántartott egyenlegnél hibát jelez, nem omlik össze`() = runBlocking {
+        val huge = account("Elírt", "HUF", Long.MAX_VALUE)
+        val vm = single(huge)
+        vm.onAmountChange("-2")
+        assertNull(vm.uiState.await { it.amountError }.direction)
+        val all = all()
+        all.uiState.await { it.rows.size == 4 }
+        all.onAmountChange(huge, "-2")
+        assertFalse(all.uiState.await { s -> s.rows.any { it.amountError } }.canContinue)
+    }
+
+    @Test fun `rejtett összegeknél a tétel-lap iránya és a felvett tétel összege sem árulkodik`() = runBlocking {
+        hide.value = true
+        val vm = single()
+        vm.onAmountChange("90000") // többlet
+        vm.uiState.await { it.direction == DiffDirection.HIDDEN }
+        vm.onExplain()
+        assertEquals(SettleKind.EXPENSE, vm.uiState.await { it.sheet != null }.sheet?.kind)
+        vm.onItemTransfer()
+        assertEquals(SettleKind.TRANSFER_OUT, vm.uiState.await { it.sheet?.kind?.isTransfer == true }.sheet?.kind)
+        vm.onCloseSheet()
+        vm.onToggleReveal()
+        vm.uiState.await { !it.amountsHidden && it.sheet == null }
+        vm.onOpenSheet()
+        assertEquals(SettleKind.INCOME, vm.uiState.await { it.sheet != null }.sheet?.kind)
+        vm.onItemCategory(salary)
+        vm.onAddItem()
+        assertEquals("+5\u00A0700\u00A0Ft", vm.uiState.await { it.items.size == 1 }.items.single().amountText)
+        vm.onToggleReveal()
+        assertEquals(HomeViewModel.MASK, vm.uiState.await { it.amountsHidden }.items.single().amountText)
+    }
+
+    @Test fun `több számla - csak az eltérő számlánál szól a későbbi egyeztetésről`() = runBlocking {
+        val drafts = listOf(ReconcileRepository.Draft(cash, today, 84_300, 84_300), ReconcileRepository.Draft(bank, today, 612_480, 612_480))
+        repository.save(drafts)
+        val vm = all()
+        vm.uiState.await { it.rows.size == 3 }
+        vm.onAmountChange(cash, "80000")
+        vm.onAmountChange(bank, "612480")
+        vm.onAmountChange(euro, "100")
+        val sameDay = vm.uiState.await { it.filled.size == 3 }
+        assertTrue(sameDay.rows.all { it.laterCheck == null })
+        vm.onDateSelect(today.minusDays(3))
+        val earlier = vm.uiState.await { it.date == today.minusDays(3) && it.rows.first().laterCheck != null }
+        assertEquals(listOf(today, null, null), earlier.rows.map { it.laterCheck })
     }
 }

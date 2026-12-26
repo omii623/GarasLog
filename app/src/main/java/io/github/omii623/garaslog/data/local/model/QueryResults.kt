@@ -72,6 +72,9 @@ data class RuleItem(
     val bankLoanIcon: String? = null,
 )
 
+/** Egy számla legutóbbi egyeztetésének napja. */
+data class LastCheck(val accountId: Long, val lastDate: LocalDate)
+
 /** Összeg kategóriánként és pénznemenként. */
 data class CategoryCurrencyTotal(
     val categoryId: Long,

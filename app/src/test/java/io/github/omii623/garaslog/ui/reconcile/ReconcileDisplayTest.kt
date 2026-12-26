@@ -46,8 +46,9 @@ class ReconcileDisplayTest : ReconcileTestBase() {
         check(today, 84_300)
         assertEquals(0, vm.uiState.await { it.daysSinceCheck != 26 }.daysSinceCheck)
         listOf(cash, bank, euro).forEach { accounts.setArchived(it, true) }
-        val archived = vm.uiState.await { !it.canReconcile }
-        assertNull(archived.daysSinceCheck)
+        // A két érték külön lekérdezésből jön, bármelyik érkezhet előbb.
+        val archived = vm.uiState.await { !it.canReconcile && it.daysSinceCheck == null }
+        assertFalse(archived.isLoading)
     }
 
     @Test fun `számla oldala - utolsó egyeztetés és a korrekció sora`() = runBlocking {

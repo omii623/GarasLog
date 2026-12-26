@@ -157,7 +157,7 @@ class ReconcileViewModel(
     /** Minden, amiből az állapot és a mentendő adat is készül. */
     private data class Snapshot(val input: Input, val data: AccountData, val lookups: Lookups, val account: AccountEntity, val currency: Currency) {
         val hidden: Boolean = lookups.hideAmounts && !input.revealed
-        val actualMinor: Long? = ReconcileFormat.parseActual(input.amountText, currency)
+        val actualMinor: Long? = ReconcileFormat.parseActual(input.amountText, currency, data.expectedMinor)
         val differenceMinor: Long? = input.adjustmentMinor ?: actualMinor?.let { ReconcileCalculator.difference(data.expectedMinor, it) }
         val remainingMinor: Long = ReconcileCalculator.remaining(differenceMinor ?: 0, input.items.map { it.effectMinor })
         val otherAccounts: List<AccountEntity> = lookups.accounts.filter { it.id != account.id && it.currencyCode == account.currencyCode }
@@ -227,8 +227,8 @@ class ReconcileViewModel(
         input.update {
             it.copy(
                 sheet = SheetInput(
-                    kind = if (rest > 0) SettleKind.INCOME else SettleKind.EXPENSE,
-                    // Rejtett összegeknél a kitöltés elárulná az eltérést.
+                    // Rejtett összegeknél az előre választott irány és a kitöltés is elárulná az eltérést.
+                    kind = if (rest > 0 && !s.hidden) SettleKind.INCOME else SettleKind.EXPENSE,
                     amountText = if (rest == 0L || s.hidden) "" else AmountParser.toEditText(rest.absoluteValue, s.currency.decimals),
                     date = it.date,
                 ),
@@ -244,10 +244,11 @@ class ReconcileViewModel(
         if (kind == it.kind) it else it.copy(kind = kind, categoryId = null, subcategoryId = null, showErrors = false)
     }
 
-    /** Az „Átvezetés” fül: az irányt a maradék előjele adja, de átállítható. */
+    /** Az „Átvezetés” fül: az irányt a maradék előjele adja (rejtett összegeknél nem), de átállítható. */
     fun onItemTransfer() {
         if (input.value.sheet?.kind?.isTransfer != false) return
-        onItemKind(if ((snapshot.value?.remainingMinor ?: 0) > 0) SettleKind.TRANSFER_IN else SettleKind.TRANSFER_OUT)
+        val incoming = snapshot.value?.let { !it.hidden && it.remainingMinor > 0 } == true
+        onItemKind(if (incoming) SettleKind.TRANSFER_IN else SettleKind.TRANSFER_OUT)
     }
 
     fun onItemAmount(text: String) = updateSheet { it.copy(amountText = text) }
@@ -354,7 +355,7 @@ class ReconcileViewModel(
             date = s.input.date,
             today = today,
             amountText = s.input.amountText,
-            amountError = ReconcileFormat.isInvalid(s.input.amountText, s.currency),
+            amountError = ReconcileFormat.isInvalid(s.input.amountText, s.currency, s.data.expectedMinor),
             canReveal = s.lookups.hideAmounts,
             amountsHidden = s.hidden,
             expectedText = money(s.data.expectedMinor),
@@ -381,7 +382,8 @@ class ReconcileViewModel(
         val subcategory = s.lookups.subcategories.find { it.id == subcategoryId }
         val title = if (kind.isTransfer) s.otherAccounts.find { it.id == otherAccountId }?.name.orEmpty()
         else listOfNotNull(category?.name, subcategory?.name).joinToString(" · ")
-        return SettleItemUi(kind, title, category?.icon, category?.color, date, note, ReconcileFormat.money(effectMinor, s.currency, plus = true))
+        val amount = ReconcileFormat.money(effectMinor, s.currency, s.hidden, plus = true)
+        return SettleItemUi(kind, title, category?.icon, category?.color, date, note, amount)
     }
 
     private fun SheetInput.toUi(s: Snapshot): ItemSheetUi {

@@ -9,14 +9,15 @@ import io.github.omii623.garaslog.ui.home.HomeViewModel
 /** Az egy- és a többszámlás egyeztetés közös szabályai. */
 internal object ReconcileFormat {
 
-    /** A beírt tényleges egyenleg. Az üres mező (és az árva előjel) nem 0, hanem hiányzó érték. */
-    fun parseActual(text: String, currency: Currency): Long? {
-        if (text.none { it.isDigit() }) return null
+    /** A beírt tényleges egyenleg, ha az [expectedMinor] nyilvántartott egyenleggel összevethető. Az üres mező nem 0, hanem hiányzó érték. */
+    fun parseActual(text: String, currency: Currency, expectedMinor: Long): Long? {
+        if (text.none { it.isDigit() } || !ReconcileCalculator.isComparable(expectedMinor)) return null
         return AmountParser.parseSignedAmount(text, currency.decimals)?.takeIf(ReconcileCalculator::isAcceptable)
     }
 
-    /** Van valami beírva, de nem érvényes összeg. */
-    fun isInvalid(text: String, currency: Currency): Boolean = text.any { it.isDigit() } && parseActual(text, currency) == null
+    /** Van valami beírva (az árva előjel még nem számít), de nem érvényes összeg. */
+    fun isInvalid(text: String, currency: Currency, expectedMinor: Long): Boolean =
+        text.any { !it.isWhitespace() && it != '-' && it != '−' } && parseActual(text, currency, expectedMinor) == null
 
     /** A „±” gomb: nem minden számbillentyűzeten van mínusz. */
     fun toggleSign(text: String): String {

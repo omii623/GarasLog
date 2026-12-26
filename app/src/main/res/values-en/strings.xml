@@ -693,6 +693,8 @@
     <string name="chk_hidden">Amounts are hidden. The eye icon shows them on this screen only.</string>
     <string name="chk_done">All set, the account matches.</string>
     <string name="chk_undo">Undo</string>
+    <string name="chk_undo_failed">Could not undo.</string>
+    <string name="chk_undo_retry">Retry</string>
     <string name="chk_all_title">Check accounts</string>
     <string name="chk_all_hint">Fill in the ones you counted. The rest are skipped.</string>
     <string name="chk_all_recorded">So far: %1$s</string>

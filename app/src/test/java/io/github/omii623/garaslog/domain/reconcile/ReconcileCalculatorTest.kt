@@ -37,5 +37,8 @@ class ReconcileCalculatorTest {
     @Test fun `irreálisan nagy összeg nem fogadható el`() {
         assertTrue(ReconcileCalculator.isAcceptable(-ReconcileCalculator.MAX_AMOUNT_MINOR))
         assertFalse(ReconcileCalculator.isAcceptable(Long.MAX_VALUE))
+        assertTrue(ReconcileCalculator.isComparable(-ReconcileCalculator.MAX_AMOUNT_MINOR))
+        assertFalse(ReconcileCalculator.isComparable(Long.MAX_VALUE))
+        assertFalse(ReconcileCalculator.isComparable(Long.MIN_VALUE))
     }
 }

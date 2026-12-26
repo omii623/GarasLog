@@ -109,7 +109,7 @@ A visszavonás az egyeztetést és az összes hozzá tartozó tételt egyszerre 
 
 ### 3.7 Dátum, előzmény, emlékeztető, címletszámláló
 
-- **Dátum:** alapból ma, korábbi nap választható, jövőbeli nem. Ha van későbbi egyeztetés a számlán, figyelmeztetés jelenik meg, mert az akkori egyezés is eltolódik.
+- **Dátum:** alapból ma, korábbi nap választható, jövőbeli nem. Ha van későbbi egyeztetés a számlán, figyelmeztetés jelenik meg (több számlánál az eltérő számla sorában), mert az akkori egyezés is eltolódik.
 - **Előzmény:** az adat az első naptól gyűlik, de elsőre csak az „Utoljára egyeztetve: nov. 30.” látszik. A teljes lista későbbre marad.
 - **Emlékeztető:** későbbre, és csak kérésre bekapcsolható havi értesítésként. Addig az „Utoljára egyeztetve” sor elég.
 - **Címletszámláló:** későbbre ([vázlat](../design/egyenleg-egyeztetes/light/12-kesobb-cimletszamlalo.png)). Készpénznél kényelmes, de pénznemenként címletlista kell hozzá.
@@ -237,6 +237,7 @@ Az appnak két nyelve van: magyar (`values`) és angol (`values-en`). Mindkettő
 | `chk_add_item` | Tétel hozzáadása | Add item |
 | `chk_rest_hint` | A maradék korrekcióként kerül be. Később is megadhatod, mi volt. | The rest is saved as an adjustment. You can explain it later. |
 | `chk_done` / `chk_undo` | Rendben, a számla egyezik. / Visszavonás | All set, the account matches. / Undo |
+| `chk_undo_failed` / `chk_undo_retry` | Nem sikerült visszavonni. / Újra | Could not undo. / Retry |
 | `tx_adjustment` | Korrekció | Adjustment |
 | `chk_pending` (plurals) | %1$d tétel jóváhagyásra vár ezen a számlán | %1$d item(s) awaiting approval on this account |
 | `chk_future` (plurals) | %1$d jövőbeli tétel nem számít bele | %1$d future item(s) not included |

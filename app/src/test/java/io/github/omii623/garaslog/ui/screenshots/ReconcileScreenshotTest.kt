@@ -183,6 +183,10 @@ class ReconcileScreenshotTest {
 
     @Test fun tobb_szamla() = capture("egyeztetes_tobb_szamla") { ReconcileAllScreen(all, ReconcileAllActions()) }
 
+    @Test fun `több számlánál a későbbi egyeztetés jelzése az eltérő sorban látszik`() = capture("egyeztetes_tobb_szamla_kesobbi") {
+        ReconcileAllScreen(all.copy(rows = listOf(rows[0].copy(laterCheck = day.plusDays(9))) + rows.drop(1)), ReconcileAllActions())
+    }
+
     @Test fun tobb_szamla_nagy_betukkel() = capture("egyeztetes_tobb_szamla_nagy_betu", fontScale = 1.6f) {
         ReconcileAllScreen(all, ReconcileAllActions())
     }

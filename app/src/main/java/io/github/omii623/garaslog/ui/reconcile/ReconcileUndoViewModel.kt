@@ -3,31 +3,44 @@ package io.github.omii623.garaslog.ui.reconcile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.omii623.garaslog.data.repository.ReconcileRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * A „Rendben, a számla egyezik · Visszavonás” üzenet állapota. Az Activityhez tartozik, mert az üzenet már azon az
+ * Az egyeztetés utáni „Rendben · Visszavonás” üzenet állapota. Az Activityhez tartozik, mert az üzenet már azon az
  * oldalon jelenik meg, ahova az egyeztetés után visszajutunk (számla, számlák listája vagy főoldal).
  */
 class ReconcileUndoViewModel(private val reconcileRepository: ReconcileRepository) : ViewModel() {
 
-    private val _finished = MutableStateFlow<List<Long>?>(null)
+    /** [failedAttempts] > 0: a visszavonás nem sikerült, újra lehet próbálni. */
+    data class Message(val checkIds: List<Long>, val failedAttempts: Int = 0)
 
-    /** A most rögzített egyeztetések azonosítói; null: nincs üzenet. */
-    val finished: StateFlow<List<Long>?> = _finished
+    private val _message = MutableStateFlow<Message?>(null)
+
+    /** A megjelenítendő üzenet; null: nincs. */
+    val message: StateFlow<Message?> = _message
 
     /** Üres lista (utólagos rendezés): nincs mit visszavonni, üzenet sem kell. */
     fun onSaved(checkIds: List<Long>) {
-        _finished.value = checkIds.ifEmpty { null }
+        _message.value = checkIds.ifEmpty { null }?.let { Message(it) }
     }
 
-    fun onMessageGone(checkIds: List<Long>) {
-        _finished.compareAndSet(checkIds, null)
+    fun onMessageGone(message: Message) {
+        _message.compareAndSet(message, null)
     }
 
-    fun undo(checkIds: List<Long>) {
-        viewModelScope.launch { reconcileRepository.undo(checkIds) }
+    /** A visszavonás egy adatbázis-tranzakció: hibánál semmi nem törlődött, ezért újra felkínáljuk. */
+    fun undo(message: Message) {
+        viewModelScope.launch {
+            try {
+                reconcileRepository.undo(message.checkIds)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
+                _message.value = message.copy(failedAttempts = message.failedAttempts + 1)
+            }
+        }
     }
 }

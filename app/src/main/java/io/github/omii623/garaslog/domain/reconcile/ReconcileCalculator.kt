@@ -25,7 +25,12 @@ object ReconcileCalculator {
     /** Ennél nagyobb összeget nem fogadunk el (elírás); így a különbségek és összegek biztosan elférnek a Long-ban. */
     const val MAX_AMOUNT_MINOR = 1_000_000_000_000_000L
 
+    private const val MAX_EXPECTED_MINOR = Long.MAX_VALUE / 2
+
     fun isAcceptable(amountMinor: Long): Boolean = amountMinor in -MAX_AMOUNT_MINOR..MAX_AMOUNT_MINOR
+
+    /** A nyilvántartott egyenleggel lehet-e számolni: ezen túl az eltérés és a maradék már nem férne el a Long-ban. */
+    fun isComparable(expectedMinor: Long): Boolean = expectedMinor in -MAX_EXPECTED_MINOR..MAX_EXPECTED_MINOR
 
     /** Eltérés: negatív, ha kevesebb van a számlán a nyilvántartottnál. */
     fun difference(expectedMinor: Long, actualMinor: Long): Long = Math.subtractExact(actualMinor, expectedMinor)
