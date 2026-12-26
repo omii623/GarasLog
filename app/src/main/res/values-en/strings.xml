@@ -209,6 +209,8 @@
     <string name="set_reset_word">DELETE</string>
     <string name="set_reset_type_word">To confirm, type: %1$s</string>
     <string name="set_reset_done">All data deleted.</string>
+    <string name="set_reset_failed">Deleting the data failed. Please try again.</string>
+    <string name="set_biometric_failed">Couldn\'t turn on biometrics. Please try again.</string>
     <string name="set_version">GarasLog %1$s</string>
 
     <!-- Reports -->
@@ -314,13 +316,13 @@
     <string name="cur_msg_protected">The base currency and EUR (rate base) cannot be deleted</string>
     <string name="bk_title">Export / import</string>
     <string name="bk_json_title">Full backup (JSON)</string>
-    <string name="bk_json_text">Everything in one file: accounts, transactions, categories, recurring items, budgets, currencies and settings. You can restore everything from it, even on another phone.</string>
+    <string name="bk_json_text">Everything in one file: accounts, transactions, categories, recurring items, budgets, currencies and settings. The file can be encrypted with a password. You can restore everything from it, even on another phone.</string>
     <string name="bk_json_button">Save to file</string>
     <string name="bk_restore_title">Restore from backup</string>
-    <string name="bk_restore_text">Load an earlier JSON backup. It replaces the current data – make a fresh backup first.</string>
+    <string name="bk_restore_text">Load an earlier JSON backup (an encrypted one needs its password). It replaces the current data – make a fresh backup first.</string>
     <string name="bk_restore_button">Choose backup…</string>
     <string name="bk_csv_title">Transactions as a spreadsheet (CSV)</string>
-    <string name="bk_csv_text">All transactions in a format Excel / Google Sheets can open (semicolon separated). Export only – restore works from the JSON backup.</string>
+    <string name="bk_csv_text">All transactions in a format Excel / Google Sheets can open (semicolon separated). Export only – restore works from the JSON backup. The CSV file is not encrypted.</string>
     <string name="bk_csv_button">Export CSV</string>
     <string name="bk_working">Working…</string>
     <string name="bk_confirm_title">Restore?</string>
@@ -530,4 +532,113 @@
     <string name="bank_bank_balance_hint">Optional. Calculated: %1$s. If your bank shows something else (e.g. due to an earlier prepayment or rate change), the schedule continues from it.</string>
     <string name="bank_preview_now">Balance now: %1$s · instalments left: %2$d</string>
     <string name="bank_row_bank_balance">Balance per bank before: %1$s</string>
+
+    <!-- App lock: PIN pad and lock screen -->
+    <plurals name="pin_dots_description">
+        <item quantity="one">%1$d of %2$d digit entered</item>
+        <item quantity="other">%1$d of %2$d digits entered</item>
+    </plurals>
+    <string name="pin_key_delete">Delete</string>
+    <string name="pin_key_biometric">Unlock with biometrics</string>
+    <string name="pin_key_letters_2">ABC</string>
+    <string name="pin_key_letters_3">DEF</string>
+    <string name="pin_key_letters_4">GHI</string>
+    <string name="pin_key_letters_5">JKL</string>
+    <string name="pin_key_letters_6">MNO</string>
+    <string name="pin_key_letters_7">PQRS</string>
+    <string name="pin_key_letters_8">TUV</string>
+    <string name="pin_key_letters_9">WXYZ</string>
+    <string name="lock_prompt">Enter your PIN</string>
+    <string name="lock_wrong_pin">Wrong PIN.</string>
+    <plurals name="lock_wrong_pin_remaining">
+        <item quantity="one">Wrong PIN. %1$d attempt left.</item>
+        <item quantity="other">Wrong PIN. %1$d attempts left.</item>
+    </plurals>
+    <string name="lock_lockout_title">Too many wrong attempts</string>
+    <string name="lock_lockout_retry">Try again in %1$s</string>
+    <string name="lock_pin_unavailable">The PIN can’t be checked. Tap “Forgot your PIN?”.</string>
+    <string name="lock_forgot">Forgot your PIN?</string>
+    <string name="lock_forgot_title">Forgot PIN</string>
+    <string name="lock_forgot_text">You can set a new PIN with your phone’s screen lock (pattern, PIN or password). Your data stays.\n\nIf your phone has no screen lock, only deleting all data helps – afterwards you can restore your latest backup.</string>
+    <string name="lock_forgot_device_credential">Screen lock</string>
+    <string name="lock_forgot_text_no_device_lock">Your phone has no screen lock, so the PIN can’t be reset. Only deleting all data helps (this also turns the lock off) – afterwards you can restore your latest backup.</string>
+    <string name="lock_forgot_reset_data">Delete data…</string>
+    <string name="lock_biometric_invalidated_title">Biometric unlock turned off</string>
+    <string name="lock_biometric_invalidated_text">A new fingerprint was added to the phone, so you need to turn biometric unlock on again.</string>
+    <string name="biometric_prompt_title">Unlock GarasLog</string>
+    <string name="biometric_prompt_subtitle">Use your fingerprint or face</string>
+    <string name="biometric_prompt_use_pin">Use PIN</string>
+    <string name="biometric_enable_subtitle">Confirm to turn it on</string>
+    <string name="device_credential_title">Set a new PIN</string>
+    <string name="device_credential_subtitle">Enter your phone’s screen lock</string>
+
+    <!-- Settings: SECURITY section -->
+    <string name="set_section_security">SECURITY</string>
+    <string name="set_app_lock">App lock</string>
+    <string name="set_app_lock_hint">PIN on launch and when returning</string>
+    <string name="set_change_pin">Change PIN</string>
+    <string name="set_biometric">Unlock with biometrics</string>
+    <string name="set_biometric_hint">Fingerprint or face</string>
+    <string name="set_biometric_no_hardware">This phone has no fingerprint or face sensor</string>
+    <string name="set_biometric_none_enrolled">No fingerprint or face is set up on this phone</string>
+    <string name="set_biometric_unavailable">Biometric unlock is not available right now</string>
+    <string name="set_biometric_enroll">Set up fingerprint or face on the phone</string>
+    <string name="set_auto_lock">Auto-lock</string>
+    <string name="set_auto_lock_hint">After this long in the background</string>
+    <string name="set_auto_lock_immediately">Immediately</string>
+    <string name="set_auto_lock_one_minute">1 minute</string>
+    <string name="set_auto_lock_five_minutes">5 minutes</string>
+    <string name="set_scrambled_keypad">Scrambled keypad</string>
+    <string name="set_scrambled_keypad_hint">Digits in a different place every time</string>
+
+    <!-- Set / change PIN, turn off the lock -->
+    <string name="pin_setup_title_create">Set PIN</string>
+    <string name="pin_setup_title_change">Change PIN</string>
+    <string name="pin_setup_title_disable">Turn off app lock</string>
+    <string name="pin_setup_step">STEP %1$d OF %2$d</string>
+    <string name="pin_setup_new_title">Enter a new PIN</string>
+    <string name="pin_setup_new_hint">4–8 digits</string>
+    <string name="pin_setup_confirm_title">Enter the PIN again</string>
+    <string name="pin_setup_confirm_hint">Confirmation</string>
+    <string name="pin_setup_current_title">Enter your current PIN</string>
+    <string name="pin_setup_current_hint_change">Then we’ll ask for the new one</string>
+    <string name="pin_setup_current_hint_disable">To turn off the lock</string>
+    <string name="pin_setup_continue">Continue</string>
+    <string name="pin_setup_mismatch">The two PINs don’t match. Start again.</string>
+    <string name="pin_setup_weak">This PIN is easy to guess. You may want to choose another one.</string>
+    <string name="pin_setup_unavailable">The PIN can’t be verified.</string>
+    <string name="pin_disable_confirm_title">Turn off the lock?</string>
+    <string name="pin_disable_confirm_text">Your PIN and biometric unlock will be removed, and the app will open without a lock.</string>
+    <string name="pin_disable_confirm">Turn off</string>
+    <!-- Confirmation before sensitive actions -->
+    <string name="reauth_title">Confirm</string>
+    <string name="reauth_reason_backup">Required to save the backup to a file</string>
+    <string name="reauth_reason_csv">Required to create the CSV export</string>
+    <string name="reauth_reason_restore">Required to restore a backup</string>
+    <string name="reauth_reason_reset">Required to delete all data</string>
+    <string name="reauth_pin_unavailable">The PIN can’t be verified. Lock the app and choose “Forgot your PIN?” on the lock screen.</string>
+
+    <!-- Encrypted backup -->
+    <string name="bk_pw_title">Encrypt backup</string>
+    <string name="bk_pw_text">The file can only be restored with this password. The app doesn’t remember it.</string>
+    <string name="bk_pw_password">Password</string>
+    <string name="bk_pw_repeat">Repeat password</string>
+    <string name="bk_pw_mismatch">The passwords don’t match.</string>
+    <string name="bk_pw_none">No password (not encrypted)</string>
+    <string name="bk_pw_none_warning">Anyone with access to the file can read it (e.g. cloud, email).</string>
+    <plurals name="bk_pw_hint">
+        <item quantity="one">At least %1$d character. If you forget it, the backup can’t be restored.</item>
+        <item quantity="other">At least %1$d characters. If you forget it, the backup can’t be restored.</item>
+    </plurals>
+    <string name="bk_pw_save">Save…</string>
+    <string name="bk_pw_show">Show password</string>
+    <string name="bk_pw_hide">Hide password</string>
+    <string name="bk_import_pw_title">Encrypted backup</string>
+    <string name="bk_import_pw_text">Enter the password you chose when saving.</string>
+    <string name="bk_import_pw_wrong">Wrong password, or the file is damaged.</string>
+    <string name="bk_import_pw_open">Open</string>
+    <string name="bk_pin_offer_title">Set up app lock?</string>
+    <string name="bk_pin_offer_text">App lock was on when this backup was made. The PIN isn’t part of the backup, so the lock is now off – set a new PIN?</string>
+    <string name="bk_pin_offer_button">Set PIN</string>
+    <string name="bk_pin_offer_later">Later</string>
 </resources>

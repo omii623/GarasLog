@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.omii623.garaslog.R
 import io.github.omii623.garaslog.domain.model.CategoryType
 import io.github.omii623.garaslog.domain.model.TransactionType
+import io.github.omii623.garaslog.ui.lock.PinSetupMode
 
 /** Minden képernyő útvonala egy helyen. */
 object Routes {
@@ -45,6 +46,12 @@ object Routes {
     const val SETTINGS = "settings"
     const val CURRENCIES = "currencies"
     const val BACKUP = "backup"
+
+    const val ARG_MODE = "mode"
+
+    /** PIN beállítása / módosítása / a zár kikapcsolása; [ARG_MODE] a [PinSetupMode] neve. */
+    const val PIN_SETUP = "pin-setup?$ARG_MODE={$ARG_MODE}"
+    fun pinSetup(mode: PinSetupMode) = "pin-setup?$ARG_MODE=${mode.name}"
 
     /** Váltás; [ARG_ID] = -1 (vagy hiányzik) → új váltás. */
     const val EXCHANGE = "exchange?$ARG_ID={$ARG_ID}"

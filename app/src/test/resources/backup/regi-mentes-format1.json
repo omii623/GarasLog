@@ -1,0 +1,667 @@
+{
+  "app": "GarasLog",
+  "format": 1,
+  "dbVersion": 5,
+  "exportedAt": 1797811200000,
+  "settings": {
+    "baseCurrency": "HUF",
+    "hideAmounts": "false"
+  },
+  "tables": {
+    "currencies": [
+      {
+        "code": "HUF",
+        "name": "Magyar forint",
+        "symbol": "Ft",
+        "decimals": 0,
+        "isActive": 1,
+        "sortOrder": 0
+      },
+      {
+        "code": "RSD",
+        "name": "Szerb dinár",
+        "symbol": "din.",
+        "decimals": 0,
+        "isActive": 1,
+        "sortOrder": 1
+      },
+      {
+        "code": "EUR",
+        "name": "Euró",
+        "symbol": "€",
+        "decimals": 2,
+        "isActive": 1,
+        "sortOrder": 2
+      },
+      {
+        "code": "USD",
+        "name": "Amerikai dollár",
+        "symbol": "$",
+        "decimals": 2,
+        "isActive": 1,
+        "sortOrder": 3
+      }
+    ],
+    "accounts": [
+      {
+        "id": 1,
+        "name": "Készpénz",
+        "currencyCode": "HUF",
+        "initialBalanceMinor": 0,
+        "color": 4281236786,
+        "icon": "cash",
+        "sortOrder": 0,
+        "isArchived": 0
+      },
+      {
+        "id": 2,
+        "name": "Bankszámla",
+        "currencyCode": "HUF",
+        "initialBalanceMinor": 0,
+        "color": 4279592384,
+        "icon": "bank",
+        "sortOrder": 1,
+        "isArchived": 0
+      },
+      {
+        "id": 3,
+        "name": "Készpénz EUR",
+        "currencyCode": "EUR",
+        "initialBalanceMinor": 0,
+        "color": 4280923894,
+        "icon": "cash",
+        "sortOrder": 2,
+        "isArchived": 0
+      },
+      {
+        "id": 4,
+        "name": "Készpénz RSD",
+        "currencyCode": "RSD",
+        "initialBalanceMinor": 0,
+        "color": 4289415100,
+        "icon": "cash",
+        "sortOrder": 3,
+        "isArchived": 0
+      },
+      {
+        "id": 5,
+        "name": "Készpénz USD",
+        "currencyCode": "USD",
+        "initialBalanceMinor": 0,
+        "color": 4284922730,
+        "icon": "cash",
+        "sortOrder": 4,
+        "isArchived": 0
+      }
+    ],
+    "categories": [
+      {
+        "id": 1,
+        "name": "Fizetés",
+        "type": "INCOME",
+        "icon": "work",
+        "color": 4281236786,
+        "sortOrder": 0,
+        "isArchived": 0
+      },
+      {
+        "id": 2,
+        "name": "Mellékjövedelem",
+        "type": "INCOME",
+        "icon": "side",
+        "color": 4282622023,
+        "sortOrder": 1,
+        "isArchived": 0
+      },
+      {
+        "id": 3,
+        "name": "Egyéb bevétel",
+        "type": "INCOME",
+        "icon": "other",
+        "color": 4284922730,
+        "sortOrder": 2,
+        "isArchived": 0
+      },
+      {
+        "id": 4,
+        "name": "Lakhatás",
+        "type": "EXPENSE",
+        "icon": "home",
+        "color": 4284246976,
+        "sortOrder": 3,
+        "isArchived": 0
+      },
+      {
+        "id": 5,
+        "name": "Számlák",
+        "type": "EXPENSE",
+        "icon": "bills",
+        "color": 4294944550,
+        "sortOrder": 4,
+        "isArchived": 0
+      },
+      {
+        "id": 6,
+        "name": "Élelmiszer",
+        "type": "EXPENSE",
+        "icon": "food",
+        "color": 4293874512,
+        "sortOrder": 5,
+        "isArchived": 0
+      },
+      {
+        "id": 7,
+        "name": "Közlekedés",
+        "type": "EXPENSE",
+        "icon": "transport",
+        "color": 4280723098,
+        "sortOrder": 6,
+        "isArchived": 0
+      },
+      {
+        "id": 8,
+        "name": "Biztosítás",
+        "type": "EXPENSE",
+        "icon": "insurance",
+        "color": 4287458915,
+        "sortOrder": 7,
+        "isArchived": 0
+      },
+      {
+        "id": 9,
+        "name": "Egészségügy",
+        "type": "EXPENSE",
+        "icon": "health",
+        "color": 4293673082,
+        "sortOrder": 8,
+        "isArchived": 0
+      },
+      {
+        "id": 10,
+        "name": "Szórakozás",
+        "type": "EXPENSE",
+        "icon": "fun",
+        "color": 4289415100,
+        "sortOrder": 9,
+        "isArchived": 0
+      },
+      {
+        "id": 11,
+        "name": "Ruházat",
+        "type": "EXPENSE",
+        "icon": "clothes",
+        "color": 4286470082,
+        "sortOrder": 10,
+        "isArchived": 0
+      },
+      {
+        "id": 12,
+        "name": "Megtakarítás",
+        "type": "EXPENSE",
+        "icon": "savings",
+        "color": 4280923894,
+        "sortOrder": 11,
+        "isArchived": 0
+      },
+      {
+        "id": 13,
+        "name": "Hitel",
+        "type": "EXPENSE",
+        "icon": "loan",
+        "color": 4286091420,
+        "sortOrder": 12,
+        "isArchived": 0
+      },
+      {
+        "id": 14,
+        "name": "Vásárlás",
+        "type": "EXPENSE",
+        "icon": "shopping",
+        "color": 4294930499,
+        "sortOrder": 13,
+        "isArchived": 0
+      },
+      {
+        "id": 15,
+        "name": "Egyéb kiadás",
+        "type": "EXPENSE",
+        "icon": "other",
+        "color": 4288585374,
+        "sortOrder": 14,
+        "isArchived": 0
+      },
+      {
+        "id": 16,
+        "name": "Nyaralás",
+        "type": "EXPENSE",
+        "icon": "vacation",
+        "color": 4278234305,
+        "sortOrder": 15,
+        "isArchived": 0
+      }
+    ],
+    "subcategories": [
+      {
+        "id": 1,
+        "categoryId": 1,
+        "name": "Alapbér",
+        "sortOrder": 0,
+        "isArchived": 0
+      },
+      {
+        "id": 2,
+        "categoryId": 1,
+        "name": "Bónusz",
+        "sortOrder": 1,
+        "isArchived": 0
+      },
+      {
+        "id": 3,
+        "categoryId": 1,
+        "name": "13. havi fizetés",
+        "sortOrder": 2,
+        "isArchived": 0
+      },
+      {
+        "id": 4,
+        "categoryId": 1,
+        "name": "Túlóra",
+        "sortOrder": 3,
+        "isArchived": 0
+      },
+      {
+        "id": 5,
+        "categoryId": 2,
+        "name": "Freelance munka",
+        "sortOrder": 0,
+        "isArchived": 0
+      },
+      {
+        "id": 6,
+        "categoryId": 2,
+        "name": "Bérbeadás",
+        "sortOrder": 1,
+        "isArchived": 0
+      },
+      {
+        "id": 7,
+        "categoryId": 2,
+        "name": "Ösztöndíj",
+        "sortOrder": 2,
+        "isArchived": 0
+      },
+      {
+        "id": 8,
+        "categoryId": 3,
+        "name": "Ajándék",
+        "sortOrder": 0,
+        "isArchived": 0
+      },
+      {
+        "id": 9,
+        "categoryId": 3,
+        "name": "Visszatérítés",
+        "sortOrder": 1,
+        "isArchived": 0
+      },
+      {
+        "id": 10,
+        "categoryId": 3,
+        "name": "Eladás",
+        "sortOrder": 2,
+        "isArchived": 0
+      },
+      {
+        "id": 11,
+        "categoryId": 3,
+        "name": "Fuvar",
+        "sortOrder": 3,
+        "isArchived": 0
+      },
+      {
+        "id": 12,
+        "categoryId": 3,
+        "name": "Egyéb",
+        "sortOrder": 4,
+        "isArchived": 0
+      },
+      {
+        "id": 13,
+        "categoryId": 4,
+        "name": "Lakbér/albérlet",
+        "sortOrder": 0,
+        "isArchived": 0
+      },
+      {
+        "id": 14,
+        "categoryId": 4,
+        "name": "Közös költség",
+        "sortOrder": 1,
+        "isArchived": 0
+      },
+      {
+        "id": 15,
+        "categoryId": 4,
+        "name": "Felújítás",
+        "sortOrder": 2,
+        "isArchived": 0
+      },
+      {
+        "id": 16,
+        "categoryId": 4,
+        "name": "Bútor",
+        "sortOrder": 3,
+        "isArchived": 0
+      },
+      {
+        "id": 17,
+        "categoryId": 5,
+        "name": "Áram",
+        "sortOrder": 0,
+        "isArchived": 0
+      },
+      {
+        "id": 18,
+        "categoryId": 5,
+        "name": "Gáz",
+        "sortOrder": 1,
+        "isArchived": 0
+      },
+      {
+        "id": 19,
+        "categoryId": 5,
+        "name": "Víz",
+        "sortOrder": 2,
+        "isArchived": 0
+      },
+      {
+        "id": 20,
+        "categoryId": 5,
+        "name": "Internet",
+        "sortOrder": 3,
+        "isArchived": 0
+      },
+      {
+        "id": 21,
+        "categoryId": 5,
+        "name": "Mobilszámla",
+        "sortOrder": 4,
+        "isArchived": 0
+      },
+      {
+        "id": 22,
+        "categoryId": 5,
+        "name": "Előfizetések",
+        "sortOrder": 5,
+        "isArchived": 0
+      },
+      {
+        "id": 23,
+        "categoryId": 6,
+        "name": "Bevásárlás",
+        "sortOrder": 0,
+        "isArchived": 0
+      },
+      {
+        "id": 24,
+        "categoryId": 6,
+        "name": "Étterem",
+        "sortOrder": 1,
+        "isArchived": 0
+      },
+      {
+        "id": 25,
+        "categoryId": 6,
+        "name": "Rendelés",
+        "sortOrder": 2,
+        "isArchived": 0
+      },
+      {
+        "id": 26,
+        "categoryId": 6,
+        "name": "Reggeli",
+        "sortOrder": 3,
+        "isArchived": 0
+      },
+      {
+        "id": 27,
+        "categoryId": 7,
+        "name": "Üzemanyag",
+        "sortOrder": 0,
+        "isArchived": 0
+      },
+      {
+        "id": 28,
+        "categoryId": 7,
+        "name": "Tömegközlekedés",
+        "sortOrder": 1,
+        "isArchived": 0
+      },
+      {
+        "id": 29,
+        "categoryId": 7,
+        "name": "Parkolás",
+        "sortOrder": 2,
+        "isArchived": 0
+      },
+      {
+        "id": 30,
+        "categoryId": 7,
+        "name": "Taxi",
+        "sortOrder": 3,
+        "isArchived": 0
+      },
+      {
+        "id": 31,
+        "categoryId": 7,
+        "name": "Autószerviz",
+        "sortOrder": 4,
+        "isArchived": 0
+      },
+      {
+        "id": 32,
+        "categoryId": 8,
+        "name": "Lakásbiztosítás",
+        "sortOrder": 0,
+        "isArchived": 0
+      },
+      {
+        "id": 33,
+        "categoryId": 8,
+        "name": "Autóbiztosítás",
+        "sortOrder": 1,
+        "isArchived": 0
+      },
+      {
+        "id": 34,
+        "categoryId": 8,
+        "name": "Életbiztosítás",
+        "sortOrder": 2,
+        "isArchived": 0
+      },
+      {
+        "id": 35,
+        "categoryId": 8,
+        "name": "Utasbiztosítás",
+        "sortOrder": 3,
+        "isArchived": 0
+      },
+      {
+        "id": 36,
+        "categoryId": 9,
+        "name": "Gyógyszer",
+        "sortOrder": 0,
+        "isArchived": 0
+      },
+      {
+        "id": 37,
+        "categoryId": 9,
+        "name": "Orvosi költség",
+        "sortOrder": 1,
+        "isArchived": 0
+      },
+      {
+        "id": 38,
+        "categoryId": 9,
+        "name": "Wellness/sport",
+        "sortOrder": 2,
+        "isArchived": 0
+      },
+      {
+        "id": 39,
+        "categoryId": 9,
+        "name": "Szemüveg/fogászat",
+        "sortOrder": 3,
+        "isArchived": 0
+      },
+      {
+        "id": 40,
+        "categoryId": 10,
+        "name": "Mozi/színház",
+        "sortOrder": 0,
+        "isArchived": 0
+      },
+      {
+        "id": 41,
+        "categoryId": 10,
+        "name": "Kikapcsolódás",
+        "sortOrder": 1,
+        "isArchived": 0
+      },
+      {
+        "id": 42,
+        "categoryId": 10,
+        "name": "Utazás/nyaralás",
+        "sortOrder": 2,
+        "isArchived": 0
+      },
+      {
+        "id": 43,
+        "categoryId": 10,
+        "name": "Sörözés/étkezés",
+        "sortOrder": 3,
+        "isArchived": 0
+      },
+      {
+        "id": 44,
+        "categoryId": 11,
+        "name": "Ruha",
+        "sortOrder": 0,
+        "isArchived": 0
+      },
+      {
+        "id": 45,
+        "categoryId": 11,
+        "name": "Cipő",
+        "sortOrder": 1,
+        "isArchived": 0
+      },
+      {
+        "id": 46,
+        "categoryId": 11,
+        "name": "Kiegészítő",
+        "sortOrder": 2,
+        "isArchived": 0
+      },
+      {
+        "id": 47,
+        "categoryId": 12,
+        "name": "Befektetés",
+        "sortOrder": 0,
+        "isArchived": 0
+      },
+      {
+        "id": 48,
+        "categoryId": 12,
+        "name": "Vésztartalék",
+        "sortOrder": 1,
+        "isArchived": 0
+      },
+      {
+        "id": 49,
+        "categoryId": 12,
+        "name": "Nyugdíjmegtakarítás",
+        "sortOrder": 2,
+        "isArchived": 0
+      },
+      {
+        "id": 50,
+        "categoryId": 13,
+        "name": "Hiteltörlesztés",
+        "sortOrder": 0,
+        "isArchived": 0
+      },
+      {
+        "id": 51,
+        "categoryId": 13,
+        "name": "Hitelkártya",
+        "sortOrder": 1,
+        "isArchived": 0
+      },
+      {
+        "id": 52,
+        "categoryId": 13,
+        "name": "Diákhitel",
+        "sortOrder": 2,
+        "isArchived": 0
+      },
+      {
+        "id": 53,
+        "categoryId": 14,
+        "name": "nasi+üdcsi",
+        "sortOrder": 0,
+        "isArchived": 0
+      },
+      {
+        "id": 54,
+        "categoryId": 14,
+        "name": "online",
+        "sortOrder": 1,
+        "isArchived": 0
+      },
+      {
+        "id": 55,
+        "categoryId": 14,
+        "name": "egyéb",
+        "sortOrder": 2,
+        "isArchived": 0
+      },
+      {
+        "id": 56,
+        "categoryId": 15,
+        "name": "Egyéb",
+        "sortOrder": 0,
+        "isArchived": 0
+      }
+    ],
+    "recurring_rules": [],
+    "loans": [],
+    "bank_loans": [],
+    "transactions": [
+      {
+        "id": 1,
+        "type": "EXPENSE",
+        "date": 20807,
+        "amountMinor": 12500,
+        "currencyCode": "HUF",
+        "accountId": 1,
+        "accountAmountMinor": 12500,
+        "rateToAccount": null,
+        "categoryId": 4,
+        "subcategoryId": null,
+        "note": "Bevásárlás „Lidl”",
+        "recurringRuleId": null,
+        "createdAt": 1797867414206,
+        "loanId": null,
+        "loanOpening": null,
+        "loanAmountMinor": null,
+        "bankLoanId": null
+      }
+    ],
+    "exchange_details": [],
+    "pending_recurring": [],
+    "budgets": [],
+    "exchange_rates": [],
+    "bank_loan_events": []
+  }
+}

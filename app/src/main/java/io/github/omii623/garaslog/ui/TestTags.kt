@@ -36,4 +36,54 @@ object TestTags {
 
     // Beállítások
     const val SETTINGS_HIDE_AMOUNTS = "settings_hide_amounts"
+    const val SETTINGS_APP_LOCK = "settings_app_lock"
+    const val SETTINGS_CHANGE_PIN = "settings_change_pin"
+    const val SETTINGS_BIOMETRIC = "settings_biometric"
+    const val SETTINGS_BIOMETRIC_ENROLL = "settings_biometric_enroll"
+    const val SETTINGS_AUTO_LOCK = "settings_auto_lock"
+    const val SETTINGS_SCRAMBLED = "settings_scrambled_keypad"
+    const val SETTINGS_RESET_ALL = "settings_reset_all"
+
+    // PIN beállítása / módosítása / kikapcsolása
+    const val PIN_SETUP_SCREEN = "pin_setup_screen"
+    const val PIN_SETUP_STEP = "pin_setup_step"
+    const val PIN_SETUP_CONTINUE = "pin_setup_continue"
+    const val PIN_SETUP_ERROR = "pin_setup_error"
+    const val PIN_SETUP_WEAK = "pin_setup_weak"
+
+    // PIN-billentyűzet: a gombok a számjegyhez kötöttek (pin_key_7), nem a pozícióhoz – a kevert elrendezésben is.
+    fun pinKey(digit: Int) = "pin_key_$digit"
+
+    const val PIN_DELETE = "pin_delete"
+    const val PIN_BIOMETRIC = "pin_biometric"
+    const val PIN_DOTS = "pin_dots"
+
+    // Zárolóképernyő
+    const val LOCK_SCREEN = "lock_screen"
+    const val LOCK_ERROR = "lock_error"
+    const val LOCK_LOCKOUT = "lock_lockout"
+    const val LOCK_FORGOT = "lock_forgot"
+    const val LOCK_FORGOT_DEVICE_CREDENTIAL = "lock_forgot_device_credential"
+    const val LOCK_FORGOT_RESET = "lock_forgot_reset"
+    const val LOCK_BIOMETRIC_NOTICE_OK = "lock_biometric_notice_ok"
+
+    // Megerősítés érzékeny műveletek előtt
+    const val REAUTH_SCREEN = "reauth_screen"
+    const val REAUTH_REASON = "reauth_reason"
+    const val REAUTH_ERROR = "reauth_error"
+
+    // Export / import
+    const val BACKUP_JSON = "backup_json"
+    const val BACKUP_RESTORE = "backup_restore"
+    const val BACKUP_CSV = "backup_csv"
+    const val BACKUP_PASSWORD = "backup_password"
+    const val BACKUP_PASSWORD_REPEAT = "backup_password_repeat"
+    const val BACKUP_NO_PASSWORD = "backup_no_password"
+    const val BACKUP_NO_PASSWORD_WARNING = "backup_no_password_warning"
+    const val BACKUP_PASSWORD_CONFIRM = "backup_password_confirm"
+    const val BACKUP_IMPORT_PASSWORD = "backup_import_password"
+    const val BACKUP_IMPORT_OPEN = "backup_import_open"
+    const val BACKUP_IMPORT_ERROR = "backup_import_error"
+    const val BACKUP_CONFIRM_RESTORE = "backup_confirm_restore"
+    const val BACKUP_PIN_OFFER = "backup_pin_offer"
 }

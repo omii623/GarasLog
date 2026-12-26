@@ -14,12 +14,19 @@ import io.github.omii623.garaslog.data.repository.LoanRepository
 import io.github.omii623.garaslog.data.repository.RecurringRepository
 import io.github.omii623.garaslog.data.repository.ReportRepository
 import io.github.omii623.garaslog.data.repository.TransactionRepository
+import io.github.omii623.garaslog.data.security.AndroidBiometricAuthenticator
+import io.github.omii623.garaslog.data.security.AndroidBiometricAvailability
+import io.github.omii623.garaslog.data.security.AppLockManager
+import io.github.omii623.garaslog.data.security.BiometricAvailability
+import io.github.omii623.garaslog.data.security.KeystoreBiometricKey
+import io.github.omii623.garaslog.data.security.SecurityRepository
 import io.github.omii623.garaslog.data.session.SessionDefaults
 import io.github.omii623.garaslog.data.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -34,6 +41,32 @@ class AppContainer(context: Context) {
 
     val settingsRepository = SettingsRepository(context)
 
+    /** A biometrikus feloldás Keystore-kulcsa (a konstruktor nem nyúl a Keystore-hoz). */
+    private val biometricKey = KeystoreBiometricKey()
+
+    /** Az alkalmazászár adatai (PIN-hash, hibás próbálkozások, zár-beállítások): külön DataStore, mentésen kívül. */
+    val securityRepository = SecurityRepository.create(context, biometricKey)
+
+    /**
+     * Mikor kell a zárolóképernyő (hidegindítás, visszatérés a háttérből). Zároláskor az összegek elrejtése is visszaáll
+     * az alapértékre (K4). Az életciklusra a `CashApplication` köti.
+     */
+    val appLockManager = AppLockManager(
+        lockEnabled = securityRepository.lockEnabled,
+        autoLockTimeout = securityRepository.autoLockTimeout,
+        scope = appScope,
+        onLock = settingsRepository::resetHideAmountsToDefault,
+    )
+
+    /** A biometria elérhetősége (`BiometricManager`, csak erős biometria) a Beállításokhoz és a zárolóképernyőhöz. */
+    val biometricAvailability: BiometricAvailability = AndroidBiometricAvailability(context)
+
+    /**
+     * Biometrikus feloldás (`BiometricPrompt` + `CryptoObject`) és a telefon képernyőzára (elfelejtett PIN). A promptokhoz
+     * a `MainActivity` köti rá magát (`attach`/`detach`).
+     */
+    val biometricAuthenticator = AndroidBiometricAuthenticator(context, biometricKey, appLockManager)
+
     /** Csak a futó alkalmazásra érvényes alapértékek (pl. a legutóbb választott számla). */
     val sessionDefaults = SessionDefaults()
     val currencyRepository = CurrencyRepository(database.currencyDao(), database.exchangeRateDao())
@@ -45,18 +78,29 @@ class AppContainer(context: Context) {
     val reportRepository = ReportRepository(database.transactionDao())
     val loanRepository = LoanRepository(database)
     val bankLoanRepository = BankLoanRepository(database)
-    val dataResetter = DataResetter(database, settingsRepository, exchangeRateRepository)
-    val backupManager = BackupManager(database, settingsRepository, recurringRepository, context.contentResolver)
+    val dataResetter = DataResetter(database, settingsRepository, securityRepository, exchangeRateRepository)
+
+    /** A JSON-mentésbe csak az kerül, hogy be volt-e kapcsolva a zár (K5); a PIN és a kulcsok soha. */
+    val backupManager = BackupManager(
+        database = database,
+        settingsRepository = settingsRepository,
+        recurringRepository = recurringRepository,
+        contentResolver = context.contentResolver,
+        appLockEnabled = { securityRepository.lockEnabled.first() },
+    )
 
     /**
-     * Indítási teendők a háttérben: kezdő adatok (csak üres adatbázisba), az esedékes ismétlődő tételek pótlása
+     * Indítási teendők: a zárkezelő elindítása, majd a háttérben a kezdő adatok (csak üres adatbázisba), az esedékes ismétlődő tételek pótlása
      * (a napi háttérfeladat mellett), és az árfolyamok frissítése, ha elavultak (hálózat).
      * Az `Application.onCreate()` hívja; a konstruktor maga nem indít semmit, így a konténer tesztből mellékhatás nélkül
      * is létrehozható.
      */
-    fun start(): Job = appScope.launch {
-        DatabaseSeeder(database).seedIfEmpty()
-        recurringRepository.generateDue()
-        exchangeRateRepository.refreshIfStale()
+    fun start(): Job {
+        appLockManager.start()
+        return appScope.launch {
+            DatabaseSeeder(database).seedIfEmpty()
+            recurringRepository.generateDue()
+            exchangeRateRepository.refreshIfStale()
+        }
     }
 }
