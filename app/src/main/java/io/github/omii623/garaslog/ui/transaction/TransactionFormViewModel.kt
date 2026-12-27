@@ -47,7 +47,6 @@ class TransactionFormViewModel(
 
     init {
         require(type != TransactionType.EXCHANGE) { "Váltásnak külön képernyője van" }
-        if (editId != null) viewModelScope.launch { loadForEdit(editId) }
     }
 
     /** A meglévő tétel mezőinek betöltése az űrlapba. */
@@ -142,6 +141,11 @@ class TransactionFormViewModel(
     val uiState: StateFlow<TransactionFormUiState> = combine(input, data, pinned) { i, d, p -> buildState(i, d.withPinned(p), p.bankLoan) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TransactionFormUiState(type))
 
+    // Csak itt, a mezők után: a betöltés az input és a pinned értékét írja.
+    init {
+        if (editId != null) viewModelScope.launch { loadForEdit(editId) }
+    }
+
     // ------------------------------------------------------------------ események
 
     fun onAmountChange(text: String) = input.update { it.copy(amountText = text) }
@@ -181,6 +185,7 @@ class TransactionFormViewModel(
             // Hiba esetén ne omoljon össze, de ne is tűnjön sikeresnek: a beírt adatok megmaradnak.
             val ok = runCatching {
                 if (editId == null) transactionRepository.saveIncomeOrExpense(draft)
+                else if (state.bankLoan != null) checkNotNull(bankLoanRepository).updateTransaction(editId, draft)
                 else transactionRepository.updateIncomeOrExpense(editId, draft)
             }.isSuccess
             // Új tétel mentése után a számla megjegyezve: a következő új bevétel / kiadás is ide kerül.
@@ -195,7 +200,9 @@ class TransactionFormViewModel(
     fun delete() {
         val id = editId ?: return
         viewModelScope.launch {
-            transactionRepository.delete(id)
+            // Banki hitel tételénél a hitel tartozása és havi szabálya is változik.
+            if (uiState.value.bankLoan != null) checkNotNull(bankLoanRepository).deleteTransaction(id)
+            else transactionRepository.delete(id)
             input.update { it.copy(isSaved = true) }
         }
     }
