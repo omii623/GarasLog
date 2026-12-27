@@ -23,6 +23,7 @@ import io.github.omii623.garaslog.data.security.KeystoreBiometricKey
 import io.github.omii623.garaslog.data.security.SecurityRepository
 import io.github.omii623.garaslog.data.session.SessionDefaults
 import io.github.omii623.garaslog.data.settings.SettingsRepository
+import io.github.omii623.garaslog.notifications.RecurringReminder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -76,6 +77,7 @@ class AppContainer(context: Context) {
     val exchangeRateRepository = ExchangeRateRepository(database.exchangeRateDao(), database.currencyDao())
     val transactionRepository = TransactionRepository(database.transactionDao())
     val recurringRepository = RecurringRepository(database)
+    val recurringReminder = RecurringReminder(database.recurringDao(), settingsRepository)
     val reconcileRepository = ReconcileRepository(database)
     val reportRepository = ReportRepository(database.transactionDao())
     val loanRepository = LoanRepository(database)
