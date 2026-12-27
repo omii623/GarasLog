@@ -16,6 +16,9 @@ object ReportCalculator {
     /** A banki hitelek tételeinek (részlet, előtörlesztés) csoportja – külön a magánkölcsönöktől. */
     const val BANK_LOAN_GROUP_ID = -2L
 
+    /** Az egyenleg-egyeztetések korrekcióinak (megmagyarázatlan eltérések) csoportja. */
+    const val ADJUSTMENT_GROUP_ID = -3L
+
     /** Egy kategória (vagy alkategória) összege egy pénznemben. `id` = null → nincs besorolva. */
     data class GroupAmount(val id: Long?, val currencyCode: String, val amountMinor: Long)
 

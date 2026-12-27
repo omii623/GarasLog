@@ -641,4 +641,95 @@
     <string name="bk_pin_offer_text">App lock was on when this backup was made. The PIN isn’t part of the backup, so the lock is now off – set a new PIN?</string>
     <string name="bk_pin_offer_button">Set PIN</string>
     <string name="bk_pin_offer_later">Later</string>
+
+    <!-- Egyenleg egyeztetése -->
+    <string name="chk_action">Check balance</string>
+    <string name="chk_title">Balance check</string>
+    <string name="chk_last">Last checked: %1$s</string>
+    <string name="chk_today">Checked today</string>
+    <string name="chk_question">How much is really there?</string>
+    <string name="chk_recorded">Recorded</string>
+    <string name="chk_actual">Actual</string>
+    <string name="chk_difference">Difference</string>
+    <string name="chk_less">This much less</string>
+    <string name="chk_more">This much more</string>
+    <string name="chk_differs">There is a difference</string>
+    <string name="chk_match">Exact match</string>
+    <string name="chk_match_short">Matches</string>
+    <string name="chk_match_hint">Nothing is added, we just note that you checked.</string>
+    <string name="chk_match_save">Done, it matches</string>
+    <string name="chk_save_adjustment">Save as adjustment</string>
+    <string name="chk_adjustment_hint_less">The adjustment counts towards monthly spending</string>
+    <string name="chk_adjustment_hint_more">The adjustment counts towards monthly income</string>
+    <string name="chk_adjustment_hint">The adjustment counts towards the monthly totals</string>
+    <string name="chk_explain_less">Say where it went</string>
+    <string name="chk_explain_more">Say where it came from</string>
+    <string name="chk_explain">Say what it was</string>
+    <string name="chk_settle_less">Where did it go?</string>
+    <string name="chk_settle_more">Where did it come from?</string>
+    <string name="chk_settle">What was it?</string>
+    <string name="chk_remaining">Still unexplained</string>
+    <string name="chk_all_explained">All explained</string>
+    <string name="chk_add_item">Add item</string>
+    <string name="chk_add">Add</string>
+    <string name="chk_remove_item">Remove item</string>
+    <string name="chk_rest_title">The remaining %1$s</string>
+    <string name="chk_rest_hint">is saved as an adjustment. You can explain it later.</string>
+    <string name="chk_save">Save</string>
+    <string name="chk_next">Next</string>
+    <string name="chk_sign">Change sign</string>
+    <string name="chk_amount_error">Invalid amount</string>
+    <string name="chk_all_categories">All categories</string>
+    <string name="chk_transfer">Transfer</string>
+    <string name="chk_transfer_out">Went to another account</string>
+    <string name="chk_transfer_in">Came from another account</string>
+    <string name="chk_transfer_hint">The other account’s balance changes by the same amount.</string>
+    <string name="chk_other_account">Other account</string>
+    <string name="chk_other_account_error">Choose the other account</string>
+    <string name="chk_pending_hint">%1$s · this may be the reason</string>
+    <string name="chk_later_check">There is a later check (%1$s). That balance will shift too.</string>
+    <string name="chk_changed_title">The balance has changed</string>
+    <string name="chk_changed">The balance has changed in the meantime, so nothing was saved. Please review it.</string>
+    <string name="chk_hidden">Amounts are hidden. The eye icon shows them on this screen only.</string>
+    <string name="chk_done">All set, the account matches.</string>
+    <string name="chk_undo">Undo</string>
+    <string name="chk_undo_failed">Could not undo.</string>
+    <string name="chk_undo_retry">Retry</string>
+    <string name="chk_all_title">Check accounts</string>
+    <string name="chk_all_hint">Fill in the ones you counted. The rest are skipped.</string>
+    <string name="chk_all_recorded">So far: %1$s</string>
+    <string name="chk_all_amount">amount</string>
+    <string name="chk_all_settle">Settle differences</string>
+    <string name="chk_all_same">Same for all?</string>
+    <string name="chk_all_other">Category…</string>
+    <string name="chk_all_income_hint">A surplus is income, so this does not apply to it; you can pick its category separately.</string>
+    <string name="chk_all_change">Change</string>
+    <string name="chk_all_counts">Shortfalls count as monthly spending, surpluses as monthly income.</string>
+    <string name="chk_all_save">Save all</string>
+    <string name="chk_home_never">Not yet</string>
+    <string name="tx_adjustment">Adjustment</string>
+    <plurals name="chk_pending">
+        <item quantity="one">%1$d item awaits approval on this account</item>
+        <item quantity="other">%1$d items await approval on this account</item>
+    </plurals>
+    <plurals name="chk_future">
+        <item quantity="one">%1$d later item is not included</item>
+        <item quantity="other">%1$d later items are not included</item>
+    </plurals>
+    <plurals name="chk_all_filled">
+        <item quantity="one">%1$d account filled in</item>
+        <item quantity="other">%1$d accounts filled in</item>
+    </plurals>
+    <plurals name="chk_all_differs">
+        <item quantity="one">%1$d differs</item>
+        <item quantity="other">%1$d differ</item>
+    </plurals>
+    <plurals name="chk_all_done">
+        <item quantity="one">All set, %1$d account checked.</item>
+        <item quantity="other">All set, %1$d accounts checked.</item>
+    </plurals>
+    <plurals name="chk_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
 </resources>

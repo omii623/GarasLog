@@ -25,14 +25,17 @@ private const val LIST_SELECT = """
                c.name AS categoryName, c.color AS categoryColor, c.icon AS categoryIcon,
                s.name AS subcategoryName,
                e.targetAccountId, e.targetAmountMinor, e.targetCurrencyCode, e.rate AS exchangeRate,
+               ta.name AS targetAccountName,
                t.loanId, l.personName AS loanName, l.direction AS loanDirection, t.loanOpening,
                l.color AS loanColor, l.icon AS loanIcon,
-               t.bankLoanId, b.name AS bankLoanName, b.kind AS bankLoanKind, b.color AS bankLoanColor, b.icon AS bankLoanIcon
+               t.bankLoanId, b.name AS bankLoanName, b.kind AS bankLoanKind, b.color AS bankLoanColor, b.icon AS bankLoanIcon,
+               t.balanceCheckId
         FROM transactions t
         JOIN accounts a ON a.id = t.accountId
         LEFT JOIN categories c ON c.id = t.categoryId
         LEFT JOIN subcategories s ON s.id = t.subcategoryId
         LEFT JOIN exchange_details e ON e.transactionId = t.id
+        LEFT JOIN accounts ta ON ta.id = e.targetAccountId
         LEFT JOIN loans l ON l.id = t.loanId
         LEFT JOIN bank_loans b ON b.id = t.bankLoanId
 """
@@ -137,15 +140,18 @@ interface TransactionDao {
     /**
      * Összeg kategóriánként (a számla pénznemében) egy típusra és időszakra.
      * A kategória nélküli kölcsöntételek külön csoportokba kerülnek: magánkölcsön-mozgások id = -1
-     * (ReportCalculator.LOAN_GROUP_ID), banki hitel tételei id = -2 (ReportCalculator.BANK_LOAN_GROUP_ID).
+     * (ReportCalculator.LOAN_GROUP_ID), banki hitel tételei id = -2 (ReportCalculator.BANK_LOAN_GROUP_ID),
+     * az egyeztetések korrekciói id = -3 (ReportCalculator.ADJUSTMENT_GROUP_ID).
      */
     @Query(
         """
-        SELECT CASE WHEN t.loanId IS NOT NULL THEN -1 WHEN t.bankLoanId IS NOT NULL THEN -2 ELSE t.categoryId END AS id,
+        SELECT CASE WHEN t.loanId IS NOT NULL THEN -1 WHEN t.bankLoanId IS NOT NULL THEN -2
+                    WHEN t.categoryId IS NULL AND t.balanceCheckId IS NOT NULL THEN -3 ELSE t.categoryId END AS id,
                a.currencyCode AS currencyCode, SUM(t.accountAmountMinor) AS amountMinor
         FROM transactions t JOIN accounts a ON a.id = t.accountId
         WHERE t.type = :type AND t.date BETWEEN :from AND :to
-        GROUP BY CASE WHEN t.loanId IS NOT NULL THEN -1 WHEN t.bankLoanId IS NOT NULL THEN -2 ELSE t.categoryId END, a.currencyCode
+        GROUP BY CASE WHEN t.loanId IS NOT NULL THEN -1 WHEN t.bankLoanId IS NOT NULL THEN -2
+                      WHEN t.categoryId IS NULL AND t.balanceCheckId IS NOT NULL THEN -3 ELSE t.categoryId END, a.currencyCode
         """
     )
     fun observeCategoryTotals(type: String, from: LocalDate, to: LocalDate): Flow<List<GroupTotal>>
@@ -196,7 +202,7 @@ interface TransactionDao {
 
     /**
      * Meglévő bevétel/kiadás módosítása egy tranzakcióban: az eredeti beolvasása és a
-     * felülírás atomi. A létrehozási idő, az ismétlődő-szabály és a banki hitel hivatkozás megmarad.
+     * felülírás atomi. A létrehozási idő, az ismétlődő-szabály, a banki hitel és az egyeztetés hivatkozása megmarad.
      */
     @Transaction
     suspend fun updateIncomeOrExpenseKeepingMeta(id: Long, edited: TransactionEntity) {
@@ -208,16 +214,17 @@ interface TransactionDao {
                 createdAt = original.createdAt,
                 recurringRuleId = original.recurringRuleId,
                 bankLoanId = original.bankLoanId,
+                balanceCheckId = original.balanceCheckId,
             )
         )
     }
 
-    /** Meglévő váltás módosítása egy tranzakcióban, az eredeti létrehozási idő megtartásával. */
+    /** Meglévő váltás módosítása egy tranzakcióban, az eredeti létrehozási idő és egyeztetés-hivatkozás megtartásával. */
     @Transaction
     suspend fun updateExchangeKeepingMeta(id: Long, transaction: TransactionEntity, detail: ExchangeDetailEntity) {
         val original = checkNotNull(getById(id)) { "Nincs ilyen tétel: $id" }
         require(original.type == TransactionType.EXCHANGE)
-        updateExchange(transaction.copy(id = id, createdAt = original.createdAt), detail)
+        updateExchange(transaction.copy(id = id, createdAt = original.createdAt, balanceCheckId = original.balanceCheckId), detail)
     }
 
     /** Váltás mentése egy tranzakcióban: forrás tétel (díjjal együtt) + cél oldal. */

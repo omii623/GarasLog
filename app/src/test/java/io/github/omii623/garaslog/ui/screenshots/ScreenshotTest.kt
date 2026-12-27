@@ -91,6 +91,8 @@ class ScreenshotTest {
         monthExpense = "−410 500",
         monthNet = "+209 500",
         pendingCount = 2,
+        canReconcile = true,
+        daysSinceCheck = 26,
         recent = listOf(
             row(1, TransactionType.EXPENSE, day, "Élelmiszer", "Bevásárlás", 0xFFEF5350, "food", "−12 500 Ft"),
             row(2, TransactionType.EXCHANGE, day.minusDays(1), null, null, null, null, "250,63 €")

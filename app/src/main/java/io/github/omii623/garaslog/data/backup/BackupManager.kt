@@ -242,13 +242,14 @@ class BackupManager(
 
         /** Beszúrási sorrend: előbb az, amire hivatkoznak (törlés fordítva). */
         val TABLES = listOf(
-            "currencies", "accounts", "categories", "subcategories", "recurring_rules", "loans", "bank_loans",
+            "currencies", "accounts", "balance_checks", "categories", "subcategories", "recurring_rules", "loans", "bank_loans",
             "transactions", "exchange_details", "pending_recurring", "budgets", "exchange_rates", "bank_loan_events",
         )
 
         private const val CSV_QUERY = """
             SELECT t.date, t.type, t.amountMinor, t.currencyCode, a.name, t.accountAmountMinor, a.currencyCode,
-                   c.name, s.name, ta.name, e.targetAmountMinor, e.targetCurrencyCode, e.rate, t.rateToAccount,
+                   COALESCE(c.name, CASE WHEN t.balanceCheckId IS NOT NULL AND t.type != 'EXCHANGE' THEN '${CsvExport.ADJUSTMENT_NAME}' END),
+                   s.name, ta.name, e.targetAmountMinor, e.targetCurrencyCode, e.rate, t.rateToAccount,
                    e.feeMinor, t.note, COALESCE(l.personName, b.name)
             FROM transactions t
             JOIN accounts a ON a.id = t.accountId

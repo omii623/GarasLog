@@ -126,9 +126,38 @@ class MigrationTest {
     }
 
     @Test
-    fun migrate1To5_teljesLanc() {
+    fun migrate5To6_egyeztetesTablaEsBalanceCheckIdOszlop() {
+        helper.createDatabase(dbName, 5).use { db ->
+            db.execSQL("INSERT INTO currencies (code, name, symbol, decimals, isActive, sortOrder) VALUES ('HUF', 'Forint', 'Ft', 0, 1, 0)")
+            db.execSQL(
+                "INSERT INTO accounts (id, name, currencyCode, initialBalanceMinor, color, icon, sortOrder, isArchived) " +
+                    "VALUES (1, 'K', 'HUF', 1000, 0, 'cash', 0, 0)",
+            )
+            db.execSQL("INSERT INTO categories (id, name, type, icon, color, sortOrder, isArchived) VALUES (1, 'Étel', 'EXPENSE', 'food', 0, 0, 0)")
+            db.execSQL(
+                "INSERT INTO transactions (id, type, date, amountMinor, currencyCode, accountId, accountAmountMinor, categoryId, note, createdAt) " +
+                    "VALUES (1, 'EXPENSE', 100, 500, 'HUF', 1, 500, 1, 'megmarad', 0)",
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 6, true, Migrations.MIGRATION_5_6).use { db ->
+            db.query("SELECT note, balanceCheckId FROM transactions WHERE id = 1").use { c ->
+                c.moveToFirst()
+                assertEquals("megmarad", c.getString(0))
+                assertEquals(true, c.isNull(1))
+            }
+            db.execSQL("INSERT INTO balance_checks (id, accountId, date, expectedMinor, actualMinor, createdAt) VALUES (1, 1, 100, 500, 400, 0)")
+            db.execSQL(
+                "INSERT INTO transactions (id, type, date, amountMinor, currencyCode, accountId, accountAmountMinor, note, createdAt, balanceCheckId) " +
+                    "VALUES (2, 'EXPENSE', 100, 100, 'HUF', 1, 100, '', 0, 1)",
+            )
+            db.query("SELECT COUNT(*) FROM transactions WHERE balanceCheckId = 1").use { c -> c.moveToFirst(); assertEquals(1, c.getInt(0)) }
+        }
+    }
+
+    @Test
+    fun migrate1To6_teljesLanc() {
         helper.createDatabase(dbName, 1).close()
-        helper.runMigrationsAndValidate(dbName, 5, true, *Migrations.ALL).close()
+        helper.runMigrationsAndValidate(dbName, 6, true, *Migrations.ALL).close()
         // A Room is meg tudja nyitni a migrált adatbázist (séma-ellenőrzéssel).
         Room.databaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, CashDatabase::class.java, dbName)
             .addMigrations(*Migrations.ALL)

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -48,6 +49,7 @@ import io.github.omii623.garaslog.R
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.AppViewModelProvider
 import io.github.omii623.garaslog.ui.TestTags
+import io.github.omii623.garaslog.ui.components.BalanceIcon
 import io.github.omii623.garaslog.ui.components.ExchangeIcon
 import io.github.omii623.garaslog.ui.components.TransactionRow
 import io.github.omii623.garaslog.ui.components.TransactionRowUi
@@ -63,6 +65,8 @@ data class HomeActions(
     val onExchange: () -> Unit = {},
     val onPending: () -> Unit = {},
     val onToggleHidden: () -> Unit = {},
+    /** Számlák egyeztetése. */
+    val onReconcile: () -> Unit = {},
     /** Tételre koppintás → szerkesztés. */
     val onTransaction: (TransactionRowUi) -> Unit = {},
 )
@@ -88,7 +92,7 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Header(state) }
-        item { BalanceCard(state, actions.onToggleHidden) }
+        item { BalanceCard(state, actions.onToggleHidden, actions.onReconcile) }
         item { MonthSummary(state) }
         item { MainActions(actions) }
         if (state.pendingCount > 0) item { PendingBanner(state.pendingCount, actions.onPending) }
@@ -119,7 +123,7 @@ private fun Header(state: HomeUiState) {
 }
 
 @Composable
-private fun BalanceCard(state: HomeUiState, onToggleHidden: () -> Unit) {
+private fun BalanceCard(state: HomeUiState, onToggleHidden: () -> Unit, onReconcile: () -> Unit) {
     val c = CashTheme.colors
     Surface(color = c.hero, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -157,6 +161,35 @@ private fun BalanceCard(state: HomeUiState, onToggleHidden: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
+            if (state.canReconcile) ReconcileButton(state.daysSinceCheck, onReconcile)
+        }
+    }
+}
+
+/** Az egyeztetés gombja az egyenleg kártyáján, jobb oldalt azzal, hogy mikor volt utoljára. */
+@Composable
+private fun ReconcileButton(daysSinceCheck: Int?, onClick: () -> Unit) {
+    val c = CashTheme.colors
+    Surface(
+        onClick = onClick,
+        color = c.onHero.copy(alpha = 0.14f),
+        contentColor = c.onHero,
+        shape = RoundedCornerShape(50),
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).testTag(TestTags.REC_OPEN_ALL),
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(BalanceIcon.vector, contentDescription = null, Modifier.size(18.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(stringResource(R.string.chk_title), Modifier.weight(1f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                when (daysSinceCheck) {
+                    null -> stringResource(R.string.chk_home_never)
+                    0 -> stringResource(R.string.chk_today)
+                    else -> pluralStringResource(R.plurals.chk_days_ago, daysSinceCheck, daysSinceCheck)
+                },
+                color = c.onHeroMuted,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }

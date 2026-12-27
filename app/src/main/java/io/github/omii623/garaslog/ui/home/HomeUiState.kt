@@ -20,5 +20,9 @@ data class HomeUiState(
     val monthNet: String = "",
     val monthNetNegative: Boolean = false,
     val pendingCount: Int = 0,
+    /** Van aktív számla, amit egyeztetni lehet. */
+    val canReconcile: Boolean = false,
+    /** Hány napja volt az utolsó egyeztetés (null: még soha). */
+    val daysSinceCheck: Int? = null,
     val recent: List<TransactionRowUi> = emptyList(),
 )

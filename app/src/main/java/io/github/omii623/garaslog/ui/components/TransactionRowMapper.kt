@@ -44,14 +44,18 @@ object TransactionRowMapper {
             categoryColor = item.categoryColor ?: item.loanColor ?: item.bankLoanColor,
             categoryIcon = item.categoryIcon ?: item.loanIcon ?: item.bankLoanIcon ?: item.bankLoanKind?.iconKey(),
             accountName = item.accountName,
+            targetAccountName = item.targetAccountName,
             fromCurrency = item.currencyCode,
             toCurrency = item.targetCurrencyCode,
-            rateText = item.exchangeRate?.let { rateText(it, item.currencyCode, item.targetCurrencyCode, currencies) },
+            // Átvezetésnél (azonos pénznem) nincs értelme árfolyamot mutatni.
+            rateText = item.exchangeRate?.takeIf { item.currencyCode != item.targetCurrencyCode }
+                ?.let { rateText(it, item.currencyCode, item.targetCurrencyCode, currencies) },
             amountText = amountText,
             loanId = item.loanId,
             loanName = item.loanName,
             loanIncrease = item.loanDirection?.let { LoanMath.isIncrease(it, item.type) } ?: false,
             bankLoanName = item.bankLoanName,
+            isAdjustment = item.isAdjustment,
         )
     }
 

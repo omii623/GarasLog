@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.omii623.garaslog.data.local.CashDatabase
+import io.github.omii623.garaslog.data.repository.ReconcileRepository
 import io.github.omii623.garaslog.data.repository.RecurringRepository
 import io.github.omii623.garaslog.data.settings.SettingsRepository
 import kotlinx.coroutines.job
@@ -20,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.File
+import java.time.LocalDate
 
 /**
  * Mentés-regresszió (TERV 5.): egy régi, sima (`format: 1`) mentés és egy jelszavas (`format: 2`, ismert tesztjelszóval)
@@ -105,6 +107,28 @@ class BackupFixtureRestoreTest {
         // Jelszó nélkül a régi, sima formátum készül.
         manager.exportJson(Uri.fromFile(out), null)
         assertTrue(manager.open(Uri.fromFile(out)) is BackupFile.Plain)
+    }
+
+    @Test fun `az egyeztetés és a korrekció is átmegy a mentésen`() = runBlocking {
+        manager.restore((manager.open(fixture("regi-mentes-format1.json")) as BackupFile.Plain).backup)
+        // A régi mentésben nincs egyeztetés: üres tábla, a tételek hivatkozása null.
+        assertEquals(0, count("balance_checks"))
+        val accountId = database.accountDao().getActive().first().id
+        val date = LocalDate.of(2026, 12, 26)
+        val expected = checkNotNull(database.accountDao().getBalanceAsOf(accountId, date))
+        ReconcileRepository(database).save(listOf(ReconcileRepository.Draft(accountId, date, expected, expected - 4450)))
+
+        val out = File(context.cacheDir, "egyeztetes-mentes.json")
+        manager.exportJson(Uri.fromFile(out), null)
+        val csv = File(context.cacheDir, "egyeztetes.csv")
+        manager.exportCsv(Uri.fromFile(csv))
+        assertTrue(csv.readText().contains(";Korrekció;"))
+        database.openHelper.writableDatabase.execSQL("DELETE FROM transactions")
+        database.openHelper.writableDatabase.execSQL("DELETE FROM balance_checks")
+        manager.restore((manager.open(Uri.fromFile(out)) as BackupFile.Plain).backup)
+        assertEquals(1, count("balance_checks"))
+        assertEquals(1, count("transactions WHERE balanceCheckId IS NOT NULL"))
+        assertEquals(expected - 4450, database.accountDao().getBalanceAsOf(accountId, date))
     }
 
     @Test fun `a visszafejtés megszakításakor is nullázódik a jelszó, ha a számítás el sem indul`() = runBlocking {
