@@ -53,6 +53,12 @@ class AmountParserTest {
 
     @Test fun `árfolyam nulla érvénytelen`() = assertNull(AmountParser.parseRate("0"))
 
+    @Test fun `végtelen vagy tudományos alakú árfolyam érvénytelen`() {
+        assertNull(AmountParser.parseRate("1e999"))
+        assertNull(AmountParser.parseRate("1e-400"))
+        assertNull(AmountParser.parseRate("9".repeat(400)))
+    }
+
     @Test fun `szerkeszthető szöveg`() = assertEquals("250,63", AmountParser.toEditText(25_063, 2))
 
     @Test fun `árfolyam szöveg`() = assertEquals("401,2", AmountParser.rateToEditText(401.2))

@@ -13,6 +13,8 @@ import java.math.RoundingMode
  * Minden összeg a pénznem legkisebb egységében (Long); a részlet a legkisebb egységre HALF_UP kerekítve.
  */
 object LoanCalculator {
+    /** Előtörlesztésnél legfeljebb ennyi további részlet (100 év), hogy a számítás biztosan véget érjen. */
+    private const val MAX_INSTALLMENTS = 1200
 
     data class Result(
         /** Havi törlesztőrészlet. */
@@ -159,10 +161,11 @@ object LoanCalculator {
         var last = 0L
         val aDec = BigDecimal.valueOf(a)
         val shorterFlows = commonFlows.toMutableList()
-        while (b.signum() > 0) {
+        while (b.signum() > 0 && count < MAX_INSTALLMENTS) {
             b = b.multiply(growth, mc)
             count++
-            if (b <= aDec) {
+            // A korlátnál a teljes hátralék esedékes: parányi összegnél a kerekített részlet a kamatot sem fedezi.
+            if (b <= aDec || count == MAX_INSTALLMENTS) {
                 last = b.setScale(0, RoundingMode.HALF_UP).longValueExact()
                 total += last
                 shorterFlows += (month + count) to last
