@@ -80,7 +80,7 @@ class AppContainer(context: Context) {
     val reportRepository = ReportRepository(database.transactionDao())
     val loanRepository = LoanRepository(database)
     val bankLoanRepository = BankLoanRepository(database)
-    val dataResetter = DataResetter(database, settingsRepository, securityRepository, exchangeRateRepository)
+    val dataResetter = DataResetter(database, settingsRepository, securityRepository, exchangeRateRepository, appScope)
 
     /** A JSON-mentésbe csak az kerül, hogy be volt-e kapcsolva a zár (K5); a PIN és a kulcsok soha. */
     val backupManager = BackupManager(
