@@ -15,8 +15,13 @@ import io.github.omii623.garaslog.domain.model.LoanDirection
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.domain.money.AmountParser
 import io.github.omii623.garaslog.domain.money.CurrencyConverter
+import io.github.omii623.garaslog.domain.money.ExchangeMath
 import io.github.omii623.garaslog.domain.money.MoneyFormatter
 import io.github.omii623.garaslog.ui.transaction.RateField
+import io.github.omii623.garaslog.ui.transaction.RateFieldInput
+import io.github.omii623.garaslog.ui.transaction.RateInput
+import io.github.omii623.garaslog.ui.transaction.RecordedConversion
+import io.github.omii623.garaslog.ui.transaction.convertWithField
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +31,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import kotlin.math.pow
 
 data class LoanMovementUiState(
     val isLoading: Boolean = true,
@@ -81,8 +85,11 @@ class LoanMovementViewModel(
         val accountId: Long? = null,
         val date: LocalDate = LocalDate.now(),
         val note: String = "",
-        val rateText: String? = null,
-        val loanRateText: String? = null,
+        val rate: RateInput? = null,
+        val loanRate: RateInput? = null,
+        /** Szerkesztésnél a mozgás rögzített átváltásai (amíg nem változnak, az összegeik is maradnak). */
+        val recorded: RecordedConversion? = null,
+        val loanRecorded: RecordedConversion? = null,
         val increase: Boolean,
         val showErrors: Boolean = false,
         val isSaving: Boolean = false,
@@ -118,15 +125,14 @@ class LoanMovementViewModel(
             val d = data.first()
             val cur = d.currencies[tx.currencyCode]
             val account = accountRepository.get(tx.accountId)
-            // Árfolyamok a mentett összegekből, ugyanabban az irányban, ahogy az űrlap mutatja (1 drágább = X olcsóbb).
-            val rateText = tx.rateToAccount?.let { r -> AmountParser.rateToEditText(if (r < 1) 1 / r else r) }
+            val rate = tx.rateToAccount?.let(RateInput::ofStored)
             val loanCur = d.currencies[loan.currencyCode]
-            val loanRateText = if (cur != null && loanCur != null && account != null &&
+            // A kölcsön árfolyama nincs eltárolva: a mentett összegekből számoljuk vissza.
+            val loanAmount = tx.loanAmountMinor ?: tx.amountMinor
+            val storedLoanRate = if (cur != null && loanCur != null && account != null &&
                 tx.currencyCode != loan.currencyCode && account.currencyCode != loan.currencyCode
-            ) {
-                val r = (tx.loanAmountMinor ?: tx.amountMinor) / 10.0.pow(loanCur.decimals) / (tx.amountMinor / 10.0.pow(cur.decimals))
-                AmountParser.rateToEditText(if (r < 1) 1 / r else r)
-            } else null
+            ) ExchangeMath.rateFromAmounts(tx.amountMinor, cur.decimals, loanAmount, loanCur.decimals) else null
+            val loanRate = storedLoanRate?.let(RateInput::ofStored)
             input.update {
                 it.copy(
                     loan = loan,
@@ -137,8 +143,14 @@ class LoanMovementViewModel(
                     pinnedAccount = account,
                     date = tx.date,
                     note = tx.note,
-                    rateText = rateText,
-                    loanRateText = loanRateText,
+                    rate = rate,
+                    loanRate = loanRate,
+                    recorded = account?.let { a ->
+                        RecordedConversion(tx.amountMinor, tx.currencyCode, a.currencyCode, rate, tx.rateToAccount, tx.accountAmountMinor)
+                    },
+                    loanRecorded = storedLoanRate?.let { r ->
+                        RecordedConversion(tx.amountMinor, tx.currencyCode, loan.currencyCode, loanRate, r, loanAmount)
+                    },
                 )
             }
         }
@@ -149,13 +161,19 @@ class LoanMovementViewModel(
     fun onAmount(text: String) = input.update { it.copy(amountText = text) }
 
     /** Számlaváltáskor a pénznem és az árfolyamok visszaállnak (mint a bevétel/kiadásnál). */
-    fun onAccount(id: Long) = input.update { it.copy(accountId = id, currencyCode = null, rateText = null, loanRateText = null) }
+    fun onAccount(id: Long) = input.update { it.copy(accountId = id, currencyCode = null, rate = null, loanRate = null) }
 
-    fun onCurrency(code: String) = input.update { it.copy(currencyCode = code, rateText = null, loanRateText = null) }
-    fun onRate(text: String) = input.update { it.copy(rateText = text) }
-    fun onRateReset() = input.update { it.copy(rateText = null) }
-    fun onLoanRate(text: String) = input.update { it.copy(loanRateText = text) }
-    fun onLoanRateReset() = input.update { it.copy(loanRateText = null) }
+    fun onCurrency(code: String) = input.update { it.copy(currencyCode = code, rate = null, loanRate = null) }
+    fun onRate(text: String) = input.update {
+        it.copy(rate = RateInput(text, it.rate?.inverted ?: (uiState.value.rate?.inverted == true)))
+    }
+
+    fun onRateReset() = input.update { it.copy(rate = null) }
+    fun onLoanRate(text: String) = input.update {
+        it.copy(loanRate = RateInput(text, it.loanRate?.inverted ?: (uiState.value.loanRate?.inverted == true)))
+    }
+
+    fun onLoanRateReset() = input.update { it.copy(loanRate = null) }
     fun onDate(date: LocalDate) = input.update { it.copy(date = date) }
     fun onNote(text: String) = input.update { it.copy(note = text) }
     fun dismissError() = input.update { it.copy(saveFailed = false) }
@@ -210,25 +228,10 @@ class LoanMovementViewModel(
         val amountMinor = AmountParser.parseAmount(i.amountText, currency.decimals)
 
         // Beírt pénznem → számla pénzneme
-        var rateToAccount: Double? = 1.0
-        var rateField: RateField? = null
-        if (currency.code != account.currencyCode) {
-            val (field, rate) = rateField(
-                currency,
-                accountCurrency,
-                d.converter,
-                i.rateText,
-                amountMinor,
-                i.showErrors,
-            ) { MoneyFormatter.format(it, accountCurrency) }
-            rateField = field
-            rateToAccount = rate
-        }
-        val accountAmount = when {
-            amountMinor == null || rateToAccount == null -> null
-            rateField == null -> amountMinor
-            else -> CurrencyConverter.convertWithRate(amountMinor, currency.decimals, accountCurrency.decimals, rateToAccount)
-        }
+        val toAccount = if (currency.code == account.currencyCode) null else convertWithField(
+            currency, accountCurrency, amountMinor, d.converter, RateFieldInput(i.rate, i.recorded, i.showErrors),
+        )
+        val accountAmount = if (toAccount == null) amountMinor else toAccount.amountMinor
 
         // Összeg a kölcsön pénznemében (a hátralékhoz)
         var loanRateField: RateField? = null
@@ -237,16 +240,11 @@ class LoanMovementViewModel(
             currency.code == loanCurrency.code -> amountMinor
             account.currencyCode == loanCurrency.code -> accountAmount
             else -> {
-                val (field, rate) = rateField(
-                    currency,
-                    loanCurrency,
-                    d.converter,
-                    i.loanRateText,
-                    amountMinor,
-                    i.showErrors,
-                ) { MoneyFormatter.format(it, loanCurrency) }
-                loanRateField = field
-                rate?.let { CurrencyConverter.convertWithRate(amountMinor, currency.decimals, loanCurrency.decimals, it) }
+                val toLoan = convertWithField(
+                    currency, loanCurrency, amountMinor, d.converter, RateFieldInput(i.loanRate, i.loanRecorded, i.showErrors),
+                )
+                loanRateField = toLoan.field
+                toLoan.amountMinor
             }
         }
         val loanPreview = loanAmount?.takeIf { currency.code != loanCurrency.code }?.let { MoneyFormatter.format(it, loanCurrency) }
@@ -260,7 +258,7 @@ class LoanMovementViewModel(
                 note = i.note,
                 currencyCode = currency.code,
                 accountAmountMinor = accountAmount,
-                rateToAccount = if (rateField == null) null else rateToAccount,
+                rateToAccount = toAccount?.rate,
                 loanAmountMinor = loanAmount,
             )
         } else null
@@ -279,7 +277,7 @@ class LoanMovementViewModel(
             accounts = accounts,
             date = i.date,
             note = i.note,
-            rate = rateField,
+            rate = toAccount?.field,
             loanRate = loanRateField,
             loanAmountPreview = loanPreview,
             amountError = i.showErrors && amountMinor == null,
@@ -288,37 +286,6 @@ class LoanMovementViewModel(
             isDone = i.isDone,
             draft = draft,
         )
-    }
-
-    /**
-     * Árfolyam mező [from] → [to] irányban, a bevétel/kiadás űrlappal azonos módon:
-     * mindig „1 drágább = X olcsóbb” formában mutatja; a tárolt árfolyam az alapérték, kézzel felülírható.
-     * @return a mező és a használt árfolyam (1 [from] = ? [to]); `null`, ha érvénytelen.
-     */
-    private fun rateField(
-        from: Currency,
-        to: Currency,
-        converter: CurrencyConverter,
-        override: String?,
-        amountMinor: Long?,
-        showErrors: Boolean,
-        formatTarget: (Long) -> String,
-    ): Pair<RateField, Double?> {
-        val stored = converter.rate(from.code, to.code)
-        val inverted = if (stored != null) stored < 1 else from.decimals < to.decimals
-        val shownDefault = stored?.let { if (inverted) 1 / it else it }
-        val text = override ?: shownDefault?.let(AmountParser::rateToEditText) ?: ""
-        val rate = AmountParser.parseRate(text)?.let { if (inverted) 1 / it else it }
-        val converted = if (amountMinor != null && rate != null) CurrencyConverter.convertWithRate(amountMinor, from.decimals, to.decimals, rate) else null
-        return RateField(
-            leftCode = if (inverted) to.code else from.code,
-            rightCode = if (inverted) from.code else to.code,
-            text = text,
-            isDefault = override == null && stored != null,
-            noStoredRate = stored == null,
-            error = showErrors && rate == null,
-            accountAmountPreview = converted?.let { "≈ " + formatTarget(it) },
-        ) to rate
     }
 
     companion object {

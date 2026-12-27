@@ -17,7 +17,6 @@ import io.github.omii623.garaslog.domain.model.Currency
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.domain.money.AmountParser
 import io.github.omii623.garaslog.domain.money.CurrencyConverter
-import io.github.omii623.garaslog.domain.money.MoneyFormatter
 import io.github.omii623.garaslog.ui.bankloan.iconKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -47,7 +46,6 @@ class TransactionFormViewModel(
 
     init {
         require(type != TransactionType.EXCHANGE) { "Váltásnak külön képernyője van" }
-        if (editId != null) viewModelScope.launch { loadForEdit(editId) }
     }
 
     /** A meglévő tétel mezőinek betöltése az űrlapba. */
@@ -67,8 +65,7 @@ class TransactionFormViewModel(
                 ?.let { BankLoanTag(it.name, it.color, it.icon ?: it.kind.iconKey()) },
         )
         val decimals = currencyRepository.observeCurrencies().first()[tx.currencyCode]?.decimals ?: 0
-        // A használt árfolyam ugyanabban az irányban, ahogy az űrlap mutatja (1 drágább = X olcsóbb).
-        val rateText = tx.rateToAccount?.let { r -> AmountParser.rateToEditText(if (r < 1) 1 / r else r) }
+        val rate = tx.rateToAccount?.let(RateInput::ofStored)
         input.update {
             it.copy(
                 amountText = AmountParser.toEditText(tx.amountMinor, decimals),
@@ -78,7 +75,10 @@ class TransactionFormViewModel(
                 categoryId = tx.categoryId,
                 subcategoryId = tx.subcategoryId,
                 note = tx.note,
-                rateText = rateText,
+                rate = rate,
+                recorded = accountRepository.get(tx.accountId)?.let { account ->
+                    RecordedConversion(tx.amountMinor, tx.currencyCode, account.currencyCode, rate, tx.rateToAccount, tx.accountAmountMinor)
+                },
                 isLoaded = true,
             )
         }
@@ -95,7 +95,9 @@ class TransactionFormViewModel(
         val categoryId: Long? = null,
         val subcategoryId: Long? = null,
         val note: String = "",
-        val rateText: String? = null,
+        val rate: RateInput? = null,
+        /** Szerkesztésnél a tétel rögzített átváltása (amíg nem változik, az összege is marad). */
+        val recorded: RecordedConversion? = null,
         val showErrors: Boolean = false,
         val isSaving: Boolean = false,
         val isSaved: Boolean = false,
@@ -142,14 +144,19 @@ class TransactionFormViewModel(
     val uiState: StateFlow<TransactionFormUiState> = combine(input, data, pinned) { i, d, p -> buildState(i, d.withPinned(p), p.bankLoan) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TransactionFormUiState(type))
 
+    // Csak itt, a mezők után: a betöltés az input és a pinned értékét írja.
+    init {
+        if (editId != null) viewModelScope.launch { loadForEdit(editId) }
+    }
+
     // ------------------------------------------------------------------ események
 
     fun onAmountChange(text: String) = input.update { it.copy(amountText = text) }
 
     /** Számlaváltáskor a pénznem és az árfolyam visszaáll a számláéra. */
-    fun onAccountSelect(id: Long) = input.update { it.copy(accountId = id, currencyCode = null, rateText = null) }
+    fun onAccountSelect(id: Long) = input.update { it.copy(accountId = id, currencyCode = null, rate = null) }
 
-    fun onCurrencySelect(code: String) = input.update { it.copy(currencyCode = code, rateText = null) }
+    fun onCurrencySelect(code: String) = input.update { it.copy(currencyCode = code, rate = null) }
 
     fun onDateSelect(date: LocalDate) = input.update { it.copy(date = date) }
 
@@ -164,10 +171,10 @@ class TransactionFormViewModel(
 
     fun onNoteChange(text: String) = input.update { it.copy(note = text) }
 
-    fun onRateChange(text: String) = input.update { it.copy(rateText = text) }
+    fun onRateChange(text: String) = input.update { it.copy(rate = RateInput(text, it.rate?.inverted ?: (uiState.value.rate?.inverted == true))) }
 
     /** Kézi árfolyam elvetése, vissza a tárolt értékre. */
-    fun onRateReset() = input.update { it.copy(rateText = null) }
+    fun onRateReset() = input.update { it.copy(rate = null) }
 
     fun save() {
         val state = uiState.value
@@ -216,40 +223,21 @@ class TransactionFormViewModel(
         val subcategories = data.subcategories.filter { it.categoryId == category?.id }
 
         // --- árfolyam (tétel pénzneme → számla pénzneme)
-        var rateToAccount: Double? = 1.0
-        var rateField: RateField? = null
-        if (currency.code != account.currencyCode) {
-            val stored = data.converter.rate(currency.code, account.currencyCode)
-            // A megjelenítés iránya: 1 drágább = X olcsóbb. Tárolt árfolyam híján a tizedesek döntenek.
-            val inverted = if (stored != null) stored < 1 else currency.decimals < accountCurrency.decimals
-            val shownDefault = stored?.let { if (inverted) 1 / it else it }
-            val text = input.rateText ?: shownDefault?.let(AmountParser::rateToEditText) ?: ""
-            rateToAccount = AmountParser.parseRate(text)?.let { if (inverted) 1 / it else it }
+        val conversion = if (currency.code == account.currencyCode) null else convertWithField(
+            currency, accountCurrency, amountMinor, data.converter, RateFieldInput(input.rate, input.recorded, input.showErrors),
+        )
+        val accountAmount = if (conversion == null) amountMinor else conversion.amountMinor
 
-            val accountAmount = if (amountMinor != null && rateToAccount != null)
-                CurrencyConverter.convertWithRate(amountMinor, currency.decimals, accountCurrency.decimals, rateToAccount)
-            else null
-            rateField = RateField(
-                leftCode = if (inverted) account.currencyCode else currency.code,
-                rightCode = if (inverted) currency.code else account.currencyCode,
-                text = text,
-                isDefault = input.rateText == null && stored != null,
-                noStoredRate = stored == null,
-                error = input.showErrors && rateToAccount == null,
-                accountAmountPreview = accountAmount?.let { "≈ " + MoneyFormatter.format(it, accountCurrency) },
-            )
-        }
-
-        val draft = if (amountMinor != null && (category != null || bankLoan != null) && rateToAccount != null) {
+        val isLabelled = category != null || bankLoan != null
+        val draft = if (amountMinor != null && accountAmount != null && isLabelled) {
             TransactionEntity(
                 type = type,
                 date = input.date,
                 amountMinor = amountMinor,
                 currencyCode = currency.code,
                 accountId = account.id,
-                accountAmountMinor = if (rateField == null) amountMinor else
-                    CurrencyConverter.convertWithRate(amountMinor, currency.decimals, accountCurrency.decimals, rateToAccount),
-                rateToAccount = if (rateField == null) null else rateToAccount,
+                accountAmountMinor = accountAmount,
+                rateToAccount = conversion?.rate,
                 categoryId = category?.id,
                 subcategoryId = input.subcategoryId?.takeIf { id -> subcategories.any { it.id == id } },
                 note = input.note.trim(),
@@ -270,7 +258,7 @@ class TransactionFormViewModel(
             subcategories = subcategories.map { SubcategoryOption(it.id, it.name) },
             selectedSubcategoryId = input.subcategoryId,
             note = input.note,
-            rate = rateField,
+            rate = conversion?.field,
             amountError = input.showErrors && amountMinor == null,
             categoryError = input.showErrors && category == null && bankLoan == null,
             bankLoan = bankLoan,
