@@ -51,6 +51,33 @@ class AmountParserTest {
 
     @Test fun `árfolyam vesszővel`() = assertEquals(399.5, AmountParser.parseRate("399,5")!!, 1e-9)
 
+    // --- Félreérthető tagolás: inkább hiba, mint csendben tízszeres vagy ezerszeres összeg (#32) ---
+
+    @Test fun `forint tizedesekkel érvénytelen`() {
+        assertNull(AmountParser.parseAmount("1500,50", 0))
+        assertNull(AmountParser.parseAmount("12,5", 0))
+        assertNull(AmountParser.parseAmount("12.5000", 0))
+        assertNull(AmountParser.parseSignedAmount("-1500,50", 0))
+    }
+
+    @Test fun `forint hibás ezres tagolás érvénytelen`() {
+        assertNull(AmountParser.parseAmount("1.23.456", 0))
+        assertNull(AmountParser.parseAmount("1234.567", 0))
+        assertNull(AmountParser.parseAmount("1.234,567", 0))
+        assertNull(AmountParser.parseAmount(".500", 0))
+    }
+
+    @Test fun `forint milliós tagolás`() {
+        assertEquals(1_234_567L, AmountParser.parseAmount("1.234.567", 0))
+        assertEquals(1_234_567L, AmountParser.parseAmount("1,234,567", 0))
+    }
+
+    @Test fun `euro ezres tagolással érvénytelen`() {
+        assertNull(AmountParser.parseAmount("12.500", 2))
+        assertNull(AmountParser.parseAmount("1.000", 2))
+        assertNull(AmountParser.parseAmount("1,000", 2))
+    }
+
     @Test fun `árfolyam nulla érvénytelen`() = assertNull(AmountParser.parseRate("0"))
 
     @Test fun `szerkeszthető szöveg`() = assertEquals("250,63", AmountParser.toEditText(25_063, 2))
