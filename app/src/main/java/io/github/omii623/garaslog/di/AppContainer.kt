@@ -101,6 +101,7 @@ class AppContainer(context: Context) {
         appLockManager.start()
         return appScope.launch {
             DatabaseSeeder(database).seedIfEmpty()
+            settingsRepository.ensureBaseCurrency(database.currencyDao().observeAll().first().map { it.code })
             recurringRepository.generateDue()
             exchangeRateRepository.refreshIfStale()
         }

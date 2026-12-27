@@ -11,6 +11,7 @@ import io.github.omii623.garaslog.data.repository.RecurringRepository
 import io.github.omii623.garaslog.data.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
@@ -202,9 +203,19 @@ class BackupManager(
         }
     }.getOrNull() ?: uri.lastPathSegment
 
-    private fun write(uri: Uri, text: String) {
+    /** Kiírás, majd ellenőrzés visszaolvasással: egy csonka mentés csak a visszaállításkor derülne ki. */
+    private suspend fun write(uri: Uri, text: String) {
+        val bytes = text.toByteArray(Charsets.UTF_8)
         val out = contentResolver.openOutputStream(uri, "wt") ?: error("A fájl nem írható")
-        out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+        out.use { it.write(bytes) }
+        // Felhős tárhelynél az új tartalom kis késéssel válhat olvashatóvá: csak a tartós eltérés hiba.
+        repeat(VERIFY_ATTEMPTS) { attempt ->
+            if (attempt > 0) delay(VERIFY_DELAY_MS)
+            // Ha a tárhely nem engedi visszaolvasni, nincs mivel összevetni: az írás hiba nélkül lezajlott.
+            val written = runCatching { contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() ?: return
+            if (bytes.contentEquals(written)) return
+        }
+        error("A kiírt fájl tartalma hiányos")
     }
 
     private fun Cursor.value(i: Int): Any? = when (getType(i)) {
@@ -220,6 +231,8 @@ class BackupManager(
 
     companion object {
         private const val ZERO_CHAR = '\u0000'
+        private const val VERIFY_ATTEMPTS = 5
+        private const val VERIFY_DELAY_MS = 300L
 
         /** A mentés szerint be volt-e kapcsolva az alkalmazászár (K5); régi mentésben nincs ilyen adat → false. */
         internal fun appLockWasEnabled(backup: Backup): Boolean = backup.settings[BackupCodec.SETTING_APP_LOCK] == true.toString()
@@ -230,13 +243,8 @@ class BackupManager(
          */
         internal fun validSettings(backup: Backup): Map<String, String> {
             val codes = backup.tables["currencies"].orEmpty().mapNotNull { it["code"] as? String }
-            if (codes.isEmpty()) return backup.settings
-            val wanted = backup.settings["baseCurrency"] ?: DefaultData.BASE_CURRENCY
-            val base = when {
-                wanted in codes -> wanted
-                DefaultData.BASE_CURRENCY in codes -> DefaultData.BASE_CURRENCY
-                else -> codes.first()
-            }
+            val base = SettingsRepository.validBaseCurrency(backup.settings["baseCurrency"] ?: DefaultData.BASE_CURRENCY, codes)
+                ?: return backup.settings
             return backup.settings + ("baseCurrency" to base)
         }
 

@@ -81,21 +81,22 @@ class HomeViewModel(
         reminders: Reminders,
     ): HomeUiState {
         // Pénznemek betöltése előtt (első indítás, seed fut) nincs mit mutatni.
-        val baseCurrency = ctx.currencies[ctx.base] ?: return HomeUiState(isLoading = true, month = month)
+        val base = SettingsRepository.validBaseCurrency(ctx.base, ctx.currencies.keys) ?: return HomeUiState(isLoading = true, month = month)
+        val baseCurrency = ctx.currencies.getValue(base)
         fun fmt(minor: Long, code: String, plus: Boolean = false): String =
             ctx.currencies[code]?.let { MoneyFormatter.format(minor, it, plus) } ?: "$minor $code"
 
         val balanceAmounts = accounts.map { Amount(it.account.currencyCode, it.balanceMinor) }
-        val total = DashboardCalculator.sumIn(ctx.base, balanceAmounts, ctx.converter)
+        val total = DashboardCalculator.sumIn(base, balanceAmounts, ctx.converter)
 
-        val income = DashboardCalculator.sumIn(ctx.base, totals.amountsOf(TransactionType.INCOME), ctx.converter)
-        val expense = DashboardCalculator.sumIn(ctx.base, totals.amountsOf(TransactionType.EXPENSE), ctx.converter)
+        val income = DashboardCalculator.sumIn(base, totals.amountsOf(TransactionType.INCOME), ctx.converter)
+        val expense = DashboardCalculator.sumIn(base, totals.amountsOf(TransactionType.EXPENSE), ctx.converter)
         val net = income.totalMinor - expense.totalMinor
 
         return HomeUiState(
             isLoading = false,
             month = month,
-            baseCurrencyCode = ctx.base,
+            baseCurrencyCode = base,
             totalBalance = MoneyFormatter.format(total.totalMinor, baseCurrency),
             balancesByCurrency = DashboardCalculator.groupByCurrency(balanceAmounts)
                 .entries
