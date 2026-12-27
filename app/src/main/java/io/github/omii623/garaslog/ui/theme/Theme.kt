@@ -17,7 +17,11 @@ data class CashColors(
     val income: Color,
     val expense: Color,
     val exchange: Color,
+    /** Szöveg és ikon az [income], [expense] és [exchange] hátterén (legalább 4,5:1 kontraszt mindkét témában). */
+    val onAccent: Color,
     val warning: Color,
+    /** Figyelmeztetés a [hero] hátterén. */
+    val warningOnHero: Color,
     val warningContainer: Color,
     val hero: Color,
     val onHero: Color,
@@ -36,7 +40,9 @@ private val LightCashColors = CashColors(
     income = Color(0xFF2E7D32),
     expense = Color(0xFFC62828),
     exchange = Color(0xFF1565C0),
-    warning = Color(0xFFE65100),
+    onAccent = Color.White,
+    warning = Color(0xFFC43E00),
+    warningOnHero = Color(0xFFFFB74D),
     warningContainer = Color(0xFFFFF3E0),
     hero = Color(0xFF1E3A5F),
     onHero = Color.White,
@@ -50,7 +56,9 @@ private val DarkCashColors = CashColors(
     income = Color(0xFF66BB6A),
     expense = Color(0xFFEF5350),
     exchange = Color(0xFF42A5F5),
+    onAccent = Color(0xFF0D1B2E),
     warning = Color(0xFFFFB74D),
+    warningOnHero = Color(0xFFFFB74D),
     warningContainer = Color(0xFF3E2A12),
     hero = Color(0xFF243B5A),
     onHero = Color.White,
@@ -68,7 +76,7 @@ private val LightScheme = lightColorScheme(
     surface = Color(0xFFF5F6FA),
     surfaceContainer = Color.White,
     surfaceContainerLow = Color.White,
-    onSurfaceVariant = Color(0xFF757575),
+    onSurfaceVariant = Color(0xFF6B6B6B),
 )
 
 private val DarkScheme = darkColorScheme(

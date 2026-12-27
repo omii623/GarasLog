@@ -162,7 +162,7 @@ private fun BalanceHeader(state: AccountDetailUiState, account: AccountItemUi) {
                         Spacer(Modifier.width(8.dp))
                         Text(
                             stringResource(R.string.acc_archived_badge),
-                            color = c.warning,
+                            color = c.warningOnHero,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                         )

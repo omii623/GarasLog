@@ -264,7 +264,7 @@ private fun PendingCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = onApprove,
-                    colors = ButtonDefaults.buttonColors(containerColor = c.income, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = c.income, contentColor = c.onAccent),
                     contentPadding = tight,
                     modifier = Modifier.weight(1f),
                 ) { Text(stringResource(R.string.rec_approve), maxLines = 1) }
