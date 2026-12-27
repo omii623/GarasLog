@@ -179,6 +179,7 @@
     <string name="cat_budget_amount">Havi keret</string>
     <string name="cat_budget_amount_error">Adj meg érvényes összeget</string>
     <string name="cat_budget_threshold">Figyelmeztetés ennél: %1$d%%</string>
+    <string name="cat_budget_incomplete">Hiányzó árfolyam miatt nem minden kiadás számít bele.</string>
     <string name="cat_budget_notify">Értesítés küszöbnél és túllépéskor</string>
     <string name="cat_subcategories_section">ALKATEGÓRIÁK</string>
     <string name="cat_subcategories_empty">Nincs alkategória.</string>
@@ -290,6 +291,9 @@
     <string name="rec_delete_title">Szabály törlése</string>
     <string name="rec_delete_text">Törlöd: „%1$s”? A még jóvá nem hagyott tételei is törlődnek; a már könyvelt tételek megmaradnak.</string>
     <string name="notif_channel_recurring">Ismétlődő tételek</string>
+    <string name="notif_channel_budget">Költségkeretek</string>
+    <string name="notif_budget_warning">A havi keret %1$d%%-a elfogyott.</string>
+    <string name="notif_budget_over">Túllépted a havi keretet.</string>
     <string name="set_section_notifications">ÉRTESÍTÉSEK</string>
     <string name="set_notify_recurring">Ismétlődő tételek</string>
     <string name="set_notify_recurring_hint">Reggel 8 körül szól, ha új tétel vár jóváhagyásra</string>

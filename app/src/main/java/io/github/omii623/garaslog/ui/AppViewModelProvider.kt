@@ -65,7 +65,7 @@ object AppViewModelProvider {
             }
         }
         initializer {
-            with(container()) { CategoriesViewModel(categoryRepository, currencyRepository, transactionRepository) }
+            with(container()) { CategoriesViewModel(categoryRepository, currencyRepository, budgetRepository) }
         }
         initializer {
             val args = createSavedStateHandle()

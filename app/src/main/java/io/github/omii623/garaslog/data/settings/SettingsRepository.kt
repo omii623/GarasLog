@@ -25,6 +25,9 @@ class SettingsRepository(context: Context) {
     val baseCurrency: Flow<String> =
         store.data.map { it[KEY_BASE_CURRENCY] ?: DefaultData.BASE_CURRENCY }
 
+    /** A költségkeretekről küldött értesítések nyilvántartása. */
+    val budgetNoticeLog = BudgetNoticeLog(store)
+
     val themeMode: Flow<ThemeMode> =
         store.data.map { prefs ->
             prefs[KEY_THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM

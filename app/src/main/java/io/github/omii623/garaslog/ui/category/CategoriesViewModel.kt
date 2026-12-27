@@ -5,11 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.omii623.garaslog.R
 import io.github.omii623.garaslog.data.local.entity.SubcategoryEntity
+import io.github.omii623.garaslog.data.repository.BudgetRepository
 import io.github.omii623.garaslog.data.repository.CategoryRepository
 import io.github.omii623.garaslog.data.repository.CurrencyRepository
-import io.github.omii623.garaslog.data.repository.TransactionRepository
 import io.github.omii623.garaslog.domain.budget.BudgetCalculator
-import io.github.omii623.garaslog.domain.dashboard.DashboardCalculator.Amount
 import io.github.omii623.garaslog.domain.model.CategoryType
 import io.github.omii623.garaslog.domain.money.MoneyFormatter
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,7 +19,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.YearMonth
 
 data class CategoriesUiState(
     val type: CategoryType = CategoryType.EXPENSE,
@@ -44,37 +42,30 @@ data class BudgetUi(
     val text: String,
     val progress: Float,
     val level: BudgetCalculator.Level,
+    /** Volt át nem váltható pénznemű kiadás is, tehát az elköltött összeg ennél több. */
+    val incomplete: Boolean = false,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CategoriesViewModel(
     private val categoryRepository: CategoryRepository,
     currencyRepository: CurrencyRepository,
-    transactionRepository: TransactionRepository,
+    budgetRepository: BudgetRepository,
 ) : ViewModel() {
 
     private val type = MutableStateFlow(CategoryType.EXPENSE)
     private val message = MutableStateFlow<Int?>(null)
 
     private val budgetContext = combine(
-        categoryRepository.observeBudgets(),
-        transactionRepository.observeMonthExpenseByCategory(YearMonth.now()),
+        budgetRepository.observeStates(),
         currencyRepository.observeCurrencies(),
-        currencyRepository.observeConverter(),
-    ) { budgets, spent, currencies, converter ->
-        budgets.associate { b ->
-            val status = BudgetCalculator.status(
-                limitMinor = b.limitMinor,
-                budgetCurrency = b.currencyCode,
-                warnThresholdPercent = b.warnThresholdPercent,
-                spentByCurrency = spent.filter { it.categoryId == b.categoryId }.map { Amount(it.currencyCode, it.totalMinor) },
-                converter = converter,
-            )
+    ) { states, currencies ->
+        states.associate { (b, _, status) ->
             val currency = currencies[b.currencyCode]
             val text = if (currency == null) "" else
                 MoneyFormatter.formatNumber(status.spentMinor, currency.decimals) + " / " +
                     MoneyFormatter.format(status.limitMinor, currency)
-            b.categoryId to BudgetUi(text, status.progress, status.level)
+            b.categoryId to BudgetUi(text, status.progress, status.level, status.incomplete)
         }
     }
 

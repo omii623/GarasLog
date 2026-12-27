@@ -3,8 +3,11 @@ package io.github.omii623.garaslog
 import android.app.Application
 import androidx.lifecycle.ProcessLifecycleOwner
 import io.github.omii623.garaslog.di.AppContainer
+import io.github.omii623.garaslog.notifications.BudgetAlerts
+import io.github.omii623.garaslog.notifications.BudgetNotifications
 import io.github.omii623.garaslog.notifications.RecurringNotifications
 import io.github.omii623.garaslog.notifications.RecurringWorker
+import kotlinx.coroutines.launch
 
 open class CashApplication : Application() {
     lateinit var container: AppContainer
@@ -22,6 +25,12 @@ open class CashApplication : Application() {
         // Az alkalmazászár a folyamat előtérbe/háttérbe kerülését figyeli (az Activity újralétrehozását nem).
         container.appLockManager.attach(ProcessLifecycleOwner.get().lifecycle)
         RecurringNotifications.createChannel(this)
+        BudgetNotifications.createChannel(this)
+        container.appScope.launch { budgetAlerts().run() }
         RecurringWorker.schedule(this)
+    }
+
+    private fun budgetAlerts() = with(container) {
+        BudgetAlerts(budgetRepository, categoryRepository, settingsRepository.budgetNoticeLog) { BudgetNotifications.show(this@CashApplication, it) }
     }
 }
