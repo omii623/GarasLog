@@ -24,6 +24,12 @@ class CategoryRepository(private val db: CashDatabase) {
     fun observeSubcategories(type: CategoryType): Flow<List<SubcategoryEntity>> =
         categoryDao.observeSubcategoriesOfType(type)
 
+    /** Az összes kategória, az archiváltak is: a kimutatásban a régi tételeknél is kell a név és a szín. */
+    fun observeAllCategories(): Flow<List<CategoryEntity>> = categoryDao.observeAll()
+
+    /** Az összes alkategória, az archiváltak is. */
+    fun observeAllSubcategories(): Flow<List<SubcategoryEntity>> = categoryDao.observeAllSubcategories()
+
     /** Archivált is (szerkesztésnél a tétel eredeti kategóriája). */
     suspend fun getCategory(id: Long): CategoryEntity? = categoryDao.getById(id)
 

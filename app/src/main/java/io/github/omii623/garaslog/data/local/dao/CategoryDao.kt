@@ -12,6 +12,14 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface CategoryDao {
+    /** Az archiváltak is (a kimutatásban a régi tételek neve és színe). */
+    @Query("SELECT * FROM categories ORDER BY sortOrder, id")
+    fun observeAll(): Flow<List<CategoryEntity>>
+
+    /** Az archiváltak is (a kimutatásban a régi tételek alkategóriája). */
+    @Query("SELECT * FROM subcategories ORDER BY sortOrder, id")
+    fun observeAllSubcategories(): Flow<List<SubcategoryEntity>>
+
     @Query("SELECT * FROM categories WHERE type = :type AND isArchived = 0 ORDER BY sortOrder, id")
     fun observeActive(type: CategoryType): Flow<List<CategoryEntity>>
 
