@@ -6,6 +6,10 @@ import java.math.RoundingMode
 /** Felhasználó által beírt összegek / árfolyamok értelmezése. */
 object AmountParser {
 
+    /** Ezen kívül az árfolyam (vagy a fordítottja) már nem számolható értelmesen. */
+    private const val MIN_RATE = 1e-9
+    private const val MAX_RATE = 1e9
+
     private const val NBSP = ' '
     private const val UNICODE_MINUS = '−'
 
@@ -56,9 +60,10 @@ object AmountParser {
         return runCatching { value.movePointRight(decimals).longValueExact() }.getOrNull()
     }
 
-    /** Árfolyam („399,5” vagy „399.5”) → Double; `null`, ha nem pozitív szám. */
-    fun parseRate(text: String): Double? =
-        text.trim().replace(',', '.').toBigDecimalOrNull()?.takeIf { it.signum() > 0 }?.toDouble()
+    /** Árfolyam („399,5” vagy „399.5”) → Double; `null`, ha nem szám, vagy az ésszerű tartományon kívül esik. */
+    fun parseRate(text: String): Double? = text.trim().replace(',', '.')
+        .takeIf { t -> t.all { it.isDigit() || it == '.' } } // „1e30” tudományos alak nem
+        ?.toBigDecimalOrNull()?.toDouble()?.takeIf { it in MIN_RATE..MAX_RATE }
 
     /** Szerkeszthető szöveg egy legkisebb egységben tárolt összegből (pl. 25063, 2 → „250,63”). */
     fun toEditText(amountMinor: Long, decimals: Int): String =

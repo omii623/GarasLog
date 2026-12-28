@@ -70,6 +70,7 @@ interface TransactionDao {
     /**
      * Tranzakciók lap: szűrt lista. A null / üres paraméter azt jelenti, hogy arra nincs szűrés.
      * A keresés a megjegyzésben, kategória-, alkategória- és számlanévben keres.
+     * A [query] `%`, `_` és `\` karaktere elé `\` kell (a TransactionRepository teszi elé).
      * Számlaszűrésnél a hozzá bejövő váltások is benne vannak.
      */
     @Query(
@@ -80,12 +81,12 @@ interface TransactionDao {
           AND (:accountId IS NULL OR t.accountId = :accountId OR e.targetAccountId = :accountId)
           AND (:categoryId IS NULL OR t.categoryId = :categoryId)
           AND (:query = ''
-               OR t.note LIKE '%' || :query || '%'
-               OR c.name LIKE '%' || :query || '%'
-               OR s.name LIKE '%' || :query || '%'
-               OR a.name LIKE '%' || :query || '%'
-               OR l.personName LIKE '%' || :query || '%'
-               OR b.name LIKE '%' || :query || '%')
+               OR t.note LIKE '%' || :query || '%' ESCAPE '\'
+               OR c.name LIKE '%' || :query || '%' ESCAPE '\'
+               OR s.name LIKE '%' || :query || '%' ESCAPE '\'
+               OR a.name LIKE '%' || :query || '%' ESCAPE '\'
+               OR l.personName LIKE '%' || :query || '%' ESCAPE '\'
+               OR b.name LIKE '%' || :query || '%' ESCAPE '\')
         ORDER BY t.date DESC, t.id DESC
         """
     )
