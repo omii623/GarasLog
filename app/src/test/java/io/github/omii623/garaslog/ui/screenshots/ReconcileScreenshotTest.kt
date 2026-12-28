@@ -199,28 +199,41 @@ class ReconcileScreenshotTest {
         ReconcileAllScreen(all.copy(step = ReconcileStep.SETTLE), ReconcileAllActions())
     }
 
-    @Test fun szamla_oldala() = capture("egyeztetes_szamla_oldala") {
-        AccountDetailScreen(
-            AccountDetailUiState(
-                isLoading = false,
-                account = AccountItemUi(1, "Készpénz", "cash", 0xFF2E7D32, "HUF", "71 850 Ft", false),
-                initialBalance = "50 000 Ft",
-                lastCheck = day,
-                transactions = listOf(
-                    TransactionRowUi(
-                        id = 1, type = TransactionType.EXPENSE, date = day, categoryName = null, subcategoryName = null, categoryColor = null,
-                        categoryIcon = null, accountName = "Készpénz", fromCurrency = "HUF", toCurrency = null, rateText = null,
-                        amountText = "−4 450 Ft", isAdjustment = true,
-                    ),
-                    TransactionRowUi(
-                        id = 2, type = TransactionType.EXCHANGE, date = day, categoryName = null, subcategoryName = null, categoryColor = null,
-                        categoryIcon = null, accountName = "Készpénz", fromCurrency = "HUF", toCurrency = "HUF", rateText = null,
-                        amountText = "−1 500 Ft", targetAccountName = "Bankszámla",
-                    ),
-                ),
+    private val account = AccountDetailUiState(
+        isLoading = false,
+        account = AccountItemUi(1, "Készpénz", "cash", 0xFF2E7D32, "HUF", "71 850 Ft", false),
+        initialBalance = "50 000 Ft",
+        lastCheck = day,
+        transactions = listOf(
+            TransactionRowUi(
+                id = 1, type = TransactionType.EXPENSE, date = day, categoryName = null, subcategoryName = null, categoryColor = null,
+                categoryIcon = null, accountName = "Készpénz", fromCurrency = "HUF", toCurrency = null, rateText = null,
+                amountText = "−4 450 Ft", isAdjustment = true,
             ),
-            onBack = {},
-            onEdit = {},
-        )
+            TransactionRowUi(
+                id = 2, type = TransactionType.EXCHANGE, date = day, categoryName = null, subcategoryName = null, categoryColor = null,
+                categoryIcon = null, accountName = "Készpénz", fromCurrency = "HUF", toCurrency = "HUF", rateText = null,
+                amountText = "−1 500 Ft", targetAccountName = "Bankszámla",
+            ),
+        ),
+    )
+
+    @Test fun szamla_oldala() = capture("egyeztetes_szamla_oldala") { AccountDetailScreen(account, onBack = {}, onEdit = {}) }
+
+    /** Képernyőnél hosszabb lista: a sorok egy összefüggő kártyának látszanak. */
+    @Test fun szamla_oldala_hosszu() = capture("szamla_oldala_hosszu") {
+        AccountDetailScreen(account.copy(transactions = longList), onBack = {}, onEdit = {})
+    }
+
+    @Test fun szamla_oldala_hosszu_sotet() = capture("szamla_oldala_hosszu_sotet", ThemeMode.DARK) {
+        AccountDetailScreen(account.copy(transactions = longList), onBack = {}, onEdit = {})
+    }
+
+    @Test fun szamla_oldala_ures() = capture("szamla_oldala_ures") {
+        AccountDetailScreen(account.copy(transactions = emptyList(), lastCheck = null, isArchived = true), onBack = {}, onEdit = {})
+    }
+
+    private val longList = List(40) { i ->
+        account.transactions[i % 2].copy(id = i + 1L, date = day.minusDays(i / 3L), amountText = "−${i + 1} 500 Ft")
     }
 }
