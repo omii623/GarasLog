@@ -26,6 +26,19 @@ interface RecurringDao {
     )
     fun observePendingCount(today: LocalDate): Flow<Int>
 
+    /**
+     * Hány függő tétel vált esedékessé a [after] nap után (null: bármikor), legkésőbb [today] napig.
+     * Az elhalasztott tétel az új napján számít esedékesnek.
+     */
+    @Query(
+        """
+        SELECT COUNT(*) FROM pending_recurring
+        WHERE status = 'PENDING' AND COALESCE(postponedTo, dueDate) <= :today
+          AND (:after IS NULL OR COALESCE(postponedTo, dueDate) > :after)
+        """
+    )
+    suspend fun countDueAfter(after: LocalDate?, today: LocalDate): Int
+
     /** Minden jóváhagyásra váró tétel (az elhalasztottak is), esedékesség szerint. */
     @Query(
         """

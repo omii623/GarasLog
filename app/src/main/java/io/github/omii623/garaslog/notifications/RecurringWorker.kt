@@ -7,8 +7,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.github.omii623.garaslog.CashApplication
-import kotlinx.coroutines.flow.first
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
@@ -21,11 +21,10 @@ class RecurringWorker(context: Context, params: WorkerParameters) : CoroutineWor
 
     override suspend fun doWork(): Result {
         val container = (applicationContext as CashApplication).container
-        val created = container.recurringRepository.generateDue()
-        val pending = container.recurringRepository.observePendingCount().first()
-        // Csak akkor jelzünk, ha jött új tétel – így nem kap minden nap ugyanarról értesítést.
-        if (created > 0 && container.settingsRepository.recurringNotifications.first()) {
-            RecurringNotifications.showPending(applicationContext, pending)
+        val today = LocalDate.now()
+        container.recurringRepository.generateDue(today)
+        if (RecurringNotifications.canNotify(applicationContext)) {
+            container.recurringReminder.remind(today) { RecurringNotifications.showPending(applicationContext, it) }
         }
         return Result.success()
     }

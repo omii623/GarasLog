@@ -22,6 +22,9 @@ class SettingsRepository(context: Context) {
 
     private val store = context.dataStore
 
+    /** Az ismétlődő tételekről küldött értesítések nyilvántartása. */
+    val recurringNoticeLog = RecurringNoticeLog(store)
+
     val baseCurrency: Flow<String> =
         store.data.map { it[KEY_BASE_CURRENCY] ?: DefaultData.BASE_CURRENCY }
 
