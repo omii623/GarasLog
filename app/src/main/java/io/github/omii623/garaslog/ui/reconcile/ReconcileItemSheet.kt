@@ -112,7 +112,7 @@ private fun KindSelector(state: ItemSheetUi, accent: Color, actions: ItemSheetAc
                 selected = selected,
                 onClick = onClick,
                 shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                colors = SegmentedButtonDefaults.colors(activeContainerColor = accent, activeContentColor = Color.White),
+                colors = SegmentedButtonDefaults.colors(activeContainerColor = accent, activeContentColor = CashTheme.colors.onAccent),
                 icon = {},
             ) { Text(stringResource(label), maxLines = 1) }
         }

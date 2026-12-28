@@ -157,7 +157,7 @@ private fun BalanceCard(state: HomeUiState, onToggleHidden: () -> Unit, onReconc
             if (state.missingRates.isNotEmpty()) {
                 Text(
                     stringResource(R.string.home_missing_rates, state.missingRates.sorted().joinToString(", ")),
-                    color = c.warning,
+                    color = c.warningOnHero,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -248,7 +248,7 @@ private fun ActionButton(label: String, icon: ImageVector, color: Color, onClick
     Surface(
         onClick = onClick,
         color = color,
-        contentColor = Color.White,
+        contentColor = CashTheme.colors.onAccent,
         shape = RoundedCornerShape(16.dp),
         modifier = modifier.height(80.dp),
     ) {

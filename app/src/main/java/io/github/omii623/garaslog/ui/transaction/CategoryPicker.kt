@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.omii623.garaslog.ui.components.CategoryBadge
 import io.github.omii623.garaslog.ui.components.CategorySymbol
+import io.github.omii623.garaslog.ui.theme.CashTheme
 
 /** 3 oszlopos kategória-rács (a látványterv csempéi). */
 @Composable
@@ -42,7 +43,7 @@ fun CategoryGrid(
                         onClick = { onSelect(cat.id) },
                         shape = RoundedCornerShape(10.dp),
                         color = if (selected) accent else MaterialTheme.colorScheme.surfaceContainer,
-                        contentColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+                        contentColor = if (selected) CashTheme.colors.onAccent else MaterialTheme.colorScheme.onSurface,
                         border = if (selected) null else BorderStroke(1.dp, Color(cat.color).copy(alpha = 0.5f)),
                         modifier = Modifier.weight(1f).height(72.dp),
                     ) {
@@ -52,7 +53,7 @@ fun CategoryGrid(
                             modifier = Modifier.padding(horizontal = 4.dp),
                         ) {
                             // Kijelölve fehér jel a színes csempén, különben a kategória színes köre.
-                            if (selected) CategorySymbol(cat.icon, Color.White, cat.name, size = 28.dp)
+                            if (selected) CategorySymbol(cat.icon, CashTheme.colors.onAccent, cat.name, size = 28.dp)
                             else CategoryBadge(cat.icon, Color(cat.color), cat.name, size = 28.dp)
                             Text(
                                 cat.name,

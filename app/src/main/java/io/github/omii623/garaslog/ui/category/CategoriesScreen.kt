@@ -217,7 +217,7 @@ fun TypeSelector(selected: CategoryType, onSelect: (CategoryType) -> Unit, modif
                 selected = selected == type,
                 onClick = { onSelect(type) },
                 shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                colors = SegmentedButtonDefaults.colors(activeContainerColor = color, activeContentColor = Color.White),
+                colors = SegmentedButtonDefaults.colors(activeContainerColor = color, activeContentColor = CashTheme.colors.onAccent),
             ) { Text(stringResource(label)) }
         }
     }
