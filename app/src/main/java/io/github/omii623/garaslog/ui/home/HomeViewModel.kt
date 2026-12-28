@@ -11,6 +11,7 @@ import io.github.omii623.garaslog.data.repository.ReconcileRepository
 import io.github.omii623.garaslog.data.repository.RecurringRepository
 import io.github.omii623.garaslog.data.repository.TransactionRepository
 import io.github.omii623.garaslog.data.settings.SettingsRepository
+import io.github.omii623.garaslog.domain.currentDateFlow
 import io.github.omii623.garaslog.domain.dashboard.DashboardCalculator
 import io.github.omii623.garaslog.domain.dashboard.DashboardCalculator.Amount
 import io.github.omii623.garaslog.domain.model.Currency
@@ -18,14 +19,18 @@ import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.domain.money.CurrencyConverter
 import io.github.omii623.garaslog.domain.money.MoneyFormatter
 import io.github.omii623.garaslog.ui.components.TransactionRowMapper
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
     private val settingsRepository: SettingsRepository,
     currencyRepository: CurrencyRepository,
@@ -33,9 +38,8 @@ class HomeViewModel(
     transactionRepository: TransactionRepository,
     recurringRepository: RecurringRepository,
     reconcileRepository: ReconcileRepository,
+    today: Flow<LocalDate> = currentDateFlow(),
 ) : ViewModel() {
-
-    private val month: YearMonth = YearMonth.now()
 
     /** Az átváltáshoz szükséges „környezet” egyben. */
     private data class MoneyContext(
@@ -53,7 +57,15 @@ class HomeViewModel(
         ::MoneyContext,
     )
 
-    private data class Reminders(val pendingCount: Int, val lastCheck: LocalDate?)
+    /** Ami a mai naptól függ: nyitva hagyott appban is a valódi nap és hónap szerint. */
+    private data class Current(val today: LocalDate, val monthTotals: List<TypeCurrencyTotal>, val pendingCount: Int)
+
+    private val current = today.flatMapLatest { day ->
+        combine(
+            transactionRepository.observeMonthTotals(YearMonth.from(day)),
+            recurringRepository.observePendingCount(day),
+        ) { totals, pending -> Current(day, totals, pending) }
+    }
 
     /**
      * Összegek elrejtése / megjelenítése (a teljes egyenleg kártyán lévő szem gomb). Csak ideiglenes:
@@ -66,20 +78,22 @@ class HomeViewModel(
     val uiState: StateFlow<HomeUiState> = combine(
         moneyContext,
         accountRepository.observeActiveWithBalance(),
-        transactionRepository.observeMonthTotals(month),
+        current,
         transactionRepository.observeRecent(RECENT_LIMIT),
-        combine(recurringRepository.observePendingCount(), reconcileRepository.observeLastDateOfAny(), ::Reminders),
-    ) { ctx, accounts, totals, recent, reminders ->
-        buildState(ctx, accounts, totals, recent, reminders)
+        reconcileRepository.observeLastDateOfAny(),
+    ) { ctx, accounts, current, recent, lastCheck ->
+        buildState(ctx, accounts, current, recent, lastCheck)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     private fun buildState(
         ctx: MoneyContext,
         accounts: List<AccountWithBalance>,
-        totals: List<TypeCurrencyTotal>,
+        current: Current,
         recent: List<TransactionListItem>,
-        reminders: Reminders,
+        lastCheck: LocalDate?,
     ): HomeUiState {
+        val month = YearMonth.from(current.today)
+        val totals = current.monthTotals
         // Pénznemek betöltése előtt (első indítás, seed fut) nincs mit mutatni.
         val base = SettingsRepository.validBaseCurrency(ctx.base, ctx.currencies.keys) ?: return HomeUiState(isLoading = true, month = month)
         val baseCurrency = ctx.currencies.getValue(base)
@@ -107,9 +121,9 @@ class HomeViewModel(
             monthExpense = MoneyFormatter.formatNumber(-expense.totalMinor, baseCurrency.decimals),
             monthNet = MoneyFormatter.formatNumber(net, baseCurrency.decimals, showPlusSign = true),
             monthNetNegative = net < 0,
-            pendingCount = reminders.pendingCount,
+            pendingCount = current.pendingCount,
             canReconcile = accounts.isNotEmpty(),
-            daysSinceCheck = reminders.lastCheck?.let { ChronoUnit.DAYS.between(it, LocalDate.now()).toInt().coerceAtLeast(0) },
+            daysSinceCheck = lastCheck?.let { ChronoUnit.DAYS.between(it, current.today).toInt().coerceAtLeast(0) },
             recent = recent.map { TransactionRowMapper.map(it, ctx.currencies) },
         ).let { if (ctx.hideAmounts) it.masked() else it }
     }
