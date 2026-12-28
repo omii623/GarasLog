@@ -1,0 +1,52 @@
+# Gyors rögzítés: műszaki terv
+
+Új kiadás vagy bevétel felvétele a kezdőképernyőről, az app teljes megnyitása nélkül.
+Látványterv: [világos](../design/gyors-rogzites/v2/osszes-light.png), [sötét](../design/gyors-rogzites/v2/osszes-dark.png).
+
+## Lépések
+
+| Lépés | Tartalom |
+|---|---|
+| **1. (ez a változat)** | Kis ablak kiadáshoz és bevételhez, Kiadás és Kiadás + Bevétel widget, hosszú nyomás az ikonon, alkategória és visszavonás mentés után, PIN-kezelés, beállítások |
+| 2. | Gyors váltás és háromgombos widget, gyorsbeállítás-gomb, gyakori tételek, „+” gomb |
+| 3. | Esti emlékeztető |
+
+## Működés
+
+- **Mentés:** ha már van érvényes összeg, a kategóriára koppintás azonnal ment. Ha a kategória volt előbb, a Mentés gomb ment. Kijelölt kategóriát egy másik koppintás csak lecserél, nem ment.
+- **Mentés után:** kártya az alkategóriákkal, Visszavonás és Részletek gombbal. Magától bezárul; az idő a telefon kisegítő beállításait követi. Visszavonás után az ablak a beírt összeggel tér vissza, így a mellényúlás javítható.
+- **Dátum:** ha a felhasználó nem választ, a mentés pillanatának napja (éjfélkor nyitva maradt ablaknál is helyes).
+- **Pénznem:** mindig a számláé, ezért árfolyam nem kell. Más pénznemhez a teljes űrlap való.
+- **Számla:** a beállított alapszámla; ha nincs vagy archiválták, az első aktív.
+- **Kategóriák:** az első hat a Kategóriák oldal sorrendjében, a többi az „Összes kategória” alatt. A helyük nem változik magától.
+
+## PIN-zár
+
+| Az app zárja | „Rögzítés PIN nélkül” | Mi történik? |
+|---|---|---|
+| Nincs, vagy most fel van oldva | – | Az ablak megnyílik |
+| Zárolva | Nincs még eldöntve, vagy nem | PIN kell |
+| Zárolva | Igen | Az ablak megnyílik, az app zárolva marad |
+
+- A kérdés („Kérjen PIN-t?”) csak **feloldott** állapotban jelenik meg, így idegen nem kapcsolhatja ki a PIN-t.
+- Az ablak egyenleget és korábbi tételt sosem mutat. A Részletek a főablakot nyitja, amely a saját zárját kéri.
+- A választás a `security` DataStore-ban van: nem kerül mentésbe, és a zár kikapcsolásakor törlődik.
+
+## Felépítés
+
+| Elem | Hol |
+|---|---|
+| Beírás logikája (tiszta Kotlin) | `domain/quick/QuickAmount.kt` |
+| Kis ablak, állapot, PIN-döntés | `ui/quick/` |
+| Widgetek | `widget/` (RemoteViews, új könyvtár nélkül) |
+| Hosszú nyomás | `res/xml/shortcuts.xml` |
+
+Az adatbázis nem változik, új engedély nem kell. A `QuickEntryActivity` nem exportált: más app nem nyithatja meg.
+
+## Tesztek
+
+Beírás, PIN-döntés, mentés/visszavonás/alkategória/éjfél/dupla koppintás valódi (memóriabeli) adatbázissal, az ablak koppintásai, a widget gombjai és a parancsikonok célja, valamint képernyőképek világos, sötét és nagy betűs változatban.
+
+**Emulátoron kipróbálva (Android 17, 2026.12.28.):** rögzítés hosszú nyomásból és widgetről, alkategória, Részletek, widget hozzáadása a beállításokból, és a PIN teljes útja: zárolt ablak → PIN → kérdés → PIN nélküli rögzítés → a Részletek újra PIN-t kér.
+
+**Még telefonon ellenőrizendő:** a gyártói kezdőképernyők, régebbi Android, a félszéles widget és az ujjlenyomatos feloldás a kis ablakban.
