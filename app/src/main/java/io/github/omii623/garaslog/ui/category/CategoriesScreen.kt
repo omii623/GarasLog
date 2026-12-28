@@ -323,4 +323,7 @@ private fun BudgetLine(item: CategoryItemUi) {
         drawStopIndicator = {},
         modifier = Modifier.fillMaxWidth().padding(end = 8.dp).height(6.dp),
     )
+    if (budget.incomplete) {
+        Text(stringResource(R.string.cat_budget_incomplete), style = MaterialTheme.typography.bodySmall, color = CashTheme.colors.warning)
+    }
 }

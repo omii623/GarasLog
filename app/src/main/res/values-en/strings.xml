@@ -179,6 +179,7 @@
     <string name="cat_budget_amount">Monthly budget</string>
     <string name="cat_budget_amount_error">Enter a valid amount</string>
     <string name="cat_budget_threshold">Warn at: %1$d%%</string>
+    <string name="cat_budget_incomplete">Some expenses are left out: no exchange rate.</string>
     <string name="cat_budget_notify">Notify at threshold and when exceeded</string>
     <string name="cat_subcategories_section">SUBCATEGORIES</string>
     <string name="cat_subcategories_empty">No subcategories.</string>
@@ -290,6 +291,9 @@
     <string name="rec_delete_title">Delete rule</string>
     <string name="rec_delete_text">Delete “%1$s”? Its unapproved items are deleted too; already recorded transactions are kept.</string>
     <string name="notif_channel_recurring">Recurring items</string>
+    <string name="notif_channel_budget">Budgets</string>
+    <string name="notif_budget_warning">%1$d%% of the monthly budget is used.</string>
+    <string name="notif_budget_over">You exceeded the monthly budget.</string>
     <string name="set_section_notifications">NOTIFICATIONS</string>
     <string name="set_notify_recurring">Recurring items</string>
     <string name="set_notify_recurring_hint">Around 8 AM when a new item awaits approval</string>

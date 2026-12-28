@@ -69,6 +69,7 @@ import io.github.omii623.garaslog.ui.components.ColorPicker
 import io.github.omii623.garaslog.ui.components.ConfirmDialog
 import io.github.omii623.garaslog.ui.components.DropdownSelector
 import io.github.omii623.garaslog.ui.components.IconPicker
+import io.github.omii623.garaslog.ui.components.RequestNotificationPermissionOnce
 import io.github.omii623.garaslog.ui.components.TextInputDialog
 import io.github.omii623.garaslog.ui.components.currencyLabel
 import io.github.omii623.garaslog.ui.theme.CashTheme
@@ -81,6 +82,7 @@ fun CategoryEditRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.isDone) { if (state.isDone) onDone() }
+    RequestNotificationPermissionOnce(needed = state.budgetEnabled && state.budgetNotify)
     CategoryEditScreen(
         state = state,
         actions = CategoryEditActions(
