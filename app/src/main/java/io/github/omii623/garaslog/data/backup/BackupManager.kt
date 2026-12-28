@@ -9,6 +9,7 @@ import io.github.omii623.garaslog.data.local.CashDatabase
 import io.github.omii623.garaslog.data.local.seed.DefaultData
 import io.github.omii623.garaslog.data.repository.RecurringRepository
 import io.github.omii623.garaslog.data.settings.SettingsRepository
+import io.github.omii623.garaslog.domain.model.PendingStatus
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -129,7 +130,10 @@ class BackupManager(
     private suspend fun restoreData(backup: Backup): Unit = withContext(Dispatchers.IO) {
         database.withTransaction {
             TABLES.asReversed().forEach { sql.execSQL("DELETE FROM $it") }
-            TABLES.forEach { table -> insertRows(table, backup.tables[table].orEmpty()) }
+            TABLES.forEach { table ->
+                val rows = backup.tables[table].orEmpty()
+                insertRows(table, if (table == "pending_recurring") withoutDuplicatePending(rows) else rows)
+            }
             // Hivatkozási hibát a tranzakció végén is ellenőrzünk (pl. hiányzó számla).
             sql.query("PRAGMA foreign_key_check").use { c ->
                 if (c.moveToFirst()) throw BackupFormatException(BackupFormatException.Reason.BROKEN_REFERENCE, c.getString(0))
@@ -247,6 +251,16 @@ class BackupManager(
                 ?: return backup.settings
             return backup.settings + ("baseCurrency" to base)
         }
+
+        /**
+         * A 3-as adatbázis-verzió előtti mentésben egy szabálynak ugyanarra a napra több függő tétele is lehet, amit az
+         * egyedi index már nem enged. Ugyanaz marad meg, mint a telefonon a `MIGRATION_2_3` után: a már elbírált, ennek
+         * híján a legkisebb azonosítójú.
+         */
+        internal fun withoutDuplicatePending(rows: Rows): Rows = rows
+            .groupBy { it["ruleId"] to it["dueDate"] }
+            .values
+            .map { same -> same.minWith(compareBy({ it["status"] == PendingStatus.PENDING.name }, { (it["id"] as? Number)?.toLong() })) }
 
         /** Beszúrási sorrend: előbb az, amire hivatkoznak (törlés fordítva). */
         val TABLES = listOf(
