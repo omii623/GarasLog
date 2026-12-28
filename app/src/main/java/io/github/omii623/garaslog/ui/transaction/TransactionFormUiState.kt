@@ -69,4 +69,6 @@ data class RateField(
     val error: Boolean,
     /** Pl. „≈ 3 990 000 Ft” – ennyivel változik a számla egyenlege. */
     val accountAmountPreview: String?,
+    /** A [leftCode] a cél (számla) pénzneme – a beírt szöveggel együtt ezt is meg kell jegyezni ([RateInput]). */
+    val inverted: Boolean = false,
 )

@@ -10,12 +10,14 @@ import io.github.omii623.garaslog.data.backup.BackupManager
 import io.github.omii623.garaslog.data.backup.BackupOperations
 import io.github.omii623.garaslog.data.security.ExternalActivityGuard
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class BackupMessage { JSON_EXPORTED, CSV_EXPORTED, RESTORED, EXPORT_FAILED }
 
@@ -224,7 +226,8 @@ class BackupViewModel(
         pendingBackup = null
         _uiState.update { it.copy(pendingRestore = null, isWorking = true) }
         viewModelScope.launch {
-            runCatching { backupManager.restore(backup) }
+            // A képernyő elhagyása sem szakíthatja félbe: az adatbázis már az új, a beállítások még a régiek lennének.
+            runCatching { withContext(NonCancellable) { backupManager.restore(backup) } }
                 .onSuccess { offer ->
                     _uiState.update { s -> s.copy(isWorking = false, message = BackupMessage.RESTORED, offerPinSetup = offer) }
                 }
@@ -260,7 +263,8 @@ class BackupViewModel(
         if (_uiState.value.isWorking) return false
         _uiState.update { it.copy(isWorking = true) }
         viewModelScope.launch {
-            val ok = runCatching { block() }.isSuccess
+            // A képernyő elhagyása sem szakíthatja félbe: üres vagy csonka fájl maradna, hibaüzenet nélkül.
+            val ok = runCatching { withContext(NonCancellable) { block() } }.isSuccess
             _uiState.update { it.copy(isWorking = false, message = if (ok) success else BackupMessage.EXPORT_FAILED) }
         }
         return true

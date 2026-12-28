@@ -36,9 +36,10 @@ class RecurringRepository(private val db: CashDatabase) {
     suspend fun getRule(id: Long): RecurringRuleEntity? = dao.getRule(id)
 
     /**
-     * Szabály mentése. Új szabálynál, vagy ha az ütemezés (kezdés, gyakoriság, záró dátum)
-     * megváltozott, a következő esedékesség újraszámolódik, és a régi, el nem bírált
-     * tételei törlődnek (azok a régi ütemezés szerint készültek).
+     * Szabály mentése. Új szabálynál, vagy ha az ütemezés (kezdés, gyakoriság) megváltozott, a következő esedékesség
+     * újraszámolódik, és a régi, el nem bírált tételei törlődnek (azok a régi ütemezés szerint készültek).
+     * Ha csak a záró dátum változott, az ütemezés marad: csak az új záró dátum utáni függő tételek törlődnek.
+     * Szüneteltetett szabály visszakapcsolásakor a kihagyott időszak itt sem pótlódik (mint a [setActive]-nál).
      */
     suspend fun saveRule(rule: RecurringRuleEntity, today: LocalDate = LocalDate.now()): Long =
         saveRuleInternal(rule, today).also { generateDue(today) } // ha már esedékes, azonnal megjelenjen
@@ -52,8 +53,7 @@ class RecurringRepository(private val db: CashDatabase) {
         } else {
             val scheduleChanged = existing.startDate != normalized.startDate ||
                 existing.frequency != normalized.frequency ||
-                existing.interval != normalized.interval ||
-                existing.endDate != normalized.endDate
+                existing.interval != normalized.interval
             if (scheduleChanged) {
                 dao.deletePendingOfRule(existing.id)
                 // A múltbeli esedékességeket nem generáljuk újra – mától folytatódik.
@@ -61,7 +61,10 @@ class RecurringRepository(private val db: CashDatabase) {
                 val next = Recurrence.firstOnOrAfter(normalized.startDate, normalized.frequency, normalized.interval, from)
                 dao.updateRule(normalized.copy(nextDueDate = next, isActive = normalized.isActive && isWithinEnd(next, normalized.endDate)))
             } else {
-                dao.updateRule(normalized.copy(nextDueDate = existing.nextDueDate))
+                normalized.endDate?.let { dao.deletePendingOfRuleAfter(existing.id, it) }
+                val reactivated = !existing.isActive && normalized.isActive
+                val next = if (reactivated) nextWithoutBackfill(existing, today) else existing.nextDueDate
+                dao.updateRule(normalized.copy(nextDueDate = next, isActive = normalized.isActive && isWithinEnd(next, normalized.endDate)))
             }
             existing.id
         }
@@ -74,8 +77,7 @@ class RecurringRepository(private val db: CashDatabase) {
             if (!active) {
                 dao.updateRule(rule.copy(isActive = false))
             } else {
-                val next = if (rule.nextDueDate.isBefore(today))
-                    Recurrence.firstOnOrAfter(rule.startDate, rule.frequency, rule.interval, today) else rule.nextDueDate
+                val next = nextWithoutBackfill(rule, today)
                 dao.updateRule(rule.copy(isActive = isWithinEnd(next, rule.endDate), nextDueDate = next))
             }
         }
@@ -153,6 +155,11 @@ class RecurringRepository(private val db: CashDatabase) {
     /** A függő tétel, ha még jóváhagyásra vár (egy lezárt tétel állapota már nem változhat). */
     private suspend fun pendingOrNull(pendingId: Long) =
         dao.getPending(pendingId)?.takeIf { it.status == PendingStatus.PENDING }
+
+    /** A következő esedékesség visszakapcsoláskor: a szünet alatt elmaradt napok nélkül, legkorábban mától. */
+    private fun nextWithoutBackfill(rule: RecurringRuleEntity, today: LocalDate): LocalDate =
+        if (rule.nextDueDate.isBefore(today)) Recurrence.firstOnOrAfter(rule.startDate, rule.frequency, rule.interval, today)
+        else rule.nextDueDate
 
     private fun isWithinEnd(date: LocalDate, end: LocalDate?) = end == null || !date.isAfter(end)
 }

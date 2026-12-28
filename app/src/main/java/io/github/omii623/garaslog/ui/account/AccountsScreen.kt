@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,7 +50,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.omii623.garaslog.R
 import io.github.omii623.garaslog.ui.AppViewModelProvider
+import io.github.omii623.garaslog.ui.TestTags
+import io.github.omii623.garaslog.ui.components.BalanceIcon
 import io.github.omii623.garaslog.ui.components.CategoryBadge
+import io.github.omii623.garaslog.ui.reconcile.SecondaryButton
 import io.github.omii623.garaslog.ui.theme.CashTheme
 
 @Composable
@@ -57,10 +61,11 @@ fun AccountsRoute(
     onBack: () -> Unit,
     onOpen: (Long) -> Unit,
     onNew: () -> Unit,
+    onReconcileAll: () -> Unit,
     viewModel: AccountsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    AccountsScreen(state, onBack, onOpen, onNew, viewModel::move, viewModel::restore)
+    AccountsScreen(state, onBack, onOpen, onNew, viewModel::move, viewModel::restore, onReconcileAll)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,6 +77,7 @@ fun AccountsScreen(
     onNew: () -> Unit,
     onMove: (Long, Int) -> Unit,
     onRestore: (Long) -> Unit,
+    onReconcileAll: () -> Unit = {},
 ) {
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -109,6 +115,13 @@ fun AccountsScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (state.active.isNotEmpty()) {
+                    item {
+                        SecondaryButton(
+                            stringResource(R.string.chk_all_title), BalanceIcon.vector, onReconcileAll, Modifier.testTag(TestTags.REC_OPEN_ALL),
+                        )
+                    }
+                }
                 itemsIndexed(state.active, key = { _, it -> it.id }) { index, item ->
                     AccountCard(
                         item = item,

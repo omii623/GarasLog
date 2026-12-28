@@ -7,10 +7,12 @@ import io.github.omii623.garaslog.data.local.CashDatabase
 import io.github.omii623.garaslog.data.local.seed.DatabaseSeeder
 import io.github.omii623.garaslog.data.repository.AccountRepository
 import io.github.omii623.garaslog.data.repository.BankLoanRepository
+import io.github.omii623.garaslog.data.repository.BudgetRepository
 import io.github.omii623.garaslog.data.repository.CategoryRepository
 import io.github.omii623.garaslog.data.repository.CurrencyRepository
 import io.github.omii623.garaslog.data.repository.ExchangeRateRepository
 import io.github.omii623.garaslog.data.repository.LoanRepository
+import io.github.omii623.garaslog.data.repository.ReconcileRepository
 import io.github.omii623.garaslog.data.repository.RecurringRepository
 import io.github.omii623.garaslog.data.repository.ReportRepository
 import io.github.omii623.garaslog.data.repository.TransactionRepository
@@ -22,6 +24,7 @@ import io.github.omii623.garaslog.data.security.KeystoreBiometricKey
 import io.github.omii623.garaslog.data.security.SecurityRepository
 import io.github.omii623.garaslog.data.session.SessionDefaults
 import io.github.omii623.garaslog.data.settings.SettingsRepository
+import io.github.omii623.garaslog.notifications.RecurringReminder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -74,11 +77,14 @@ class AppContainer(context: Context) {
     val categoryRepository = CategoryRepository(database)
     val exchangeRateRepository = ExchangeRateRepository(database.exchangeRateDao(), database.currencyDao())
     val transactionRepository = TransactionRepository(database.transactionDao())
+    val budgetRepository = BudgetRepository(categoryRepository, transactionRepository, currencyRepository)
     val recurringRepository = RecurringRepository(database)
+    val recurringReminder = RecurringReminder(database.recurringDao(), settingsRepository)
+    val reconcileRepository = ReconcileRepository(database)
     val reportRepository = ReportRepository(database.transactionDao())
     val loanRepository = LoanRepository(database)
     val bankLoanRepository = BankLoanRepository(database)
-    val dataResetter = DataResetter(database, settingsRepository, securityRepository, exchangeRateRepository)
+    val dataResetter = DataResetter(database, settingsRepository, securityRepository, exchangeRateRepository, appScope)
 
     /** A JSON-mentésbe csak az kerül, hogy be volt-e kapcsolva a zár (K5); a PIN és a kulcsok soha. */
     val backupManager = BackupManager(
@@ -99,6 +105,7 @@ class AppContainer(context: Context) {
         appLockManager.start()
         return appScope.launch {
             DatabaseSeeder(database).seedIfEmpty()
+            settingsRepository.ensureBaseCurrency(database.currencyDao().observeAll().first().map { it.code })
             recurringRepository.generateDue()
             exchangeRateRepository.refreshIfStale()
         }

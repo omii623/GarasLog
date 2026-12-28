@@ -231,6 +231,7 @@ dependencies {
     // valódi org.json a unit tesztekhez (az android.jar-ban csak üres csonk van)
     testImplementation(libs.org.json)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.work.testing)
 
     // Műszeres tesztek (migráció, DAO, mentés)
     androidTestImplementation(libs.androidx.test.runner)

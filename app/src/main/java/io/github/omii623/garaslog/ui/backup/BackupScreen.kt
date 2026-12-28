@@ -1,5 +1,6 @@
 package io.github.omii623.garaslog.ui.backup
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -179,6 +180,9 @@ fun BackupScreen(state: BackupUiState, actions: BackupActions) {
         }
     }
 
+    // Mentés és visszaállítás közben nincs visszalépés: az eredményről szóló üzenet elveszne.
+    BackHandler(enabled = state.isWorking) {}
+
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbar) },
@@ -187,7 +191,7 @@ fun BackupScreen(state: BackupUiState, actions: BackupActions) {
                 windowInsets = WindowInsets(0),
                 title = { Text(stringResource(R.string.bk_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = actions.onBack, Modifier.testTag(TestTags.BACK)) {
+                    IconButton(onClick = actions.onBack, Modifier.testTag(TestTags.BACK), enabled = !state.isWorking) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
                     }
                 },

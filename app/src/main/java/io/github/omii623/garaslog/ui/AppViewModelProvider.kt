@@ -33,6 +33,9 @@ import io.github.omii623.garaslog.ui.lock.PinSetupMode
 import io.github.omii623.garaslog.ui.lock.PinSetupViewModel
 import io.github.omii623.garaslog.ui.lock.ReauthViewModel
 import io.github.omii623.garaslog.ui.navigation.Routes
+import io.github.omii623.garaslog.ui.reconcile.ReconcileAllViewModel
+import io.github.omii623.garaslog.ui.reconcile.ReconcileUndoViewModel
+import io.github.omii623.garaslog.ui.reconcile.ReconcileViewModel
 import io.github.omii623.garaslog.ui.recurring.RecurringViewModel
 import io.github.omii623.garaslog.ui.recurring.RuleEditViewModel
 import io.github.omii623.garaslog.ui.reports.ReportsViewModel
@@ -47,7 +50,7 @@ object AppViewModelProvider {
             with(container()) {
                 HomeViewModel(
                     settingsRepository, currencyRepository, accountRepository,
-                    transactionRepository, recurringRepository,
+                    transactionRepository, recurringRepository, reconcileRepository,
                 )
             }
         }
@@ -62,7 +65,7 @@ object AppViewModelProvider {
             }
         }
         initializer {
-            with(container()) { CategoriesViewModel(categoryRepository, currencyRepository, transactionRepository) }
+            with(container()) { CategoriesViewModel(categoryRepository, currencyRepository, budgetRepository) }
         }
         initializer {
             val args = createSavedStateHandle()
@@ -86,8 +89,31 @@ object AppViewModelProvider {
         initializer {
             val id = checkNotNull(createSavedStateHandle().get<Long>(Routes.ARG_ID))
             with(container()) {
-                AccountDetailViewModel(id, accountRepository, currencyRepository, transactionRepository, settingsRepository)
+                AccountDetailViewModel(
+                    id, accountRepository, currencyRepository, transactionRepository, settingsRepository, reconcileRepository,
+                )
             }
+        }
+        initializer {
+            val args = createSavedStateHandle()
+            with(container()) {
+                ReconcileViewModel(
+                    accountId = args.get<Long>(Routes.ARG_ACCOUNT)?.takeIf { it >= 0 },
+                    adjustmentId = args.get<Long>(Routes.ARG_ID)?.takeIf { it >= 0 },
+                    accountRepository, categoryRepository, currencyRepository, recurringRepository, transactionRepository,
+                    reconcileRepository, settingsRepository.hideAmounts,
+                )
+            }
+        }
+        initializer {
+            with(container()) {
+                ReconcileAllViewModel(
+                    categoryRepository, currencyRepository, reconcileRepository, settingsRepository.hideAmounts,
+                )
+            }
+        }
+        initializer {
+            with(container()) { ReconcileUndoViewModel(reconcileRepository) }
         }
         initializer {
             val id = createSavedStateHandle().get<Long>(Routes.ARG_ID)?.takeIf { it >= 0 }

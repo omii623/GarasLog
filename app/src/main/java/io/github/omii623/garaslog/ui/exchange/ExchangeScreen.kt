@@ -46,7 +46,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -135,9 +134,9 @@ fun ExchangeScreen(state: ExchangeUiState, actions: ExchangeActions) {
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = accent,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                    actionIconContentColor = Color.White,
+                    titleContentColor = CashTheme.colors.onAccent,
+                    navigationIconContentColor = CashTheme.colors.onAccent,
+                    actionIconContentColor = CashTheme.colors.onAccent,
                 ),
             )
         },
@@ -145,7 +144,7 @@ fun ExchangeScreen(state: ExchangeUiState, actions: ExchangeActions) {
             Button(
                 onClick = actions.onSave,
                 enabled = !state.isLoading && !state.isSaving && state.accounts.size > 1,
-                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = CashTheme.colors.onAccent),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -196,7 +195,7 @@ fun ExchangeScreen(state: ExchangeUiState, actions: ExchangeActions) {
                     onClick = actions.onSwap,
                     shape = CircleShape,
                     color = accent,
-                    contentColor = Color.White,
+                    contentColor = CashTheme.colors.onAccent,
                     modifier = Modifier.align(Alignment.Center).size(44.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.SwapVert, stringResource(R.string.ex_swap)) }

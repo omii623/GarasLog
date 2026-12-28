@@ -30,8 +30,11 @@ class TransactionRepository(private val transactionDao: TransactionDao) {
             types = (filter.type?.let(::listOf) ?: TransactionType.entries).map { it.name },
             accountId = filter.accountId,
             categoryId = filter.categoryId,
-            query = filter.query.trim(),
+            query = escapeLike(filter.query.trim()),
         )
+
+    /** A beírt `%` és `_` szó szerint értendő, nem helyettesítő karakterként. */
+    private fun escapeLike(text: String) = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
     suspend fun get(id: Long): TransactionEntity? = transactionDao.getById(id)
 

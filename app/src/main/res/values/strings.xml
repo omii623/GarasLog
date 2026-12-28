@@ -179,6 +179,7 @@
     <string name="cat_budget_amount">Havi keret</string>
     <string name="cat_budget_amount_error">Adj meg érvényes összeget</string>
     <string name="cat_budget_threshold">Figyelmeztetés ennél: %1$d%%</string>
+    <string name="cat_budget_incomplete">Hiányzó árfolyam miatt nem minden kiadás számít bele.</string>
     <string name="cat_budget_notify">Értesítés küszöbnél és túllépéskor</string>
     <string name="cat_subcategories_section">ALKATEGÓRIÁK</string>
     <string name="cat_subcategories_empty">Nincs alkategória.</string>
@@ -290,6 +291,9 @@
     <string name="rec_delete_title">Szabály törlése</string>
     <string name="rec_delete_text">Törlöd: „%1$s”? A még jóvá nem hagyott tételei is törlődnek; a már könyvelt tételek megmaradnak.</string>
     <string name="notif_channel_recurring">Ismétlődő tételek</string>
+    <string name="notif_channel_budget">Költségkeretek</string>
+    <string name="notif_budget_warning">A havi keret %1$d%%-a elfogyott.</string>
+    <string name="notif_budget_over">Túllépted a havi keretet.</string>
     <string name="set_section_notifications">ÉRTESÍTÉSEK</string>
     <string name="set_notify_recurring">Ismétlődő tételek</string>
     <string name="set_notify_recurring_hint">Reggel 8 körül szól, ha új tétel vár jóváhagyásra</string>
@@ -642,4 +646,95 @@
     <string name="bk_pin_offer_text">A mentés idején be volt kapcsolva az alkalmazászár. A PIN-kód nem kerül a mentésbe, ezért a zár most ki van kapcsolva – beállítasz egy új PIN-kódot?</string>
     <string name="bk_pin_offer_button">PIN-kód beállítása</string>
     <string name="bk_pin_offer_later">Később</string>
+
+    <!-- Egyenleg egyeztetése -->
+    <string name="chk_action">Egyenleg egyeztetése</string>
+    <string name="chk_title">Egyeztetés</string>
+    <string name="chk_last">Utoljára egyeztetve: %1$s</string>
+    <string name="chk_today">Ma egyeztetve</string>
+    <string name="chk_question">Mennyi van rajta valójában?</string>
+    <string name="chk_recorded">Nyilvántartva</string>
+    <string name="chk_actual">Valójában</string>
+    <string name="chk_difference">Eltérés</string>
+    <string name="chk_less">Ennyivel kevesebb van</string>
+    <string name="chk_more">Ennyivel több van</string>
+    <string name="chk_differs">Van eltérés</string>
+    <string name="chk_match">Pontosan egyezik</string>
+    <string name="chk_match_short">Egyezik</string>
+    <string name="chk_match_hint">Nem kerül be új tétel, csak feljegyezzük, hogy egyeztettél.</string>
+    <string name="chk_match_save">Kész, egyezik</string>
+    <string name="chk_save_adjustment">Rögzítés korrekcióként</string>
+    <string name="chk_adjustment_hint_less">A korrekció beleszámít a havi kiadásba</string>
+    <string name="chk_adjustment_hint_more">A korrekció beleszámít a havi bevételbe</string>
+    <string name="chk_adjustment_hint">A korrekció beleszámít a havi összesítésbe</string>
+    <string name="chk_explain_less">Megadom, mire ment el</string>
+    <string name="chk_explain_more">Megadom, honnan jött</string>
+    <string name="chk_explain">Megadom, mi volt</string>
+    <string name="chk_settle_less">Mire ment el?</string>
+    <string name="chk_settle_more">Honnan jött?</string>
+    <string name="chk_settle">Mi volt?</string>
+    <string name="chk_remaining">Még megmagyarázatlan</string>
+    <string name="chk_all_explained">Minden megvan</string>
+    <string name="chk_add_item">Tétel hozzáadása</string>
+    <string name="chk_add">Hozzáadás</string>
+    <string name="chk_remove_item">Tétel eltávolítása</string>
+    <string name="chk_rest_title">A maradék %1$s</string>
+    <string name="chk_rest_hint">korrekcióként kerül be. Később is megadhatod, mi volt.</string>
+    <string name="chk_save">Rögzítés</string>
+    <string name="chk_next">Tovább</string>
+    <string name="chk_sign">Előjel váltása</string>
+    <string name="chk_amount_error">Érvénytelen összeg</string>
+    <string name="chk_all_categories">Összes kategória</string>
+    <string name="chk_transfer">Átvezetés</string>
+    <string name="chk_transfer_out">Másik számlára ment</string>
+    <string name="chk_transfer_in">Másik számláról jött</string>
+    <string name="chk_transfer_hint">A másik számla egyenlege is ennyivel változik.</string>
+    <string name="chk_other_account">Másik számla</string>
+    <string name="chk_other_account_error">Válaszd ki a másik számlát</string>
+    <string name="chk_pending_hint">%1$s · ez is lehet az oka</string>
+    <string name="chk_later_check">Van későbbi egyeztetés is (%1$s). Az akkori egyenleg is elmozdul.</string>
+    <string name="chk_changed_title">Megváltozott az egyenleg</string>
+    <string name="chk_changed">Az egyenleg közben megváltozott, ezért semmi nem lett rögzítve. Nézd át újra.</string>
+    <string name="chk_hidden">Az összegek el vannak rejtve. A szem ikonnal csak ezen a képernyőn jelennek meg.</string>
+    <string name="chk_done">Rendben, a számla egyezik.</string>
+    <string name="chk_undo">Visszavonás</string>
+    <string name="chk_undo_failed">Nem sikerült visszavonni.</string>
+    <string name="chk_undo_retry">Újra</string>
+    <string name="chk_all_title">Számlák egyeztetése</string>
+    <string name="chk_all_hint">Írd be, amelyiket megszámoltad. A többi kimarad.</string>
+    <string name="chk_all_recorded">Eddig: %1$s</string>
+    <string name="chk_all_amount">összeg</string>
+    <string name="chk_all_settle">Eltérések rendezése</string>
+    <string name="chk_all_same">Mindet ugyanoda?</string>
+    <string name="chk_all_other">Kategória…</string>
+    <string name="chk_all_income_hint">A többlet bevétel, arra ez nem vonatkozik; külön adhatsz meg hozzá kategóriát.</string>
+    <string name="chk_all_change">Módosítás</string>
+    <string name="chk_all_counts">A hiány a havi kiadásba, a többlet a havi bevételbe számít.</string>
+    <string name="chk_all_save">Mind rögzítése</string>
+    <string name="chk_home_never">Még nem volt</string>
+    <string name="tx_adjustment">Korrekció</string>
+    <plurals name="chk_pending">
+        <item quantity="one">%1$d tétel jóváhagyásra vár ezen a számlán</item>
+        <item quantity="other">%1$d tétel jóváhagyásra vár ezen a számlán</item>
+    </plurals>
+    <plurals name="chk_future">
+        <item quantity="one">%1$d későbbi tétel nem számít bele</item>
+        <item quantity="other">%1$d későbbi tétel nem számít bele</item>
+    </plurals>
+    <plurals name="chk_all_filled">
+        <item quantity="one">%1$d számla kitöltve</item>
+        <item quantity="other">%1$d számla kitöltve</item>
+    </plurals>
+    <plurals name="chk_all_differs">
+        <item quantity="one">%1$d eltér</item>
+        <item quantity="other">%1$d eltér</item>
+    </plurals>
+    <plurals name="chk_all_done">
+        <item quantity="one">Rendben, %1$d számla egyeztetve.</item>
+        <item quantity="other">Rendben, %1$d számla egyeztetve.</item>
+    </plurals>
+    <plurals name="chk_days_ago">
+        <item quantity="one">%1$d napja volt</item>
+        <item quantity="other">%1$d napja volt</item>
+    </plurals>
 </resources>

@@ -68,6 +68,8 @@ data class SliceUi(
     val isLoans: Boolean = false,
     /** A banki hitelek tételeinek csoportja (nincs kategóriája, nem fúrható le). */
     val isBankLoans: Boolean = false,
+    /** Az egyenleg-egyeztetések korrekciói (nincs kategóriájuk, nem fúrhatók le). */
+    val isAdjustments: Boolean = false,
 )
 
 data class CategoryChoice(val id: Long, val name: String, val color: Long, val icon: String)
@@ -125,15 +127,10 @@ class ReportsViewModel(
         ::Ctx,
     )
 
-    private val categories: Flow<List<CategoryEntity>> = combine(
-        categoryRepository.observeCategories(CategoryType.INCOME),
-        categoryRepository.observeCategories(CategoryType.EXPENSE),
-    ) { a, b -> a + b }
+    /** Az archiváltak is: a régi tételeiknél megmarad a név, a szín és az alkategória-bontás. */
+    private val categories: Flow<List<CategoryEntity>> = categoryRepository.observeAllCategories()
 
-    private val subcategories: Flow<List<SubcategoryEntity>> = combine(
-        categoryRepository.observeSubcategories(CategoryType.INCOME),
-        categoryRepository.observeSubcategories(CategoryType.EXPENSE),
-    ) { a, b -> a + b }
+    private val subcategories: Flow<List<SubcategoryEntity>> = categoryRepository.observeAllSubcategories()
 
     /** A kördiagram nyers adatai: kategóriánként, vagy lefúrva alkategóriánként. */
     private val groupAmounts = query.flatMapLatest { q ->
@@ -196,16 +193,19 @@ class ReportsViewModel(
         }
         val catById = cats.associateBy { it.id }
         val subById = subs.associateBy { it.id }
+        // A bontást a választás dönti el, nem az, hogy a kategória megvan-e: a csoportok azonosítói eszerint értendők.
+        val drilled = q.drillCategoryId != null
         val drillCategory = q.drillCategoryId?.let { catById[it] }
 
         val breakdown = ReportCalculator.breakdown(groups, c.base, c.converter)
         val slices = breakdown.slices.map { s ->
-            val isLoans = drillCategory == null && s.id == ReportCalculator.LOAN_GROUP_ID
-            val isBankLoans = drillCategory == null && s.id == ReportCalculator.BANK_LOAN_GROUP_ID
-            val cat = if (drillCategory == null) s.id?.let { catById[it] } else null
+            val isLoans = !drilled && s.id == ReportCalculator.LOAN_GROUP_ID
+            val isBankLoans = !drilled && s.id == ReportCalculator.BANK_LOAN_GROUP_ID
+            val isAdjustments = !drilled && s.id == ReportCalculator.ADJUSTMENT_GROUP_ID
+            val cat = if (!drilled) s.id?.let { catById[it] } else null
             val name = when {
                 s.isOther -> null
-                drillCategory != null -> s.id?.let { subById[it]?.name }
+                drilled -> s.id?.let { subById[it]?.name }
                 else -> cat?.name
             }
             SliceUi(
@@ -215,6 +215,7 @@ class ReportsViewModel(
                 color = when {
                     isLoans -> LOAN_COLOR
                     isBankLoans -> BANK_LOAN_COLOR
+                    isAdjustments -> ADJUSTMENT_COLOR
                     else -> cat?.color ?: drillCategory?.color ?: 0
                 },
                 icon = cat?.icon,
@@ -222,9 +223,10 @@ class ReportsViewModel(
                 amountText = money(s.amountMinor),
                 percentText = "${(s.share * 100).let { if (it < 0.5f) "<1" else it.roundToInt().toString() }}%",
                 isOther = s.isOther,
-                canDrill = drillCategory == null && !s.isOther && s.id != null && !isLoans && !isBankLoans,
+                canDrill = !drilled && !s.isOther && s.id != null && !isLoans && !isBankLoans && !isAdjustments,
                 isLoans = isLoans,
                 isBankLoans = isBankLoans,
+                isAdjustments = isAdjustments,
             )
         }
 
@@ -235,10 +237,10 @@ class ReportsViewModel(
             from = q.range.first,
             to = q.range.second,
             type = q.type,
-            drillName = drillCategory?.name,
-            drillCategoryId = drillCategory?.id,
+            drillName = if (drilled) drillCategory?.name.orEmpty() else null,
+            drillCategoryId = q.drillCategoryId,
             categoryOptions = cats
-                .filter { it.type == (if (q.type == TransactionType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE) }
+                .filter { !it.isArchived && it.type == (if (q.type == TransactionType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE) }
                 .map { CategoryChoice(it.id, it.name, it.color, it.icon) },
             totalText = money(breakdown.totalMinor),
             slices = slices,
@@ -255,5 +257,8 @@ class ReportsViewModel(
 
         /** A „Banki kölcsönök” szelet színe (sötét türkiz). */
         const val BANK_LOAN_COLOR = 0xFF00695C
+
+        /** A „Korrekció” szelet színe (kékesszürke). */
+        const val ADJUSTMENT_COLOR = 0xFF607D8B
     }
 }

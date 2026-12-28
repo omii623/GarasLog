@@ -16,6 +16,7 @@ kölcsönök és banki hitelek. (A 2.0 előtti neve cashApp volt.) **Offline mű
 - **Bevétel, kiadás, pénzváltás**: számlák (pénztárcák) saját pénznemmel, kategóriák és alkategóriák
 - **Több pénznem**: árfolyamok automatikus lekérése, kézi felülírással
 - **Ismétlődő tételek**: esedékességkor értesítés, de **könyvelés csak jóváhagyás után** (kihagyható, halasztható)
+- **Egyenleg egyeztetése**: beírod, mennyi van a számlán valójában, az app kiszámolja és segít rendezni az eltérést
 - **Havi költségkeret** kategóriánként
 - **Kimutatások**, szűrés, keresés
 - **Magánkölcsönök** (tartozások, kölcsönadások), **hitelkalkulátor** (előtörlesztés, infláció) és **banki hitelek** törlesztési

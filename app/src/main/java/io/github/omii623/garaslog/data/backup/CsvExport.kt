@@ -32,6 +32,9 @@ object CsvExport {
     private const val SEP = ";"
     private const val BOM = "\uFEFF"
 
+    /** Az egyeztetés korrekcióinak neve a „Kategória” oszlopban (a CSV fejlécei is mindig magyarok). */
+    const val ADJUSTMENT_NAME = "Korrekció"
+
     private val HEADER = listOf(
         "Dátum", "Típus", "Összeg", "Pénznem", "Számla", "Összeg a számla pénznemében", "Számla pénzneme",
         "Kategória", "Alkategória", "Cél számla", "Cél összeg", "Cél pénznem", "Árfolyam", "Díj", "Megjegyzés", "Kölcsön",

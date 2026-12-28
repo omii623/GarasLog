@@ -72,6 +72,9 @@ data class RuleItem(
     val bankLoanIcon: String? = null,
 )
 
+/** Egy számla legutóbbi egyeztetésének napja. */
+data class LastCheck(val accountId: Long, val lastDate: LocalDate)
+
 /** Összeg kategóriánként és pénznemenként. */
 data class CategoryCurrencyTotal(
     val categoryId: Long,
@@ -100,6 +103,7 @@ data class TransactionListItem(
     val targetAmountMinor: Long?,
     val targetCurrencyCode: String?,
     val exchangeRate: Double?,
+    val targetAccountName: String? = null,
     /** Magánkölcsön mozgásánál a kölcsön adatai (különben null). */
     val loanId: Long? = null,
     val loanName: String? = null,
@@ -115,7 +119,13 @@ data class TransactionListItem(
     val bankLoanKind: BankLoanKind? = null,
     val bankLoanColor: Long? = null,
     val bankLoanIcon: String? = null,
-)
+    /** Nem null: egyenleg-egyeztetésből született tétel. */
+    val balanceCheckId: Long? = null,
+) {
+    /** Korrekció: az egyeztetés megmagyarázatlan eltérése (kategória nélküli bevétel / kiadás). */
+    val isAdjustment: Boolean
+        get() = balanceCheckId != null && categoryName == null && type != TransactionType.EXCHANGE
+}
 
 /** Magánkölcsön + számolt hátralék (a kölcsön pénznemében; 0 = rendezve). */
 data class LoanWithBalance(

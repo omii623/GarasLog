@@ -1,0 +1,29 @@
+# Egy számla egyeztetése: tényleges összeg → korrekció → visszavonás.
+appId: io.github.omii623.garaslog
+name: Egyenleg egyeztetése és visszavonása
+tags:
+  - smoke
+---
+- runFlow: ../common/inditas_tisztan.yaml
+- tapOn:
+    id: nav_more
+- tapOn:
+    id: menu_accounts
+- tapOn: "Bankszámla"
+- tapOn:
+    id: rec_open
+- tapOn:
+    id: rec_amount
+- inputText: "4321"
+- hideKeyboard
+- assertVisible:
+    id: rec_difference
+- scrollUntilVisible:
+    element:
+      id: rec_save
+    direction: DOWN
+- tapOn:
+    id: rec_save
+- assertVisible: "Korrekció|Adjustment"
+- tapOn: "Visszavonás|Undo"
+- assertNotVisible: "Korrekció|Adjustment"

@@ -43,6 +43,14 @@ object Routes {
     fun accountEdit(id: Long) = "account-edit?$ARG_ID=$id"
     const val ACCOUNT_NEW = "account-edit?$ARG_ID=-1"
 
+    const val ARG_ACCOUNT = "account"
+
+    /** Egy számla egyeztetése ([ARG_ACCOUNT]), vagy egy korábbi korrekció megmagyarázása ([ARG_ID]). */
+    const val RECONCILE = "reconcile?$ARG_ACCOUNT={$ARG_ACCOUNT}&$ARG_ID={$ARG_ID}"
+    fun reconcile(accountId: Long) = "reconcile?$ARG_ACCOUNT=$accountId"
+    fun reconcileAdjustment(transactionId: Long) = "reconcile?$ARG_ID=$transactionId"
+    const val RECONCILE_ALL = "reconcile-all"
+
     const val SETTINGS = "settings"
     const val CURRENCIES = "currencies"
     const val BACKUP = "backup"
@@ -62,9 +70,13 @@ object Routes {
     fun editTransaction(type: TransactionType, id: Long) =
         if (type == TransactionType.EXCHANGE) exchangeEdit(id) else transactionEdit(type, id)
 
-    /** Lista sorra koppintás: kölcsön mozgásánál a kölcsön oldala, különben a tétel szerkesztője. */
+    /** Lista sorra koppintás: kölcsön mozgásánál a kölcsön oldala, korrekciónál a rendezése, különben a tétel szerkesztője. */
     fun openRow(row: io.github.omii623.garaslog.ui.components.TransactionRowUi) =
-        row.loanId?.let { loanDetail(it) } ?: editTransaction(row.type, row.id)
+        when {
+            row.loanId != null -> loanDetail(row.loanId)
+            row.isAdjustment -> reconcileAdjustment(row.id)
+            else -> editTransaction(row.type, row.id)
+        }
 
     /** Továbbiak → Kölcsönök (magán / banki választó). */
     const val LOANS_HUB = "loans-hub"

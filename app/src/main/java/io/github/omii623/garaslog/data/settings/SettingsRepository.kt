@@ -22,8 +22,14 @@ class SettingsRepository(context: Context) {
 
     private val store = context.dataStore
 
+    /** Az ismétlődő tételekről küldött értesítések nyilvántartása. */
+    val recurringNoticeLog = RecurringNoticeLog(store)
+
     val baseCurrency: Flow<String> =
         store.data.map { it[KEY_BASE_CURRENCY] ?: DefaultData.BASE_CURRENCY }
+
+    /** A költségkeretekről küldött értesítések nyilvántartása. */
+    val budgetNoticeLog = BudgetNoticeLog(store)
 
     val themeMode: Flow<ThemeMode> =
         store.data.map { prefs ->
@@ -77,6 +83,15 @@ class SettingsRepository(context: Context) {
     }
 
     /**
+     * Ha a beállított alap pénznem nincs a [codes] között (pl. félbemaradt visszaállítás után), egy létezőre vált –
+     * különben az összesített összegek nem lennének megjeleníthetők.
+     */
+    suspend fun ensureBaseCurrency(codes: Collection<String>) {
+        val current = baseCurrency.first()
+        validBaseCurrency(current, codes)?.takeIf { it != current }?.let { setBaseCurrency(it) }
+    }
+
+    /**
      * Mentéshez: a beállítások szövegként (csak a ténylegesen beállítottak).
      * A zár adatai (`SecurityRepository`) szándékosan nincsenek benne: a PIN-hash másik eszközön használhatatlan.
      */
@@ -101,15 +116,22 @@ class SettingsRepository(context: Context) {
         }
     }
 
-    private companion object {
-        const val BACKUP_BASE_CURRENCY = "baseCurrency"
-        const val BACKUP_THEME = "themeMode"
-        const val BACKUP_HIDE_AMOUNTS = "hideAmounts"
-        const val BACKUP_RECURRING_NOTIFY = "recurringNotifications"
+    companion object {
+        /** A [wanted] pénznem, ha létezik; különben az alapértelmezett, vagy ha az sincs, az első. Null: nincs pénznem. */
+        fun validBaseCurrency(wanted: String, codes: Collection<String>): String? = when {
+            wanted in codes -> wanted
+            DefaultData.BASE_CURRENCY in codes -> DefaultData.BASE_CURRENCY
+            else -> codes.firstOrNull()
+        }
 
-        val KEY_BASE_CURRENCY = stringPreferencesKey("base_currency")
-        val KEY_THEME = stringPreferencesKey("theme_mode")
-        val KEY_HIDE_AMOUNTS = booleanPreferencesKey("hide_amounts")
-        val KEY_RECURRING_NOTIFY = booleanPreferencesKey("recurring_notifications")
+        private const val BACKUP_BASE_CURRENCY = "baseCurrency"
+        private const val BACKUP_THEME = "themeMode"
+        private const val BACKUP_HIDE_AMOUNTS = "hideAmounts"
+        private const val BACKUP_RECURRING_NOTIFY = "recurringNotifications"
+
+        private val KEY_BASE_CURRENCY = stringPreferencesKey("base_currency")
+        private val KEY_THEME = stringPreferencesKey("theme_mode")
+        private val KEY_HIDE_AMOUNTS = booleanPreferencesKey("hide_amounts")
+        private val KEY_RECURRING_NOTIFY = booleanPreferencesKey("recurring_notifications")
     }
 }

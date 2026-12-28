@@ -1,9 +1,5 @@
 package io.github.omii623.garaslog.ui.recurring
 
-import android.Manifest
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,7 +37,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -64,12 +58,12 @@ import io.github.omii623.garaslog.R
 import io.github.omii623.garaslog.domain.model.RecurrenceFrequency
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.domain.money.AmountParser
-import io.github.omii623.garaslog.notifications.RecurringNotifications
 import io.github.omii623.garaslog.ui.AppViewModelProvider
 import io.github.omii623.garaslog.ui.components.CategoryBadge
 import io.github.omii623.garaslog.ui.components.ConfirmDialog
 import io.github.omii623.garaslog.ui.components.DateField
 import io.github.omii623.garaslog.ui.components.DatePickerModal
+import io.github.omii623.garaslog.ui.components.RequestNotificationPermissionOnce
 import io.github.omii623.garaslog.ui.components.formatDate
 import io.github.omii623.garaslog.ui.theme.CashTheme
 import java.time.LocalDate
@@ -95,21 +89,6 @@ fun RecurringRoute(
         onPostpone = viewModel::postpone,
         onSetActive = viewModel::setActive,
     )
-}
-
-/** Android 13+: az értesítéshez engedély kell – az ismétlődő tételek első megnyitásakor kérjük. */
-@Composable
-private fun RequestNotificationPermissionOnce() {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-    val context = LocalContext.current
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    var asked by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        if (!asked && !RecurringNotifications.canNotify(context)) {
-            asked = true
-            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
 }
 
 private sealed interface RecDialog {
@@ -264,7 +243,7 @@ private fun PendingCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = onApprove,
-                    colors = ButtonDefaults.buttonColors(containerColor = c.income, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = c.income, contentColor = c.onAccent),
                     contentPadding = tight,
                     modifier = Modifier.weight(1f),
                 ) { Text(stringResource(R.string.rec_approve), maxLines = 1) }

@@ -9,8 +9,10 @@ import io.github.omii623.garaslog.data.local.CashDatabase
 import io.github.omii623.garaslog.data.local.seed.DefaultData
 import io.github.omii623.garaslog.data.repository.RecurringRepository
 import io.github.omii623.garaslog.data.settings.SettingsRepository
+import io.github.omii623.garaslog.domain.model.PendingStatus
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
@@ -128,7 +130,10 @@ class BackupManager(
     private suspend fun restoreData(backup: Backup): Unit = withContext(Dispatchers.IO) {
         database.withTransaction {
             TABLES.asReversed().forEach { sql.execSQL("DELETE FROM $it") }
-            TABLES.forEach { table -> insertRows(table, backup.tables[table].orEmpty()) }
+            TABLES.forEach { table ->
+                val rows = backup.tables[table].orEmpty()
+                insertRows(table, if (table == "pending_recurring") withoutDuplicatePending(rows) else rows)
+            }
             // Hivatkozási hibát a tranzakció végén is ellenőrzünk (pl. hiányzó számla).
             sql.query("PRAGMA foreign_key_check").use { c ->
                 if (c.moveToFirst()) throw BackupFormatException(BackupFormatException.Reason.BROKEN_REFERENCE, c.getString(0))
@@ -202,9 +207,19 @@ class BackupManager(
         }
     }.getOrNull() ?: uri.lastPathSegment
 
-    private fun write(uri: Uri, text: String) {
+    /** Kiírás, majd ellenőrzés visszaolvasással: egy csonka mentés csak a visszaállításkor derülne ki. */
+    private suspend fun write(uri: Uri, text: String) {
+        val bytes = text.toByteArray(Charsets.UTF_8)
         val out = contentResolver.openOutputStream(uri, "wt") ?: error("A fájl nem írható")
-        out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+        out.use { it.write(bytes) }
+        // Felhős tárhelynél az új tartalom kis késéssel válhat olvashatóvá: csak a tartós eltérés hiba.
+        repeat(VERIFY_ATTEMPTS) { attempt ->
+            if (attempt > 0) delay(VERIFY_DELAY_MS)
+            // Ha a tárhely nem engedi visszaolvasni, nincs mivel összevetni: az írás hiba nélkül lezajlott.
+            val written = runCatching { contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() ?: return
+            if (bytes.contentEquals(written)) return
+        }
+        error("A kiírt fájl tartalma hiányos")
     }
 
     private fun Cursor.value(i: Int): Any? = when (getType(i)) {
@@ -220,6 +235,8 @@ class BackupManager(
 
     companion object {
         private const val ZERO_CHAR = '\u0000'
+        private const val VERIFY_ATTEMPTS = 5
+        private const val VERIFY_DELAY_MS = 300L
 
         /** A mentés szerint be volt-e kapcsolva az alkalmazászár (K5); régi mentésben nincs ilyen adat → false. */
         internal fun appLockWasEnabled(backup: Backup): Boolean = backup.settings[BackupCodec.SETTING_APP_LOCK] == true.toString()
@@ -230,25 +247,31 @@ class BackupManager(
          */
         internal fun validSettings(backup: Backup): Map<String, String> {
             val codes = backup.tables["currencies"].orEmpty().mapNotNull { it["code"] as? String }
-            if (codes.isEmpty()) return backup.settings
-            val wanted = backup.settings["baseCurrency"] ?: DefaultData.BASE_CURRENCY
-            val base = when {
-                wanted in codes -> wanted
-                DefaultData.BASE_CURRENCY in codes -> DefaultData.BASE_CURRENCY
-                else -> codes.first()
-            }
+            val base = SettingsRepository.validBaseCurrency(backup.settings["baseCurrency"] ?: DefaultData.BASE_CURRENCY, codes)
+                ?: return backup.settings
             return backup.settings + ("baseCurrency" to base)
         }
 
+        /**
+         * A 3-as adatbázis-verzió előtti mentésben egy szabálynak ugyanarra a napra több függő tétele is lehet, amit az
+         * egyedi index már nem enged. Ugyanaz marad meg, mint a telefonon a `MIGRATION_2_3` után: a már elbírált, ennek
+         * híján a legkisebb azonosítójú.
+         */
+        internal fun withoutDuplicatePending(rows: Rows): Rows = rows
+            .groupBy { it["ruleId"] to it["dueDate"] }
+            .values
+            .map { same -> same.minWith(compareBy({ it["status"] == PendingStatus.PENDING.name }, { (it["id"] as? Number)?.toLong() })) }
+
         /** Beszúrási sorrend: előbb az, amire hivatkoznak (törlés fordítva). */
         val TABLES = listOf(
-            "currencies", "accounts", "categories", "subcategories", "recurring_rules", "loans", "bank_loans",
+            "currencies", "accounts", "balance_checks", "categories", "subcategories", "recurring_rules", "loans", "bank_loans",
             "transactions", "exchange_details", "pending_recurring", "budgets", "exchange_rates", "bank_loan_events",
         )
 
         private const val CSV_QUERY = """
             SELECT t.date, t.type, t.amountMinor, t.currencyCode, a.name, t.accountAmountMinor, a.currencyCode,
-                   c.name, s.name, ta.name, e.targetAmountMinor, e.targetCurrencyCode, e.rate, t.rateToAccount,
+                   COALESCE(c.name, CASE WHEN t.balanceCheckId IS NOT NULL AND t.type != 'EXCHANGE' THEN '${CsvExport.ADJUSTMENT_NAME}' END),
+                   s.name, ta.name, e.targetAmountMinor, e.targetCurrencyCode, e.rate, t.rateToAccount,
                    e.feeMinor, t.note, COALESCE(l.personName, b.name)
             FROM transactions t
             JOIN accounts a ON a.id = t.accountId

@@ -120,7 +120,8 @@ class TransactionFormViewModelTest {
         vm.onCategorySelect(categoryId)
         vm.onDateSelect(date)
         vm.onNoteChange("  bevásárlás  ")
-        vm.uiState.awaitState { it.draft != null }
+        // A piszkozat már az összeg és a kategória után létrejön: a dátumot és a megjegyzést is meg kell várni.
+        vm.uiState.awaitState { it.draft != null && it.date == date && it.note.isNotEmpty() }
         vm.save()
         vm.uiState.awaitState { it.isSaved }
 

@@ -133,9 +133,9 @@ fun TransactionFormScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = accent,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                    actionIconContentColor = Color.White,
+                    titleContentColor = CashTheme.colors.onAccent,
+                    navigationIconContentColor = CashTheme.colors.onAccent,
+                    actionIconContentColor = CashTheme.colors.onAccent,
                 ),
             )
         },
@@ -143,7 +143,7 @@ fun TransactionFormScreen(
             Button(
                 onClick = onSave,
                 enabled = !state.isLoading && !state.isSaving,
-                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = CashTheme.colors.onAccent),
                 shape = RoundedCornerShape(14.dp),
                 // A navigációs sáv helyét a külső Scaffold már kihagyta → csak a billentyűzet „többletét” kell.
                 modifier = Modifier

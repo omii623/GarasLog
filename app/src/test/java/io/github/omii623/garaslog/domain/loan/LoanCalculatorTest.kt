@@ -149,4 +149,13 @@ class LoanCalculatorTest {
         val off = LoanCalculator.prepayment(1_000_000, 13.79, 36, 2_000_000, 12, 1.0, 200_000, inflationPercent = 5.0)
         assertEquals(58_390L, off.shorterTerm.realSavingMinor)
     }
+
+    /** A kerekített részlet itt a kamatot sem fedezi: korlát nélkül sosem érne véget (#46). */
+    @Test(timeout = 5_000)
+    fun `parányi összegnél az előtörlesztés számítása véget ér`() {
+        val result = LoanCalculator.prepayment(
+            principalMinor = 100, thmPercent = 15.0, months = 360, prepaymentMinor = 10, month = 1, penaltyPercent = 0.0, thresholdMinor = 0,
+        )
+        assertEquals(1200, result.shorterTerm.remainingMonths)
+    }
 }
