@@ -46,8 +46,9 @@ class AndroidBiometricAuthenticator(
     private var pendingCredential: ((Boolean) -> Unit)? = null
     private var credentialLauncher: ActivityResultLauncher<Intent>? = null
 
-    /** Az aktuális Activity (az `onCreate`-ből): ezen jelenik meg a prompt. */
+    /** Az előtérben lévő Activity (`onCreate` és `onStart`): ezen jelenik meg a prompt. Ismételten is hívható. */
     fun attach(activity: FragmentActivity) {
+        if (activityRef?.get() === activity) return
         activityRef = WeakReference(activity)
         // Forgatás a képernyőzár-ablak alatt: az eredmény az új Activity registryjébe érkezik.
         if (pendingCredential != null) registerCredentialResult(activity)
