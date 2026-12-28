@@ -221,6 +221,47 @@ class BankLoanRepository(private val db: CashDatabase) {
         ruleSync.sync(event.bankLoanId)
     }
 
+    /**
+     * A hitel egy tételének (részlet vagy előtörlesztés) törlése a tételek listájából. Az előtörlesztés eseménye is
+     * törlődik, különben a tartozás csökkentve maradna, miközben a pénz visszakerült a számlára.
+     */
+    suspend fun deleteTransaction(transactionId: Long) = db.withTransaction {
+        val loanId = transactionDao.getById(transactionId)?.bankLoanId
+        val event = loanId?.let { id -> dao.getEvents(id).firstOrNull { it.transactionId == transactionId } }
+        if (event != null) dao.deleteEvent(event.id)
+        transactionDao.deleteById(transactionId)
+        loanId?.let { ruleSync.sync(it) }
+    }
+
+    /**
+     * A hitel egy tételének módosítása a tételek listájából. Előtörlesztésnél a tartozás csökkenése is követi az új
+     * összeget: a tétel összege a büntetővel együtt értendő, és a tartozás legfeljebb a hátralékkal csökkenhet.
+     * @throws IllegalArgumentException ha az új összeg a büntetőt sem fedezi
+     */
+    suspend fun updateTransaction(transactionId: Long, edited: TransactionEntity) = db.withTransaction {
+        require(edited.amountMinor > 0 && edited.accountAmountMinor > 0) { "Az összeg legyen pozitív" }
+        val loan = transactionDao.getById(transactionId)?.bankLoanId?.let { dao.getById(it) }
+        transactionDao.updateIncomeOrExpenseKeepingMeta(transactionId, edited)
+        if (loan == null) return@withTransaction
+        val events = dao.getEvents(loan.id)
+        val event = events.firstOrNull { it.transactionId == transactionId }
+        val total = amountInLoanCurrency(loan, edited)
+        if (event != null && total != null) {
+            val prepaid = total - (event.penaltyMinor ?: 0)
+            require(prepaid > 0) { "Az összeg legyen nagyobb a büntetőnél" }
+            val outstanding = loan.schedule(events - event).outstandingAfter(event.afterInstallment)
+            dao.updateEvent(event.copy(date = edited.date, amountMinor = minOf(prepaid, outstanding)))
+        }
+        ruleSync.sync(loan.id)
+    }
+
+    /** A tétel összege a hitel pénznemében; null, ha sem a tétel, sem a számla pénzneme nem az. */
+    private suspend fun amountInLoanCurrency(loan: BankLoanEntity, transaction: TransactionEntity): Long? = when (loan.currencyCode) {
+        transaction.currencyCode -> transaction.amountMinor
+        accountDao.getById(transaction.accountId)?.currencyCode -> transaction.accountAmountMinor
+        else -> null
+    }
+
     /** Lezárás: a havi szabály kikapcsol, a függő részletei törlődnek. Számlát nem mozgat; újranyitható. */
     suspend fun close(id: Long, date: LocalDate = LocalDate.now()) = db.withTransaction {
         dao.setClosed(id, date)
