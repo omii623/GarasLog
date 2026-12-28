@@ -93,7 +93,7 @@ Ennek két következménye van:
 ### 3.5 Egy vagy több számla
 
 - **Egy számla:** az 1–3. pont folyamata.
-- **Több számla (nyaralás után):** egy lista az összes aktív számlával, mindegyik mellett egy beviteli mező. Amit a felhasználó üresen hagy, az kimarad. A második lépésben az összes eltérés látszik, és **mind egyszerre ugyanabba a kategóriába tehető**, például Nyaralás. Számlánként ettől el lehet térni.
+- **Több számla (nyaralás után):** egy lista az összes aktív számlával, mindegyik mellett egy beviteli mező. Amit a felhasználó üresen hagy, annak az egyenlege változatlan: tétel nem készül hozzá, de egyeztetettnek számít. A második lépésben az összes eltérés látszik, és **mind egyszerre ugyanabba a kategóriába tehető**, például Nyaralás. Számlánként ettől el lehet térni.
 - Elvetett változat: számláról számlára léptető varázsló. Öt számlánál öt képernyő lenne, és nincs áttekintés.
 
 A pénznemek nem keverednek: minden számla a saját pénznemében rendeződik, közös végösszeg nincs.
@@ -245,7 +245,7 @@ Az appnak két nyelve van: magyar (`values`) és angol (`values-en`). Mindkettő
 | `chk_changed` | Az egyenleg közben megváltozott. Nézd át újra. | The balance has changed. Please review it. |
 | `chk_hidden` | Az összegek el vannak rejtve. A szem ikonnal csak ezen a képernyőn jelennek meg. | Amounts are hidden. The eye icon shows them on this screen only. |
 | `chk_transfer` | Átvezetés | Transfer |
-| `chk_all_title` / `chk_all_hint` | Számlák egyeztetése / Írd be, amelyiket megszámoltad. A többi kimarad. | Check accounts / Fill in the ones you counted. The rest are skipped. |
+| `chk_all_title` / `chk_all_hint` | Számlák egyeztetése / Csak azt írd be, amelyik eltér. Az üresen hagyott változatlan. | Check accounts / Only fill in the ones that differ. Blank means unchanged. |
 | `chk_all_same` / `chk_all_save` | Mindet ugyanoda? / Mind rögzítése | Same for all? / Save all |
 
 ### 6.6 Tesztek

@@ -701,9 +701,9 @@
     <string name="chk_undo_failed">Nem sikerült visszavonni.</string>
     <string name="chk_undo_retry">Újra</string>
     <string name="chk_all_title">Számlák egyeztetése</string>
-    <string name="chk_all_hint">Írd be, amelyiket megszámoltad. A többi kimarad.</string>
+    <string name="chk_all_hint">Csak azt írd be, amelyik eltér. Az üresen hagyott változatlan.</string>
     <string name="chk_all_recorded">Eddig: %1$s</string>
-    <string name="chk_all_amount">összeg</string>
+    <string name="chk_all_unchanged">változatlan</string>
     <string name="chk_all_settle">Eltérések rendezése</string>
     <string name="chk_all_same">Mindet ugyanoda?</string>
     <string name="chk_all_other">Kategória…</string>

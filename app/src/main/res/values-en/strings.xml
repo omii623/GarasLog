@@ -700,9 +700,9 @@
     <string name="chk_undo_failed">Could not undo.</string>
     <string name="chk_undo_retry">Retry</string>
     <string name="chk_all_title">Check accounts</string>
-    <string name="chk_all_hint">Fill in the ones you counted. The rest are skipped.</string>
+    <string name="chk_all_hint">Only fill in the ones that differ. Blank means unchanged.</string>
     <string name="chk_all_recorded">So far: %1$s</string>
-    <string name="chk_all_amount">amount</string>
+    <string name="chk_all_unchanged">unchanged</string>
     <string name="chk_all_settle">Settle differences</string>
     <string name="chk_all_same">Same for all?</string>
     <string name="chk_all_other">Category…</string>
