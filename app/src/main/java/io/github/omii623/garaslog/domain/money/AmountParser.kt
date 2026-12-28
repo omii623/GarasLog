@@ -9,13 +9,18 @@ object AmountParser {
     private const val NBSP = ' '
     private const val UNICODE_MINUS = '−'
 
+    /** Szabályos ezres tagolás, végig ugyanazzal a jellel: „12.500”, „1,234,567”. */
+    private val GROUPED = Regex("""\d{1,3}(\.\d{3})+|\d{1,3}(,\d{3})+""")
+
     /**
      * Összeg → legkisebb egység. `null`, ha érvénytelen, nem pozitív,
      * vagy több tizedesjegy van benne, mint amit a pénznem enged.
      *
      * - Szóközök (sima és nem törhető) elhagyva: „12 500” → 12500
-     * - Tizedes nélküli pénznemnél (HUF, RSD) a „.” és „,” ezres tagolásnak számít: „12.500” → 12500
-     * - Tizedes pénznemnél a „,” és a „.” is tizedesjel: „250,63” = „250.63”
+     * - Tizedes nélküli pénznemnél (HUF, RSD) a „.” és „,” ezres tagolás, de csak szabályos hármas csoportokkal:
+     *   „12.500” → 12500; „1500,50” és „12,5” érvénytelen (nem 150050, illetve 125)
+     * - Tizedes pénznemnél a „,” és a „.” is tizedesjel: „250,63” = „250.63”; az ezres tagolásnak látszó „1.000”
+     *   érvénytelen (nem 1,00)
      */
     fun parseAmount(text: String, decimals: Int): Long? =
         parseUnsigned(text, decimals)?.takeIf { it > 0 }
@@ -36,12 +41,17 @@ object AmountParser {
     private fun parseUnsigned(text: String, decimals: Int): Long? {
         val cleaned = text.filterNot { it.isWhitespace() || it == NBSP }
         if (cleaned.isEmpty()) return null
-        val normalized = if (decimals == 0) cleaned.replace(".", "").replace(",", "") else cleaned.replace(',', '.')
+        val normalized = when {
+            decimals > 0 -> cleaned.replace(',', '.')
+            GROUPED.matches(cleaned) -> cleaned.filter { it.isDigit() }
+            else -> cleaned
+        }
         if (normalized.count { it == '.' } > 1) return null
         // Csak számjegyek és legfeljebb egy pont (pl. „1e30” tudományos alak nem).
         if (!normalized.all { it.isDigit() || it == '.' }) return null
         val value = normalized.toBigDecimalOrNull() ?: return null
-        if (value.stripTrailingZeros().scale() > decimals) return null
+        // A beírt tizedesjegyek számítanak, a záró nullák is: az „1.000” € így hiba, nem 1,00 €.
+        if (value.scale() > decimals) return null
         // Túl nagy szám (nem fér el Long-ban) → érvénytelen, nem összeomlás.
         return runCatching { value.movePointRight(decimals).longValueExact() }.getOrNull()
     }
