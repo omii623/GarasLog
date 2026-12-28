@@ -181,64 +181,64 @@ fun CashApp(
             predictivePopEnterTransition = NavTransitions.predictivePopEnter,
             predictivePopExitTransition = NavTransitions.predictivePopExit,
         ) {
-            composable(Routes.HOME) {
+            composable(Routes.HOME) { entry ->
                 HomeRoute(
                     HomeActions(
-                        onIncome = { navController.navigate(Routes.transactionForm(TransactionType.INCOME)) },
-                        onExpense = { navController.navigate(Routes.transactionForm(TransactionType.EXPENSE)) },
-                        onExchange = { navController.navigate(Routes.EXCHANGE_NEW) },
-                        onTransaction = { navController.navigate(Routes.openRow(it)) },
-                        onPending = { navController.navigate(Routes.RECURRING) },
-                        onReconcile = { navController.navigate(Routes.RECONCILE_ALL) { launchSingleTop = true } },
+                        onIncome = { navController.navigateFrom(entry, Routes.transactionForm(TransactionType.INCOME)) },
+                        onExpense = { navController.navigateFrom(entry, Routes.transactionForm(TransactionType.EXPENSE)) },
+                        onExchange = { navController.navigateFrom(entry, Routes.EXCHANGE_NEW) },
+                        onTransaction = { navController.navigateFrom(entry, Routes.openRow(it)) },
+                        onPending = { navController.navigateFrom(entry, Routes.RECURRING) },
+                        onReconcile = { navController.navigateFrom(entry, Routes.RECONCILE_ALL) { launchSingleTop = true } },
                     )
                 )
             }
-            composable(Routes.TRANSACTIONS) {
-                TransactionsRoute(onEdit = { navController.navigate(Routes.openRow(it)) })
+            composable(Routes.TRANSACTIONS) { entry ->
+                TransactionsRoute(onEdit = { navController.navigateFrom(entry, Routes.openRow(it)) })
             }
             composable(Routes.REPORTS) { ReportsRoute() }
-            composable(Routes.MORE) {
+            composable(Routes.MORE) { entry ->
                 MoreScreen(
-                    onAccounts = { navController.navigate(Routes.ACCOUNTS) },
-                    onCategories = { navController.navigate(Routes.CATEGORIES) },
-                    onRecurring = { navController.navigate(Routes.RECURRING) },
-                    onLoans = { navController.navigate(Routes.LOANS_HUB) },
-                    onCurrencies = { navController.navigate(Routes.CURRENCIES) },
-                    onSettings = { navController.navigate(Routes.SETTINGS) },
+                    onAccounts = { navController.navigateFrom(entry, Routes.ACCOUNTS) },
+                    onCategories = { navController.navigateFrom(entry, Routes.CATEGORIES) },
+                    onRecurring = { navController.navigateFrom(entry, Routes.RECURRING) },
+                    onLoans = { navController.navigateFrom(entry, Routes.LOANS_HUB) },
+                    onCurrencies = { navController.navigateFrom(entry, Routes.CURRENCIES) },
+                    onSettings = { navController.navigateFrom(entry, Routes.SETTINGS) },
                 )
             }
-            composable(Routes.CURRENCIES) {
-                CurrenciesRoute(onBack = { navController.popBackStack() })
+            composable(Routes.CURRENCIES) { entry ->
+                CurrenciesRoute(onBack = { navController.popFrom(entry) })
             }
-            composable(Routes.SETTINGS) {
+            composable(Routes.SETTINGS) { entry ->
                 SettingsRoute(
-                    onBack = { navController.popBackStack() },
-                    onAccounts = { navController.navigate(Routes.ACCOUNTS) },
-                    onCategories = { navController.navigate(Routes.CATEGORIES) },
-                    onCurrencies = { navController.navigate(Routes.CURRENCIES) },
-                    onBackup = { navController.navigate(Routes.BACKUP) },
-                    onPinSetup = { mode -> navController.navigate(Routes.pinSetup(mode)) },
+                    onBack = { navController.popFrom(entry) },
+                    onAccounts = { navController.navigateFrom(entry, Routes.ACCOUNTS) },
+                    onCategories = { navController.navigateFrom(entry, Routes.CATEGORIES) },
+                    onCurrencies = { navController.navigateFrom(entry, Routes.CURRENCIES) },
+                    onBackup = { navController.navigateFrom(entry, Routes.BACKUP) },
+                    onPinSetup = { mode -> navController.navigateFrom(entry, Routes.pinSetup(mode)) },
                 )
             }
             composable(
                 Routes.PIN_SETUP,
                 arguments = listOf(navArgument(Routes.ARG_MODE) { type = NavType.StringType; defaultValue = PinSetupMode.CREATE.name }),
-            ) {
-                PinSetupRoute(onDone = { navController.popBackStack() })
+            ) { entry ->
+                PinSetupRoute(onDone = { navController.popFrom(entry) })
             }
-            composable(Routes.BACKUP) {
+            composable(Routes.BACKUP) { entry ->
                 BackupRoute(
-                    onBack = { navController.popBackStack() },
-                    onPinSetup = { navController.navigate(Routes.pinSetup(PinSetupMode.CREATE)) },
+                    onBack = { navController.popFrom(entry) },
+                    onPinSetup = { navController.navigateFrom(entry, Routes.pinSetup(PinSetupMode.CREATE)) },
                 )
             }
 
-            composable(Routes.ACCOUNTS) {
+            composable(Routes.ACCOUNTS) { entry ->
                 AccountsRoute(
-                    onBack = { navController.popBackStack() },
-                    onOpen = { navController.navigate(Routes.accountDetail(it)) },
-                    onNew = { navController.navigate(Routes.ACCOUNT_NEW) },
-                    onReconcileAll = { navController.navigate(Routes.RECONCILE_ALL) { launchSingleTop = true } },
+                    onBack = { navController.popFrom(entry) },
+                    onOpen = { navController.navigateFrom(entry, Routes.accountDetail(it)) },
+                    onNew = { navController.navigateFrom(entry, Routes.ACCOUNT_NEW) },
+                    onReconcileAll = { navController.navigateFrom(entry, Routes.RECONCILE_ALL) { launchSingleTop = true } },
                 )
             }
             composable(
@@ -247,40 +247,40 @@ fun CashApp(
                     navArgument(Routes.ARG_ACCOUNT) { type = NavType.LongType; defaultValue = -1L },
                     navArgument(Routes.ARG_ID) { type = NavType.LongType; defaultValue = -1L },
                 ),
-            ) {
+            ) { entry ->
                 ReconcileRoute(
-                    onBack = { navController.popBackStack() },
+                    onBack = { navController.popFrom(entry) },
                     onSaved = { checkIds -> onReconciled(Routes.RECONCILE, checkIds) },
-                    onPending = { navController.navigate(Routes.RECURRING) },
+                    onPending = { navController.navigateFrom(entry, Routes.RECURRING) },
                 )
             }
-            composable(Routes.RECONCILE_ALL) {
+            composable(Routes.RECONCILE_ALL) { entry ->
                 ReconcileAllRoute(
-                    onBack = { navController.popBackStack() },
+                    onBack = { navController.popFrom(entry) },
                     onSaved = { checkIds -> onReconciled(Routes.RECONCILE_ALL, checkIds) },
                 )
             }
             composable(Routes.ACCOUNT_DETAIL, arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.LongType })) { entry ->
                 val id = entry.arguments?.getLong(Routes.ARG_ID) ?: -1L
                 AccountDetailRoute(
-                    onBack = { navController.popBackStack() },
-                    onEdit = { navController.navigate(Routes.accountEdit(id)) },
-                    onReconcile = { navController.navigate(Routes.reconcile(id)) { launchSingleTop = true } },
-                    onTransaction = { navController.navigate(Routes.openRow(it)) },
+                    onBack = { navController.popFrom(entry) },
+                    onEdit = { navController.navigateFrom(entry, Routes.accountEdit(id)) },
+                    onReconcile = { navController.navigateFrom(entry, Routes.reconcile(id)) { launchSingleTop = true } },
+                    onTransaction = { navController.navigateFrom(entry, Routes.openRow(it)) },
                 )
             }
             composable(
                 Routes.ACCOUNT_EDIT,
                 arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.LongType; defaultValue = -1L }),
-            ) {
-                AccountEditRoute(onDone = { navController.popBackStack() })
+            ) { entry ->
+                AccountEditRoute(onDone = { navController.popFrom(entry) })
             }
 
-            composable(Routes.CATEGORIES) {
+            composable(Routes.CATEGORIES) { entry ->
                 CategoriesRoute(
-                    onBack = { navController.popBackStack() },
-                    onEdit = { navController.navigate(Routes.categoryEdit(it)) },
-                    onNew = { navController.navigate(Routes.categoryNew(it)) },
+                    onBack = { navController.popFrom(entry) },
+                    onEdit = { navController.navigateFrom(entry, Routes.categoryEdit(it)) },
+                    onNew = { navController.navigateFrom(entry, Routes.categoryNew(it)) },
                 )
             }
             composable(
@@ -289,66 +289,65 @@ fun CashApp(
                     navArgument(Routes.ARG_ID) { type = NavType.LongType; defaultValue = -1L },
                     navArgument(Routes.ARG_TYPE) { type = NavType.StringType; defaultValue = "EXPENSE" },
                 ),
-            ) {
-                CategoryEditRoute(onDone = { navController.popBackStack() })
+            ) { entry ->
+                CategoryEditRoute(onDone = { navController.popFrom(entry) })
             }
 
-            val back: () -> Unit = { navController.popBackStack() }
             composable(
                 Routes.TRANSACTION_FORM,
                 arguments = listOf(
                     navArgument(Routes.ARG_TYPE) { type = NavType.StringType },
                     navArgument(Routes.ARG_ID) { type = NavType.LongType; defaultValue = -1L },
                 ),
-            ) {
-                TransactionFormRoute(onDone = back)
+            ) { entry ->
+                TransactionFormRoute(onDone = { navController.popFrom(entry) })
             }
             composable(
                 Routes.EXCHANGE,
                 arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.LongType; defaultValue = -1L }),
-            ) { ExchangeRoute(onDone = back) }
-            composable(Routes.RECURRING) {
+            ) { entry -> ExchangeRoute(onDone = { navController.popFrom(entry) }) }
+            composable(Routes.RECURRING) { entry ->
                 RecurringRoute(
-                    onBack = back,
-                    onEditRule = { navController.navigate(Routes.ruleEdit(it)) },
-                    onNewRule = { navController.navigate(Routes.RULE_NEW) },
-                    onOpenBankLoan = { navController.navigate(Routes.bankLoanDetail(it)) },
+                    onBack = { navController.popFrom(entry) },
+                    onEditRule = { navController.navigateFrom(entry, Routes.ruleEdit(it)) },
+                    onNewRule = { navController.navigateFrom(entry, Routes.RULE_NEW) },
+                    onOpenBankLoan = { navController.navigateFrom(entry, Routes.bankLoanDetail(it)) },
                 )
             }
             composable(
                 Routes.RULE_EDIT,
                 arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.LongType; defaultValue = -1L }),
-            ) { RuleEditRoute(onDone = back) }
+            ) { entry -> RuleEditRoute(onDone = { navController.popFrom(entry) }) }
 
-            composable(Routes.LOANS_HUB) {
+            composable(Routes.LOANS_HUB) { entry ->
                 LoanHubScreen(
-                    onBack = back,
-                    onPrivateLoans = { navController.navigate(Routes.LOANS) },
-                    onBankLoans = { navController.navigate(Routes.BANK_LOANS) },
-                    onCalculator = { navController.navigate(Routes.LOAN_CALCULATOR) },
+                    onBack = { navController.popFrom(entry) },
+                    onPrivateLoans = { navController.navigateFrom(entry, Routes.LOANS) },
+                    onBankLoans = { navController.navigateFrom(entry, Routes.BANK_LOANS) },
+                    onCalculator = { navController.navigateFrom(entry, Routes.LOAN_CALCULATOR) },
                 )
             }
-            composable(Routes.LOAN_CALCULATOR) {
+            composable(Routes.LOAN_CALCULATOR) { entry ->
                 LoanCalculatorRoute(
-                    onBack = back,
+                    onBack = { navController.popFrom(entry) },
                     onSaveAsLoan = { principalText, thm, months ->
-                        navController.navigate(Routes.bankLoanFromCalculator(principalText, thm, months))
+                        navController.navigateFrom(entry, Routes.bankLoanFromCalculator(principalText, thm, months))
                     },
                 )
             }
-            composable(Routes.BANK_LOANS) {
+            composable(Routes.BANK_LOANS) { entry ->
                 BankLoansRoute(
-                    onBack = back,
-                    onOpen = { navController.navigate(Routes.bankLoanDetail(it)) },
-                    onNew = { navController.navigate(Routes.BANK_LOAN_NEW) },
+                    onBack = { navController.popFrom(entry) },
+                    onOpen = { navController.navigateFrom(entry, Routes.bankLoanDetail(it)) },
+                    onNew = { navController.navigateFrom(entry, Routes.BANK_LOAN_NEW) },
                 )
             }
             composable(Routes.BANK_LOAN_DETAIL, arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.LongType })) { entry ->
                 val id = entry.arguments?.getLong(Routes.ARG_ID) ?: -1L
                 BankLoanDetailRoute(
-                    onBack = back,
-                    onEdit = { navController.navigate(Routes.bankLoanEdit(id)) },
-                    onPrepay = { navController.navigate(Routes.bankLoanPrepay(id)) },
+                    onBack = { navController.popFrom(entry) },
+                    onEdit = { navController.navigateFrom(entry, Routes.bankLoanEdit(id)) },
+                    onPrepay = { navController.navigateFrom(entry, Routes.bankLoanPrepay(id)) },
                 )
             }
             composable(
@@ -363,28 +362,28 @@ fun CashApp(
                 val isNew = (entry.arguments?.getLong(Routes.ARG_ID) ?: -1L) < 0
                 BankLoanEditRoute(onDone = { savedId ->
                     // Új hitel mentése után a részletek oldal nyílik (a szerkesztő helyén); egyébként vissza.
-                    if (savedId == null || !isNew) navController.popBackStack()
-                    else navController.navigate(Routes.bankLoanDetail(savedId)) { popUpTo(Routes.BANK_LOAN_EDIT) { inclusive = true } }
+                    if (savedId == null || !isNew) navController.popFrom(entry)
+                    else navController.navigateFrom(entry, Routes.bankLoanDetail(savedId)) { popUpTo(Routes.BANK_LOAN_EDIT) { inclusive = true } }
                 })
             }
             composable(
                 Routes.BANK_LOAN_PREPAY,
                 arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.LongType }),
-            ) { BankLoanPrepaymentRoute(onDone = back) }
-            composable(Routes.LOANS) {
+            ) { entry -> BankLoanPrepaymentRoute(onDone = { navController.popFrom(entry) }) }
+            composable(Routes.LOANS) { entry ->
                 LoansRoute(
-                    onBack = back,
-                    onOpen = { navController.navigate(Routes.loanDetail(it)) },
-                    onNew = { navController.navigate(Routes.LOAN_NEW) },
+                    onBack = { navController.popFrom(entry) },
+                    onOpen = { navController.navigateFrom(entry, Routes.loanDetail(it)) },
+                    onNew = { navController.navigateFrom(entry, Routes.LOAN_NEW) },
                 )
             }
             composable(Routes.LOAN_DETAIL, arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.LongType })) { entry ->
                 val id = entry.arguments?.getLong(Routes.ARG_ID) ?: -1L
                 LoanDetailRoute(
-                    onBack = back,
-                    onEdit = { navController.navigate(Routes.loanEdit(id)) },
-                    onNewMovement = { increase -> navController.navigate(Routes.loanMovementNew(id, increase)) },
-                    onMovement = { txId -> navController.navigate(Routes.loanMovementEdit(id, txId)) },
+                    onBack = { navController.popFrom(entry) },
+                    onEdit = { navController.navigateFrom(entry, Routes.loanEdit(id)) },
+                    onNewMovement = { increase -> navController.navigateFrom(entry, Routes.loanMovementNew(id, increase)) },
+                    onMovement = { txId -> navController.navigateFrom(entry, Routes.loanMovementEdit(id, txId)) },
                 )
             }
             composable(
@@ -394,14 +393,14 @@ fun CashApp(
                     navArgument(Routes.ARG_INCREASE) { type = NavType.BoolType; defaultValue = true },
                     navArgument(Routes.ARG_ID) { type = NavType.LongType; defaultValue = -1L },
                 ),
-            ) { LoanMovementRoute(onDone = back) }
+            ) { entry -> LoanMovementRoute(onDone = { navController.popFrom(entry) }) }
             composable(
                 Routes.LOAN_EDIT,
                 arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.LongType; defaultValue = -1L }),
-            ) {
+            ) { entry ->
                 LoanEditRoute(onDone = { newId ->
-                    if (newId == null) navController.popBackStack()
-                    else navController.navigate(Routes.loanDetail(newId)) { popUpTo(Routes.LOAN_EDIT) { inclusive = true } }
+                    if (newId == null) navController.popFrom(entry)
+                    else navController.navigateFrom(entry, Routes.loanDetail(newId)) { popUpTo(Routes.LOAN_EDIT) { inclusive = true } }
                 })
             }
         }
