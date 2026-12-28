@@ -1,5 +1,6 @@
 package io.github.omii623.garaslog
 
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -8,15 +9,19 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
 import io.github.omii623.garaslog.domain.model.ThemeMode
+import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.notifications.RecurringNotifications
 import io.github.omii623.garaslog.ui.lock.AppLockGate
 import io.github.omii623.garaslog.ui.lock.LockRoute
 import io.github.omii623.garaslog.ui.navigation.CashApp
+import io.github.omii623.garaslog.ui.navigation.Routes
 import io.github.omii623.garaslog.ui.theme.CashAppTheme
+import io.github.omii623.garaslog.widget.QuickWidgets
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -33,9 +38,13 @@ class MainActivity : AppCompatActivity() {
      */
     private val openPendingRequests = mutableIntStateOf(0)
 
+    /** A gyors rögzítés „Részletek” gombja: ezt a tételt kell megnyitni (útvonal). A navigáció törli, ha megnyitotta. */
+    private val openRouteRequest = mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         openPendingRequests.intValue = savedInstanceState?.getInt(STATE_OPEN_PENDING_REQUESTS) ?: 0
+        openRouteRequest.value = savedInstanceState?.getString(STATE_OPEN_ROUTE)
         enableEdgeToEdge()
         val container = (application as CashApplication).container
         val settings = container.settingsRepository
@@ -50,6 +59,8 @@ class MainActivity : AppCompatActivity() {
         hideFromRecentsWhileLocked(container.securityRepository.lockEnabled)
         // A biometrikus és a képernyőzáras prompt ezen az Activityn jelenik meg.
         container.biometricAuthenticator.attach(this)
+        // Az app nyelvén írt feliratok: nyelvváltáskor az Activity újraépül, így a widgetek is frissülnek.
+        QuickWidgets.refresh(this)
         val lockManager = container.appLockManager
         setContent {
             val themeMode by settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
@@ -67,6 +78,8 @@ class MainActivity : AppCompatActivity() {
                 ) {
                     CashApp(
                         openPendingRequest = openPendingRequests.intValue,
+                        openRoute = openRouteRequest.value,
+                        onRouteOpened = { openRouteRequest.value = null },
                         openPinSetupRequest = pinSetupRequest,
                         pinSetupToken = lockManager.processToken,
                         navController = navController,
@@ -74,6 +87,12 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // A gyors rögzítés ablaka közben magához köthette a promptokat.
+        (application as CashApplication).container.biometricAuthenticator.attach(this)
     }
 
     /**
@@ -90,6 +109,7 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(STATE_OPEN_PENDING_REQUESTS, openPendingRequests.intValue)
+        outState.putString(STATE_OPEN_ROUTE, openRouteRequest.value)
     }
 
     override fun onDestroy() {
@@ -106,9 +126,21 @@ class MainActivity : AppCompatActivity() {
         if (intent?.getBooleanExtra(RecurringNotifications.EXTRA_OPEN_PENDING, false) == true) {
             openPendingRequests.intValue++
         }
+        val id = intent?.getLongExtra(EXTRA_TRANSACTION_ID, -1L) ?: -1L
+        val type = TransactionType.entries.firstOrNull { it.name == intent?.getStringExtra(EXTRA_TRANSACTION_TYPE) }
+        if (id >= 0 && type != null) openRouteRequest.value = Routes.editTransaction(type, id)
     }
 
-    private companion object {
-        const val STATE_OPEN_PENDING_REQUESTS = "openPendingRequests"
+    companion object {
+        private const val STATE_OPEN_PENDING_REQUESTS = "openPendingRequests"
+        private const val STATE_OPEN_ROUTE = "openRoute"
+        private const val EXTRA_TRANSACTION_ID = "open_transaction_id"
+        private const val EXTRA_TRANSACTION_TYPE = "open_transaction_type"
+
+        /** Egy tétel megnyitása. A futó főablakot használja (nem építi újra), így egy félig kitöltött űrlap is megmarad alatta. */
+        fun openTransactionIntent(context: Context, type: TransactionType, id: Long): Intent = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(EXTRA_TRANSACTION_ID, id)
+            .putExtra(EXTRA_TRANSACTION_TYPE, type.name)
     }
 }

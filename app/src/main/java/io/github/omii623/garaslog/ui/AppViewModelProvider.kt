@@ -33,6 +33,8 @@ import io.github.omii623.garaslog.ui.lock.PinSetupMode
 import io.github.omii623.garaslog.ui.lock.PinSetupViewModel
 import io.github.omii623.garaslog.ui.lock.ReauthViewModel
 import io.github.omii623.garaslog.ui.navigation.Routes
+import io.github.omii623.garaslog.ui.quick.QuickEntryViewModel
+import io.github.omii623.garaslog.ui.quick.QuickSettingsViewModel
 import io.github.omii623.garaslog.ui.reconcile.ReconcileAllViewModel
 import io.github.omii623.garaslog.ui.reconcile.ReconcileUndoViewModel
 import io.github.omii623.garaslog.ui.reconcile.ReconcileViewModel
@@ -63,6 +65,16 @@ object AppViewModelProvider {
                     bankLoanRepository, sessionDefaults,
                 )
             }
+        }
+        initializer {
+            with(container()) {
+                QuickEntryViewModel(
+                    accountRepository, categoryRepository, currencyRepository, transactionRepository, settingsRepository.quickEntryAccountId,
+                )
+            }
+        }
+        initializer {
+            with(container()) { QuickSettingsViewModel(settingsRepository, securityRepository, accountRepository) }
         }
         initializer {
             with(container()) { CategoriesViewModel(categoryRepository, currencyRepository, budgetRepository) }

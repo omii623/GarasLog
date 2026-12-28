@@ -28,6 +28,25 @@ object TestTags {
     const val TX_NOTE = "tx_note"
     const val TX_SAVE = "tx_save"
 
+    // Gyors rögzítés (kis ablak)
+    fun quickKey(label: String) = "quick_key_$label"
+
+    fun quickType(type: String) = "quick_type_$type"
+    const val QUICK_AMOUNT = "quick_amount"
+    const val QUICK_ACCOUNT = "quick_account"
+    const val QUICK_DATE = "quick_date"
+    const val QUICK_BACKSPACE = "quick_backspace"
+    const val QUICK_SAVE = "quick_save"
+    const val QUICK_CLOSE = "quick_close"
+    const val QUICK_ALL_CATEGORIES = "quick_all_categories"
+    const val QUICK_SCRIM = "quick_scrim"
+    const val QUICK_SAVED = "quick_saved"
+    const val QUICK_UNDO = "quick_undo"
+    const val QUICK_DETAILS = "quick_details"
+    const val QUICK_PIN_NO = "quick_pin_no"
+    const val QUICK_PIN_YES = "quick_pin_yes"
+    const val QUICK_PIN_CONTINUE = "quick_pin_continue"
+
     // Egyenleg egyeztetése
     const val REC_OPEN = "rec_open"
     const val REC_OPEN_ALL = "rec_open_all"
@@ -60,6 +79,10 @@ object TestTags {
     const val SETTINGS_AUTO_LOCK = "settings_auto_lock"
     const val SETTINGS_SCRAMBLED = "settings_scrambled_keypad"
     const val SETTINGS_RESET_ALL = "settings_reset_all"
+    const val SETTINGS_QUICK_ENTRY = "settings_quick_entry"
+    const val QUICK_SETTINGS_PIN = "quick_settings_pin"
+
+    fun quickAddWidget(key: String) = "quick_add_widget_$key"
 
     // PIN beállítása / módosítása / kikapcsolása
     const val PIN_SETUP_SCREEN = "pin_setup_screen"

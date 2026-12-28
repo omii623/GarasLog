@@ -72,6 +72,7 @@ import io.github.omii623.garaslog.ui.loan.LoansRoute
 import io.github.omii623.garaslog.ui.lock.PinSetupMode
 import io.github.omii623.garaslog.ui.lock.PinSetupRoute
 import io.github.omii623.garaslog.ui.more.MoreScreen
+import io.github.omii623.garaslog.ui.quick.QuickSettingsRoute
 import io.github.omii623.garaslog.ui.reconcile.ReconcileAllRoute
 import io.github.omii623.garaslog.ui.reconcile.ReconcileMessage
 import io.github.omii623.garaslog.ui.reconcile.ReconcileRoute
@@ -87,6 +88,7 @@ import io.github.omii623.garaslog.ui.transactions.TransactionsRoute
  * Az app váza: alsó sáv a fő oldalakon + a navigációs gráf.
  *
  * @param openPendingRequest értesítésre koppintáskor nő – ilyenkor megnyílik az Ismétlődő tételek oldal.
+ * @param openRoute megnyitandó útvonal (a gyors rögzítés „Részletek” gombja); a megnyitás után [onRouteOpened] hívódik.
  * @param openPinSetupRequest az elfelejtett PIN képernyőzáras visszaállítása után nő – ilyenkor megnyílik a PIN beállítása.
  * @param pinSetupToken az [openPinSetupRequest] számláló folyamatának azonosítója (`AppLockManager.processToken`): a
  *   számláló minden folyamatban 0-ról indul, a kezelt értéket csak ugyanabban a folyamatban szabad vele összevetni.
@@ -97,6 +99,8 @@ import io.github.omii623.garaslog.ui.transactions.TransactionsRoute
 @Composable
 fun CashApp(
     openPendingRequest: Int = 0,
+    openRoute: String? = null,
+    onRouteOpened: () -> Unit = {},
     openPinSetupRequest: Int = 0,
     pinSetupToken: String = "",
     navController: NavHostController = rememberNavController(),
@@ -108,6 +112,12 @@ fun CashApp(
         if (openPendingRequest != handledPendingRequest) {
             if (openPendingRequest > 0) navController.navigate(Routes.RECURRING) { launchSingleTop = true }
             handledPendingRequest = openPendingRequest
+        }
+    }
+    LaunchedEffect(openRoute) {
+        if (openRoute != null) {
+            navController.navigate(openRoute)
+            onRouteOpened()
         }
     }
     // Az elfelejtett PIN után: a régi PIN már törölve (a zár ki van kapcsolva), itt lehet újat megadni. A kezelt érték a
@@ -217,6 +227,7 @@ fun CashApp(
                     onCategories = { navController.navigateFrom(entry, Routes.CATEGORIES) },
                     onCurrencies = { navController.navigateFrom(entry, Routes.CURRENCIES) },
                     onBackup = { navController.navigateFrom(entry, Routes.BACKUP) },
+                    onQuickEntry = { navController.navigateFrom(entry, Routes.QUICK_ENTRY) },
                     onPinSetup = { mode -> navController.navigateFrom(entry, Routes.pinSetup(mode)) },
                 )
             }
@@ -226,6 +237,7 @@ fun CashApp(
             ) { entry ->
                 PinSetupRoute(onDone = { navController.popFrom(entry) })
             }
+            composable(Routes.QUICK_ENTRY) { entry -> QuickSettingsRoute(onBack = { navController.popFrom(entry) }) }
             composable(Routes.BACKUP) { entry ->
                 BackupRoute(
                     onBack = { navController.popFrom(entry) },

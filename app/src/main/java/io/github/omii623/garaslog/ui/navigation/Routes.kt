@@ -55,6 +55,9 @@ object Routes {
     const val CURRENCIES = "currencies"
     const val BACKUP = "backup"
 
+    /** Beállítások → Gyors rögzítés. */
+    const val QUICK_ENTRY = "quick-entry"
+
     const val ARG_MODE = "mode"
 
     /** PIN beállítása / módosítása / a zár kikapcsolása; [ARG_MODE] a [PinSetupMode] neve. */

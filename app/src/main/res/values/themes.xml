@@ -1,4 +1,12 @@
 <resources>
     <!-- Csak az indulóképernyőhöz és az AppCompat-hoz; a tényleges téma Compose-ban van (ui/theme). -->
     <style name="Theme.CashApp" parent="Theme.AppCompat.DayNight.NoActionBar" />
+
+    <!-- A gyors rögzítés ablaka: mögötte látszik, ahol a felhasználó épp volt. Az elsötétítést a Compose rajzolja. -->
+    <style name="Theme.CashApp.QuickEntry">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
 </resources>

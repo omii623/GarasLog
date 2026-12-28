@@ -24,7 +24,43 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Gyors rögzítés: külön feladatban fut, így bezárás után ott folytatódik, ahol a felhasználó volt. -->
+        <activity
+            android:name=".ui.quick.QuickEntryActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Theme.CashApp.QuickEntry"
+            android:windowSoftInputMode="adjustResize" />
+
+        <receiver
+            android:name=".widget.QuickExpenseWidget"
+            android:exported="false"
+            android:label="@string/widget_expense_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_expense" />
+        </receiver>
+        <receiver
+            android:name=".widget.QuickExpenseIncomeWidget"
+            android:exported="false"
+            android:label="@string/widget_expense_income_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_expense_income" />
+        </receiver>
 
         <!-- Android 13 alatt az AppCompat ezzel menti el a választott nyelvet. -->
         <service
