@@ -40,21 +40,32 @@ internal const val SOURCE_URL = "https://github.com/omii623/GarasLog"
 
 /** Az app licencének SPDX-azonosítója. */
 internal const val LICENSE_NAME = "GPL-3.0-or-later"
-private const val COPYRIGHT = "Copyright © 2026 omii623"
 
 @Composable
 fun AboutRoute(onBack: () -> Unit, onLicense: () -> Unit) {
     val context = LocalContext.current
-    AboutScreen(version = appVersion(), onBack = onBack, onLicense = onLicense, onOpenSource = { openLink(context, SOURCE_URL) })
-}
-
-/** Névjegy: az app adatai, a licenc és a forráskód. [onOpenSource] hamisat ad, ha nem nyílt meg a böngésző. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun AboutScreen(version: String, onBack: () -> Unit, onLicense: () -> Unit, onOpenSource: () -> Boolean) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val linkFailed = stringResource(R.string.about_link_failed, SOURCE_URL)
+    AboutScreen(
+        version = appVersion(),
+        onBack = onBack,
+        onLicense = onLicense,
+        onOpenSource = { if (!openLink(context, SOURCE_URL)) scope.launch { snackbar.showSnackbar(linkFailed) } },
+        snackbar = snackbar,
+    )
+}
+
+/** Névjegy: az app adatai, a licenc és a forráskód. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AboutScreen(
+    version: String,
+    onBack: () -> Unit,
+    onLicense: () -> Unit,
+    onOpenSource: () -> Unit,
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+) {
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbar) },
@@ -85,7 +96,7 @@ fun AboutScreen(version: String, onBack: () -> Unit, onLicense: () -> Unit, onOp
                 Divider()
                 LinkRow(
                     stringResource(R.string.about_source),
-                    { if (!onOpenSource()) scope.launch { snackbar.showSnackbar(linkFailed) } },
+                    onOpenSource,
                     Modifier.testTag(TestTags.ABOUT_SOURCE),
                     hint = SOURCE_URL.removePrefix("https://"),
                     icon = Icons.AutoMirrored.Filled.OpenInNew,
@@ -100,7 +111,7 @@ private fun AppSummary(version: String) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.about_version, version), style = MaterialTheme.typography.bodyMedium)
-        Text(COPYRIGHT, style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.about_copyright), style = MaterialTheme.typography.bodyMedium)
         Text(
             stringResource(R.string.about_free_software),
             style = MaterialTheme.typography.bodySmall,

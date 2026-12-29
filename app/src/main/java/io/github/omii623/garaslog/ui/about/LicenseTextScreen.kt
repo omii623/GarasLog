@@ -28,13 +28,18 @@ import io.github.omii623.garaslog.R
 import io.github.omii623.garaslog.ui.TestTags
 
 /** Az app licencének teljes szövege az appba csomagolt fájlból, internet nélkül is. Az eredeti (angol) szöveg, mert jogilag az a mérvadó. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LicenseTextScreen(onBack: () -> Unit) {
+fun LicenseTextRoute(onBack: () -> Unit) {
     val resources = LocalResources.current
     val paragraphs = remember {
         licenseParagraphs(resources.openRawResource(R.raw.license_gpl_3).bufferedReader().use { it.readText() })
     }
+    LicenseTextScreen(paragraphs, onBack)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LicenseTextScreen(paragraphs: List<String>, onBack: () -> Unit) {
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         topBar = {

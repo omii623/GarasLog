@@ -10,7 +10,7 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.omii623.garaslog.domain.model.ThemeMode
 import io.github.omii623.garaslog.ui.about.AboutScreen
-import io.github.omii623.garaslog.ui.about.LicenseTextScreen
+import io.github.omii623.garaslog.ui.about.LicenseTextRoute
 import io.github.omii623.garaslog.ui.theme.CashAppTheme
 import org.junit.Rule
 import org.junit.Test
@@ -33,33 +33,33 @@ class AboutScreenshotTest {
         roborazziOptions = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.005f)),
     )
 
-    private fun about(theme: ThemeMode) = show(theme) { AboutScreen("2.2.0", onBack = {}, onLicense = {}, onOpenSource = { true }) }
+    private fun about(theme: ThemeMode) = show(theme) { AboutScreen("2.2.0", onBack = {}, onLicense = {}, onOpenSource = {}) }
 
-    private fun license(theme: ThemeMode) = show(theme) { LicenseTextScreen(onBack = {}) }
+    private fun license(theme: ThemeMode) = show(theme) { LicenseTextRoute(onBack = {}) }
 
-    @Test fun nevjegy() {
+    @Test fun `névjegy világos témában`() {
         about(ThemeMode.LIGHT)
         capture("nevjegy")
     }
 
-    @Test fun nevjegy_sotet() {
+    @Test fun `névjegy sötét témában`() {
         about(ThemeMode.DARK)
         capture("nevjegy_sotet")
     }
 
     @Test
     @Config(qualifiers = "en-rUS-w400dp-h880dp-xhdpi")
-    fun nevjegy_angol() {
+    fun `névjegy angolul`() {
         about(ThemeMode.LIGHT)
         capture("nevjegy_angol")
     }
 
-    @Test fun licenc() {
+    @Test fun `licenc világos témában`() {
         license(ThemeMode.LIGHT)
         capture("licenc")
     }
 
-    @Test fun licenc_sotet() {
+    @Test fun `licenc sötét témában`() {
         license(ThemeMode.DARK)
         capture("licenc_sotet")
     }

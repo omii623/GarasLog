@@ -51,7 +51,7 @@ import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.AppViewModelProvider
 import io.github.omii623.garaslog.ui.TestTags
 import io.github.omii623.garaslog.ui.about.AboutRoute
-import io.github.omii623.garaslog.ui.about.LicenseTextScreen
+import io.github.omii623.garaslog.ui.about.LicenseTextRoute
 import io.github.omii623.garaslog.ui.account.AccountDetailRoute
 import io.github.omii623.garaslog.ui.account.AccountEditRoute
 import io.github.omii623.garaslog.ui.account.AccountsRoute
@@ -250,7 +250,7 @@ fun CashApp(
                     onLicense = { navController.navigateFrom(entry, Routes.LICENSE_TEXT) },
                 )
             }
-            composable(Routes.LICENSE_TEXT) { entry -> LicenseTextScreen(onBack = { navController.popFrom(entry) }) }
+            composable(Routes.LICENSE_TEXT) { entry -> LicenseTextRoute(onBack = { navController.popFrom(entry) }) }
             composable(Routes.BACKUP) { entry ->
                 BackupRoute(
                     onBack = { navController.popFrom(entry) },

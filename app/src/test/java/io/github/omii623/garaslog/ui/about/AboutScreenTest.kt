@@ -5,6 +5,8 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -17,7 +19,6 @@ import io.github.omii623.garaslog.ui.TestTags
 import io.github.omii623.garaslog.ui.theme.CashAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,8 +32,10 @@ class AboutScreenTest {
 
     private var licenseOpened = 0
 
-    private fun show(linkOpens: Boolean = true) = compose.setContent {
-        CashAppTheme { AboutScreen("2.2.0", onBack = {}, onLicense = { licenseOpened++ }, onOpenSource = { linkOpens }) }
+    private fun show(context: Context) = compose.setContent {
+        CompositionLocalProvider(LocalContext provides context) {
+            CashAppTheme { AboutRoute(onBack = {}, onLicense = { licenseOpened++ }) }
+        }
     }
 
     /** A [failure] hibával (vagy sikeresen) induló böngésző. */
@@ -47,20 +50,21 @@ class AboutScreenTest {
     }
 
     @Test fun `az app licence a GPL`() {
-        show()
+        show(BrowserContext())
         compose.onNodeWithTag(TestTags.ABOUT_LICENSE).assertTextContains("GPL-3.0-or-later").performClick()
         assertEquals(1, licenseOpened)
     }
 
     @Test fun `böngésző nélkül üzenet jelenik meg a címmel`() {
-        show(linkOpens = false)
+        show(BrowserContext(ActivityNotFoundException()))
         compose.onNodeWithTag(TestTags.ABOUT_SOURCE).performClick()
         compose.onNodeWithText("Nem nyitható meg böngésző. A cím: https://github.com/omii623/GarasLog").assertIsDisplayed()
     }
 
     @Test fun `a forráskód linkje a böngészőben nyílik`() {
         val context = BrowserContext()
-        assertTrue(openLink(context, SOURCE_URL))
+        show(context)
+        compose.onNodeWithTag(TestTags.ABOUT_SOURCE).performClick()
         assertEquals(Intent.ACTION_VIEW, context.started.single().action)
         assertEquals("https://github.com/omii623/GarasLog", context.started.single().dataString)
     }
