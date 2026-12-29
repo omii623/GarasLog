@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.omii623.garaslog.R
 import io.github.omii623.garaslog.domain.model.TransactionType
@@ -62,13 +63,38 @@ import java.time.LocalDate
 
 private const val SCRIM_ALPHA = 0.5f
 
-/** Alacsony ablakban (kis telefon, fekvő tájolás) kisebbek a billentyűk, hogy a kategóriáknak is maradjon hely. */
 private val LowWindow = 640.dp
+
+/** Ennél alacsonyabb ablakban a billentyűzet fölött már nem maradna hely a kategóriáknak. */
+private val VeryLowWindow = 480.dp
+private val SideBySideWidth = 560.dp
 private val MaxSheetWidth = 480.dp
+private val MaxWideSheetWidth = 840.dp
+
+/** Hogyan fér el a rögzítés az ablakban. */
+enum class QuickLayout {
+    NORMAL,
+
+    /** Kis telefon: kisebb billentyűk, hogy a kategóriáknak is maradjon hely. */
+    SMALL_KEYS,
+
+    /** Fekvő telefon: balra az összeg és a kategóriák, jobbra a billentyűzet. */
+    SIDE_BY_SIDE,
+
+    /** Alacsony és keskeny (osztott képernyő): az egész lap görgethető. */
+    SCROLLING,
+}
+
+private fun quickLayout(width: Dp, height: Dp): QuickLayout = when {
+    height >= LowWindow -> QuickLayout.NORMAL
+    height >= VeryLowWindow -> QuickLayout.SMALL_KEYS
+    width >= SideBySideWidth -> QuickLayout.SIDE_BY_SIDE
+    else -> QuickLayout.SCROLLING
+}
 
 /** Elsötétített háttér, alul a tartalommal; a tartalom mellé koppintva bezárul. */
 @Composable
-fun QuickScrim(onClose: () -> Unit, content: @Composable (lowWindow: Boolean) -> Unit) {
+fun QuickScrim(onClose: () -> Unit, content: @Composable (QuickLayout) -> Unit) {
     Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
         // Külön réteg a lap mögött: így a lap üres részére koppintva nem záródik be az ablak.
         Box(
@@ -76,17 +102,19 @@ fun QuickScrim(onClose: () -> Unit, content: @Composable (lowWindow: Boolean) ->
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = stringResource(R.string.quick_close), onClick = onClose)
                 .testTag(TestTags.QUICK_SCRIM),
         )
-        BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.BottomCenter) { content(maxHeight < LowWindow) }
+        BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.BottomCenter) {
+            content(quickLayout(maxWidth, maxHeight))
+        }
     }
 }
 
 /** Alulról felnyúló lap. */
 @Composable
-internal fun QuickSheet(content: @Composable ColumnScope.() -> Unit) {
+internal fun QuickSheet(maxWidth: Dp = MaxSheetWidth, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.widthIn(max = MaxSheetWidth).fillMaxWidth(),
+        modifier = Modifier.widthIn(max = maxWidth).fillMaxWidth(),
     ) {
         Column(Modifier.navigationBarsPadding(), content = content)
     }
@@ -94,11 +122,11 @@ internal fun QuickSheet(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 fun QuickEntryScreen(state: QuickEntryUiState, actions: QuickEntryActions) {
-    QuickScrim(actions.onClose) { lowWindow ->
+    QuickScrim(actions.onClose) { layout ->
         when {
             state.saved != null -> QuickSavedCard(state.saved, state.isSaving, state.failed, actions)
             state.noAccount -> QuickSheet { NoAccount(actions.onClose) }
-            else -> QuickSheet { EntryForm(state, actions, lowWindow) }
+            else -> QuickSheet(if (layout == QuickLayout.SIDE_BY_SIDE) MaxWideSheetWidth else MaxSheetWidth) { EntryForm(state, actions, layout) }
         }
     }
 }
@@ -110,8 +138,34 @@ private fun NoAccount(onClose: () -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.EntryForm(state: QuickEntryUiState, actions: QuickEntryActions, lowWindow: Boolean) {
+private fun ColumnScope.EntryForm(state: QuickEntryUiState, actions: QuickEntryActions, layout: QuickLayout) {
     val accent = if (state.type == TransactionType.INCOME) CashTheme.colors.income else CashTheme.colors.expense
+    val scroll = rememberScrollState()
+    // Az összeg mindig látszik; ha kevés a hely, a kategóriák görgethetők, a billentyűzet pedig alul (fekve jobbra) marad.
+    when (layout) {
+        QuickLayout.NORMAL, QuickLayout.SMALL_KEYS -> {
+            EntryHeader(state, accent, actions.onClose)
+            EntryChoices(state, accent, actions, Modifier.weight(1f, fill = false).verticalScroll(scroll))
+            EntryKeypad(state, accent, actions, if (layout == QuickLayout.NORMAL) 52.dp else 44.dp)
+        }
+        QuickLayout.SIDE_BY_SIDE -> Row(verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                EntryHeader(state, accent, actions.onClose)
+                EntryChoices(state, accent, actions, Modifier.weight(1f, fill = false).verticalScroll(scroll).padding(bottom = 12.dp))
+            }
+            EntryKeypad(state, accent, actions, 44.dp, Modifier.weight(1f).verticalScroll(rememberScrollState()))
+        }
+        QuickLayout.SCROLLING -> Column(Modifier.verticalScroll(scroll)) {
+            EntryHeader(state, accent, actions.onClose)
+            EntryChoices(state, accent, actions, Modifier)
+            EntryKeypad(state, accent, actions, 44.dp)
+        }
+    }
+}
+
+/** A cím, az összeg és a hiba. */
+@Composable
+private fun EntryHeader(state: QuickEntryUiState, accent: Color, onClose: () -> Unit) {
     Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         // A típust a widget gombja vagy a parancsikon dönti el, itt nem váltható.
         Text(
@@ -121,11 +175,10 @@ private fun ColumnScope.EntryForm(state: QuickEntryUiState, actions: QuickEntryA
             fontWeight = FontWeight.Bold,
             color = accent,
         )
-        IconButton(onClick = actions.onClose, Modifier.testTag(TestTags.QUICK_CLOSE)) {
+        IconButton(onClick = onClose, Modifier.testTag(TestTags.QUICK_CLOSE)) {
             Icon(Icons.Filled.Close, stringResource(R.string.quick_close))
         }
     }
-    // Az összeg mindig látszik; ha kevés a hely, a kategóriák görgethetők, a billentyűzet pedig alul marad.
     Text(
         state.amountText,
         style = MaterialTheme.typography.displaySmall,
@@ -138,8 +191,13 @@ private fun ColumnScope.EntryForm(state: QuickEntryUiState, actions: QuickEntryA
             .semantics { liveRegion = LiveRegionMode.Polite },
     )
     EntryError(state)
+}
+
+/** Számla, dátum, kategória és alkategória. */
+@Composable
+private fun EntryChoices(state: QuickEntryUiState, accent: Color, actions: QuickEntryActions, modifier: Modifier) {
     Column(
-        Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+        modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -154,14 +212,11 @@ private fun ColumnScope.EntryForm(state: QuickEntryUiState, actions: QuickEntryA
             QuickSelectedCategory(selected, categoryRowCount(state.categories.size), state, accent, actions)
         }
     }
-    QuickKeypad(
-        ready = state.canSave,
-        saving = state.isSaving,
-        accent = accent,
-        keyHeight = if (lowWindow) 44.dp else 52.dp,
-        actions = actions,
-        modifier = Modifier.padding(12.dp),
-    )
+}
+
+@Composable
+private fun EntryKeypad(state: QuickEntryUiState, accent: Color, actions: QuickEntryActions, keyHeight: Dp, modifier: Modifier = Modifier) {
+    QuickKeypad(state.canSave, state.isSaving, accent, keyHeight, actions, modifier.padding(12.dp))
 }
 
 @Composable

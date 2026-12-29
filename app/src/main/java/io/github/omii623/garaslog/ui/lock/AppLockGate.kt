@@ -9,8 +9,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.withResumed
 import io.github.omii623.garaslog.data.security.LockState
 import io.github.omii623.garaslog.ui.AppViewModelProvider
 
@@ -32,10 +34,15 @@ fun AppLockGate(state: LockState, lockScreen: @Composable () -> Unit, content: @
 
 private const val CONTENT_KEY = "app_content"
 
-/** A zárolóképernyő a ViewModeljével: minden megjelenéskor tiszta lappal indul. */
+/**
+ * A zárolóképernyő a ViewModeljével: minden megjelenéskor tiszta lappal indul. Csak az előtérben lévő ablakban: egy
+ * átlátszó ablak alatt a főablak zárolóképernyője is él, és két egyszerre kért ujjlenyomat közül az egyik kérés sosem
+ * érne véget.
+ */
 @Composable
 fun LockRoute(onBack: () -> Unit, viewModel: LockViewModel = viewModel(factory = AppViewModelProvider.Factory)) {
-    LaunchedEffect(viewModel) { viewModel.onShown() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(viewModel, lifecycle) { lifecycle.withResumed { viewModel.onShown() } }
     val state by viewModel.state.collectAsStateWithLifecycle()
     LockScreen(
         state = state,

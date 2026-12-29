@@ -70,6 +70,10 @@ class QuickEntryScreenshotTest {
         QuickEntryScreen(QuickSamples.amount, QuickEntryActions())
     }
 
+    @Test
+    @Config(qualifiers = "hu-rHU-w640dp-h360dp-land-xhdpi")
+    fun `fekvő kis telefonon két hasáb`() = capture("gyors_fekvo") { QuickEntryScreen(QuickSamples.missingCategory, QuickEntryActions()) }
+
     @Test fun `sok alkategória oldalra görgethető`() = capture("gyors_sok_alkategoria") {
         QuickEntryScreen(QuickSamples.manySubcategories, QuickEntryActions())
     }

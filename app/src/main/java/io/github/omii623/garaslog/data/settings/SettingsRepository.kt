@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.io.File
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
@@ -33,7 +34,7 @@ class SettingsRepository(context: Context) {
     val budgetNoticeLog = BudgetNoticeLog(store)
 
     /** A widgetek gombjaihoz választott számlák. */
-    val widgetAccounts = WidgetAccounts(store)
+    val widgetAccounts = InstallationId(File(context.noBackupFilesDir, "installation_id")).let { id -> WidgetAccounts(store) { id.get() } }
 
     val themeMode: Flow<ThemeMode> =
         store.data.map { prefs ->

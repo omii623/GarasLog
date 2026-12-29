@@ -7,8 +7,8 @@ Látványterv: [világos](../design/gyors-rogzites/v2/osszes-light.png), [söté
 
 | Lépés | Tartalom |
 |---|---|
-| **1. (ez a változat)** | Kis ablak kiadáshoz és bevételhez, Kiadás és Kiadás + Bevétel widget, hosszú nyomás az ikonon, alkategória és visszavonás mentés után, PIN-kezelés, beállítások |
-| 2. | Gyors váltás és háromgombos widget, gyorsbeállítás-gomb, gyakori tételek, „+” gomb |
+| **1. (ez a változat)** | Kis ablak kiadáshoz és bevételhez, Kiadás és Kiadás + Bevétel widget, hosszú nyomás az ikonon, alkategória, visszavonás mentés után, PIN-kezelés, beállítások |
+| 2. | Gyors váltás, gyorsbeállítás-gomb, gyakori tételek, „+” gomb |
 | 3. | Esti emlékeztető |
 
 ## Működés
@@ -21,6 +21,7 @@ Látványterv: [világos](../design/gyors-rogzites/v2/osszes-light.png), [söté
 - **Tizedesvessző:** minden pénznemnél van. A forintot az app egész számban tárolja, ezért ott a beírt összeg egészre kerekítve rögzül (a „Mentve” kártyán már a rögzített összeg látszik).
 - **Szöveg az ablakban** csak hibánál van: ha a Mentés gombnál hiányzik az összeg vagy a kategória, vagy a mentés nem sikerült.
 - **Kategóriák:** négyig egy sorban, öttől két, oldalra görgethető sorban, a Kategóriák oldal sorrendjében. A típust a gomb dönti el, amelyikről az ablak nyílt; az ablakban nem váltható. A helyük nem változik magától.
+- **Fekvő telefon:** balra az összeg és a kategóriák, jobbra a billentyűzet; osztott képernyőn az egész lap görgethető.
 
 ## PIN-zár
 
@@ -49,7 +50,7 @@ Az adatbázis nem változik, új engedély nem kell. A `QuickEntryActivity` nem 
 
 Beírás, PIN-döntés, mentés/visszavonás/alkategória/éjfél/dupla koppintás valódi (memóriabeli) adatbázissal, az ablak koppintásai, a widget gombjai és a parancsikonok célja, valamint képernyőképek világos, sötét és nagy betűs változatban.
 
-**Widget beállítása:** minden kitett widget minden gombjához külön számla választható, a neve a gombon is látszik; választás nélkül az alapszámla érvényes. Elérhető a widget hosszú nyomásából és a Beállítások → Gyors rögzítés oldalról. A választás (`WidgetAccounts`) a beállítások tárolójában van, de a mentésbe nem kerül, mert a widget azonosítója csak az adott telefonon érvényes. Bekapcsolt zárnál a beállító ablakra ugyanaz a szabály, mint a rögzítésre.
+**Widget beállítása:** minden kitett widget minden gombjához külön számla választható, a neve a gombon is látszik; választás nélkül az alapszámla érvényes. Elérhető a widget hosszú nyomásából és a Beállítások → Gyors rögzítés oldalról. A választás (`WidgetAccounts`) a beállítások tárolójában van. Az app saját mentésébe nem kerül, mert a widget azonosítója csak az adott telefonon érvényes. Az Android mentése átviszi, de új telefonon csak akkor lép életbe, ha a rendszer a widgetet is átköltözteti. Bekapcsolt zárnál a beállító ablakra ugyanaz a szabály, mint a rögzítésre.
 
 **Emulátoron kipróbálva (Android 17, 2026.12.28.):** rögzítés hosszú nyomásból és widgetről, alkategória, Részletek, widget hozzáadása a beállításokból, és a PIN teljes útja: zárolt ablak → PIN → kérdés → PIN nélküli rögzítés → a Részletek újra PIN-t kér.
 

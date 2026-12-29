@@ -16,8 +16,8 @@ import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.quick.QuickEntryActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
@@ -114,8 +114,12 @@ class QuickWidgetsTest {
 
     @Test fun `a részletek a futó főablakot használja`() {
         val intent = MainActivity.openTransactionIntent(app, 42)
-        assertNotNull(intent.component)
-        assertEquals(Intent.FLAG_ACTIVITY_SINGLE_TOP, intent.flags and (Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        // SINGLE_TOP nélkül a CLEAR_TOP újraépítené a főablakot.
+        val reuse = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        assertEquals(reuse, intent.flags and reuse)
+        // Ha nem egyezne az ikon kérésével, az ikon egy második főablakot nyitna a futó fölé.
+        val icon = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(ComponentName(app, MainActivity::class.java))
+        assertTrue(icon.filterEquals(intent))
     }
 
     private companion object {

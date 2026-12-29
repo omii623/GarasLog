@@ -93,6 +93,29 @@ class QuickEntryScreenTest {
         assertEquals(listOf("kat10"), calls)
     }
 
+    @Test
+    @Config(qualifiers = "hu-rHU-w640dp-h360dp-land-xhdpi")
+    fun `fekvő kis telefonon is teljes kategóriacsempék látszanak, és a billentyűzet is kifér`() {
+        show(QuickSamples.missingCategory)
+        val name = compose.onNodeWithText("Lakhatás").performScrollTo().assertIsDisplayed()
+        // A getBoundsInRoot a látható (levágott) rész: a teljes csempének ki kell férnie.
+        assertEquals(72f, name.getBoundsInRoot().let { it.bottom - it.top }.value, 1f)
+        name.performClick()
+        tap(TestTags.quickKey("000"))
+        tap(TestTags.QUICK_SAVE)
+        assertEquals(listOf("kat1", "000", "mentés"), calls)
+    }
+
+    @Test
+    @Config(qualifiers = "hu-rHU-w400dp-h380dp-xhdpi")
+    fun `osztott képernyőn görgetve minden elérhető`() {
+        show(QuickSamples.missingCategory)
+        compose.onNodeWithText("Számlák").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithTag(TestTags.quickKey("000")).performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithTag(TestTags.QUICK_SAVE).performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(listOf("kat2", "000", "mentés"), calls)
+    }
+
     @Test fun `alkategória csak a kategória után választható`() {
         var state by mutableStateOf(QuickSamples.amount)
         compose.setContent { CashAppTheme { QuickEntryScreen(state, actions) } }

@@ -136,9 +136,16 @@ class MainActivity : AppCompatActivity() {
         private const val EXTRA_TRANSACTION_ID = "open_transaction_id"
         private const val NO_ID = -1L
 
-        /** A főablak előtérbe hozása. A futó főablakot használja (nem építi újra), így egy félig kitöltött űrlap is megmarad alatta. */
+        /**
+         * A főablak előtérbe hozása. A futó főablakot használja (nem építi újra), így egy félig kitöltött űrlap is megmarad;
+         * ami fölötte van (pl. egy widget beállító ablaka), bezárul.
+         *
+         * Ugyanaz a kérés, mint az app ikonjáé: ha ez indítja az appot, az ikon később ezt hozza vissza, nem nyit fölé másikat.
+         */
         fun intent(context: Context): Intent = Intent(context, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .setAction(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
         /** Egy tétel megnyitása a főablakban. */
         fun openTransactionIntent(context: Context, id: Long): Intent = intent(context).putExtra(EXTRA_TRANSACTION_ID, id)

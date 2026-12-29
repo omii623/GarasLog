@@ -158,9 +158,9 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
         vm.onCategory(food)
         vm.onCategory(food)
         vm.save()
+        vm.save() // az első mentés még fut
         vm.awaitSaved()
-        vm.save()
-        vm.onCategory(food)
+        vm.save() // a kártya már látszik
         assertEquals(1, rows(cash).size)
     }
 
@@ -331,6 +331,9 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
         vm.uiState.await { it.noAccount }
         vm.onDigits("100")
         vm.onCategory(food)
+        vm.save()
+        assertTrue(vm.uiState.value.noAccount)
         assertNull(vm.uiState.value.saved)
+        listOf(cash, bank, euro).forEach { assertTrue(rows(it).isEmpty()) }
     }
 }
