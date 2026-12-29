@@ -104,10 +104,9 @@ object AppViewModelProvider {
             with(container()) { AccountsViewModel(accountRepository, currencyRepository, settingsRepository) }
         }
         initializer {
-            val id = checkNotNull(createSavedStateHandle().get<Long>(Routes.ARG_ID))
             with(container()) {
                 AccountDetailViewModel(
-                    id, accountRepository, currencyRepository, transactionRepository, settingsRepository, reconcileRepository,
+                    createSavedStateHandle(), accountRepository, currencyRepository, transactionRepository, settingsRepository, reconcileRepository,
                 )
             }
         }

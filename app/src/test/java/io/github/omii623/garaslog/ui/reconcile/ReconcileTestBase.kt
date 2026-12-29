@@ -100,7 +100,7 @@ open class ReconcileTestBase {
 
     protected suspend fun balance(id: Long) = db.accountDao().getBalanceAsOf(id, today)
 
-    protected suspend fun rows(id: Long) = db.transactionDao().observeForAccount(id).first()
+    protected suspend fun rows(id: Long) = db.transactionDao().observeForAccount(id, Int.MAX_VALUE).first()
 
     protected companion object {
         const val TIMEOUT = 5_000L

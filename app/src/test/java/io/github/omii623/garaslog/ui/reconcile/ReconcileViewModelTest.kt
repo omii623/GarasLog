@@ -173,7 +173,7 @@ class ReconcileViewModelTest : ReconcileTestBase() {
         assertEquals(TransactionType.INCOME, rows(euro).single().type)
         val undo = ReconcileUndoViewModel(repository).watched()
         undo.undo(ReconcileUndoViewModel.Message(ids))
-        withTimeout(TIMEOUT) { db.transactionDao().observeForAccount(cash).first { it.isEmpty() } }
+        withTimeout(TIMEOUT) { db.transactionDao().observeForAccount(cash, Int.MAX_VALUE).first { it.isEmpty() } }
         assertEquals(84_300L, balance(cash))
     }
 
@@ -454,7 +454,7 @@ class ReconcileViewModelTest : ReconcileTestBase() {
         val message = checkNotNull(vm.message.value)
         vm.undo(message)
         vm.onMessageGone(message)
-        withTimeout(TIMEOUT) { db.transactionDao().observeForAccount(cash).first { it.isEmpty() } }
+        withTimeout(TIMEOUT) { db.transactionDao().observeForAccount(cash, Int.MAX_VALUE).first { it.isEmpty() } }
         assertEquals(84_300L, balance(cash))
         assertNull(vm.message.value)
     }

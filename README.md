@@ -108,6 +108,14 @@ config/detekt/       statikus elemzés beállítása és baseline
 ./gradlew :app:recordRoborazziDebug           # képernyőképek újrarögzítése szándékos UI-változásnál
 ```
 
+Sebességmérés 1 és 10 évnyi (3650 és 36 500) tétellel: külön, kézzel indítható, CI-ben nem fut, mert az idő a készüléktől függ.
+Az eredmény a logcatben van (`adb logcat -s GarasLogMeres`). Az app adatai ennél is törlődnek, ezért emulátoron futtasd.
+
+```bash
+./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.meres=true \
+  -Pandroid.testInstrumentationRunnerArguments.class=io.github.omii623.garaslog.ui.AccountSpeedMeasurement
+```
+
 Adatbázis-változásnál új verzió, migráció, migrációs teszt és a séma JSON (`app/schemas`) is kell – a CI ezt ellenőrzi.
 
 ### Ágak és kiadás

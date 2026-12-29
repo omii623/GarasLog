@@ -95,8 +95,9 @@ data class SubcategoryEntity(
         ForeignKey(BalanceCheckEntity::class, ["id"], ["balanceCheckId"], onDelete = ForeignKey.SET_NULL),
     ],
     indices = [
-        Index("accountId"), Index("currencyCode"), Index("categoryId"),
-        Index("subcategoryId"), Index("recurringRuleId"), Index("date"), Index("loanId"), Index("bankLoanId"),
+        // Fedő index az egyenlegekhez (AccountDao): az összegzéshez a tábla sorait nem kell beolvasni.
+        Index("accountId", "type", "date", "accountAmountMinor"),
+        Index("currencyCode"), Index("categoryId"), Index("subcategoryId"), Index("recurringRuleId"), Index("date"), Index("loanId"), Index("bankLoanId"),
         Index("balanceCheckId"),
     ],
 )

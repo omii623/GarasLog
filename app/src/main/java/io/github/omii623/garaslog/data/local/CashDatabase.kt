@@ -55,7 +55,7 @@ import java.time.LocalDate
         BankLoanEventEntity::class,
         BalanceCheckEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -236,7 +236,21 @@ object Migrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+    /**
+     * v6 → v7: a tételek számla-indexe bővült. A típus, a dátum és az összeg is benne van, így az egyenleg csak az
+     * indexből számolható. Az adatok nem változnak.
+     */
+    val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("DROP INDEX IF EXISTS `index_transactions_accountId`")
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_transactions_accountId_type_date_accountAmountMinor` " +
+                    "ON `transactions` (`accountId`, `type`, `date`, `accountAmountMinor`)"
+            )
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 }
 
 class Converters {

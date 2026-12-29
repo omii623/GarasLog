@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -29,6 +32,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,6 +55,7 @@ import io.github.omii623.garaslog.ui.components.formatDate
 import io.github.omii623.garaslog.ui.reconcile.HintText
 import io.github.omii623.garaslog.ui.reconcile.SecondaryButton
 import io.github.omii623.garaslog.ui.theme.CashTheme
+import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 
 @Composable
@@ -63,7 +69,7 @@ fun AccountDetailRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // Ha a számlát közben törölték (szerkesztőből), ez az oldal is bezárul.
     LaunchedEffect(state.notFound) { if (state.notFound) onBack() }
-    AccountDetailScreen(state, onBack, onEdit, onReconcile, onTransaction)
+    AccountDetailScreen(state, onBack, onEdit, onReconcile, onTransaction, viewModel::loadMore)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,6 +80,7 @@ fun AccountDetailScreen(
     onEdit: () -> Unit,
     onReconcile: () -> Unit = {},
     onTransaction: (TransactionRowUi) -> Unit = {},
+    onLoadMore: () -> Unit = {},
 ) {
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -97,18 +104,18 @@ fun AccountDetailScreen(
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             return@Scaffold
         }
-        LazyColumn(
-            modifier = Modifier.padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        val listState = rememberLazyListState()
+        LoadMoreEffect(listState, state.transactions.size, onLoadMore)
+        // Nincs közös térköz (spacedBy): a tételek sorai külön listaelemek, és hézag nélkül egy kártyának kell látszaniuk.
+        LazyColumn(modifier = Modifier.padding(padding), state = listState, contentPadding = PaddingValues(16.dp)) {
             item { BalanceHeader(state, account) }
-            if (!state.isArchived) item { ReconcileEntry(state.lastCheck, onReconcile) }
+            if (!state.isArchived) item { ReconcileEntry(state.lastCheck, onReconcile, Modifier.padding(top = SPACING)) }
             item {
                 Text(
                     stringResource(R.string.acc_transactions),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(vertical = SPACING),
                 )
             }
             if (state.transactions.isEmpty()) {
@@ -121,14 +128,9 @@ fun AccountDetailScreen(
                     )
                 }
             } else {
-                item {
-                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-                        Column {
-                            state.transactions.forEachIndexed { i, row ->
-                                if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
-                                TransactionRow(row, onClick = { onTransaction(row) })
-                            }
-                        }
+                itemsIndexed(state.transactions, key = { _, row -> row.id }, contentType = { _, _ -> "tx" }) { i, row ->
+                    CardRow(isFirst = i == 0, isLast = i == state.transactions.lastIndex) {
+                        TransactionRow(row, onClick = { onTransaction(row) })
                     }
                 }
             }
@@ -136,9 +138,37 @@ fun AccountDetailScreen(
     }
 }
 
+private val SPACING = 12.dp
+
+/** Ennyi sorral a betöltött rész vége előtt már kéri a következőket, hogy görgetés közben ne kelljen várni. */
+private const val PREFETCH_ROWS = 30
+
+/** Szól, ha a látható rész a [loaded] betöltött tétel végéhez közeledik. */
 @Composable
-private fun ReconcileEntry(lastCheck: LocalDate?, onReconcile: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun LoadMoreEffect(listState: LazyListState, loaded: Int, onLoadMore: () -> Unit) {
+    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+    LaunchedEffect(listState, loaded) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.first { it >= loaded - PREFETCH_ROWS }
+        currentOnLoadMore()
+    }
+}
+
+/** Egy lekerekített kártya egyik sora külön listaelemként: csak az első és az utolsó sor sarka kerek, köztük elválasztó. */
+@Composable
+private fun CardRow(isFirst: Boolean, isLast: Boolean, content: @Composable () -> Unit) {
+    val top = if (isFirst) 12.dp else 0.dp
+    val bottom = if (isLast) 12.dp else 0.dp
+    Surface(shape = RoundedCornerShape(top, top, bottom, bottom), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column {
+            if (!isFirst) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun ReconcileEntry(lastCheck: LocalDate?, onReconcile: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SecondaryButton(stringResource(R.string.chk_action), BalanceIcon.vector, onReconcile, Modifier.testTag(TestTags.REC_OPEN))
         if (lastCheck != null) {
             val text = if (lastCheck == LocalDate.now()) stringResource(R.string.chk_today)

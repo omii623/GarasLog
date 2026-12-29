@@ -1,6 +1,7 @@
 package io.github.omii623.garaslog.ui.reconcile
 
 import android.content.Context
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.omii623.garaslog.data.local.entity.ExchangeDetailEntity
@@ -52,7 +53,8 @@ class ReconcileDisplayTest : ReconcileTestBase() {
     }
 
     @Test fun `számla oldala - utolsó egyeztetés és a korrekció sora`() = runBlocking {
-        val vm = AccountDetailViewModel(cash, accounts, currencies, transactions, settings, repository).let { it.watched(it.uiState) }
+        val savedState = SavedStateHandle(mapOf(Routes.ARG_ID to cash))
+        val vm = AccountDetailViewModel(savedState, accounts, currencies, transactions, settings, repository).let { it.watched(it.uiState) }
         assertNull(vm.uiState.await { !it.isLoading }.lastCheck)
         check(today, 80_000)
         val state = vm.uiState.await { it.lastCheck != null && it.transactions.isNotEmpty() }
