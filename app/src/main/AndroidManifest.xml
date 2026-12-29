@@ -39,6 +39,13 @@
             android:theme="@style/Theme.CashApp.QuickEntry"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Egy widget beállítása: a kezdőképernyő a rendszeren át, az app nevében nyitja, ezért nem kell exportálni. -->
+        <activity
+            android:name=".ui.quick.QuickWidgetConfigActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@style/Theme.CashApp.QuickEntry" />
+
         <receiver
             android:name=".widget.QuickExpenseWidget"
             android:exported="false"

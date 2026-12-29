@@ -31,14 +31,12 @@ object TestTags {
     // Gyors rögzítés (kis ablak)
     fun quickKey(label: String) = "quick_key_$label"
 
-    fun quickType(type: String) = "quick_type_$type"
     const val QUICK_AMOUNT = "quick_amount"
     const val QUICK_ACCOUNT = "quick_account"
     const val QUICK_DATE = "quick_date"
     const val QUICK_BACKSPACE = "quick_backspace"
     const val QUICK_SAVE = "quick_save"
     const val QUICK_CLOSE = "quick_close"
-    const val QUICK_ALL_CATEGORIES = "quick_all_categories"
     const val QUICK_SCRIM = "quick_scrim"
     const val QUICK_SAVED = "quick_saved"
     const val QUICK_UNDO = "quick_undo"
@@ -82,6 +80,9 @@ object TestTags {
     const val SETTINGS_QUICK_ENTRY = "settings_quick_entry"
     const val QUICK_SETTINGS_PIN = "quick_settings_pin"
 
+    const val WIDGET_CONFIG_DONE = "widget_config_done"
+    fun widgetAccount(type: String) = "widget_account_$type"
+    fun placedWidget(id: Int) = "placed_widget_$id"
     fun quickAddWidget(key: String) = "quick_add_widget_$key"
 
     // PIN beállítása / módosítása / kikapcsolása

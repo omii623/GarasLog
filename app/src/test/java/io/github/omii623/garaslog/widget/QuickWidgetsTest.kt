@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.omii623.garaslog.MainActivity
 import io.github.omii623.garaslog.R
+import io.github.omii623.garaslog.data.settings.WidgetButton
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.quick.QuickEntryActivity
 import org.junit.Assert.assertEquals
@@ -60,11 +61,30 @@ class QuickWidgetsTest {
         val id = place(QuickWidget.EXPENSE_INCOME)
         manager.updateAppWidgetOptions(id, Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 120) })
         QuickWidgets.update(app, manager, QuickWidget.EXPENSE_INCOME, id)
-        assertEquals(View.GONE, view(id).findViewById<View>(R.id.widget_income_label).visibility)
+        assertEquals(View.GONE, view(id).findViewById<View>(R.id.widget_income_texts).visibility)
         assertEquals("Új bevétel", view(id).findViewById<View>(R.id.widget_income).contentDescription)
         manager.updateAppWidgetOptions(id, Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300) })
         QuickWidgets.update(app, manager, QuickWidget.EXPENSE_INCOME, id)
-        assertEquals(View.VISIBLE, view(id).findViewById<View>(R.id.widget_income_label).visibility)
+        assertEquals(View.VISIBLE, view(id).findViewById<View>(R.id.widget_income_texts).visibility)
+    }
+
+    @Test fun `a választott számla neve a gombon és a felolvasásban is benne van, a másik gombon nem`() {
+        val id = place(QuickWidget.EXPENSE_INCOME)
+        QuickWidgets.update(app, manager, QuickWidget.EXPENSE_INCOME, id, mapOf(WidgetButton(id, TransactionType.EXPENSE) to "Bankkártya"))
+        val name = view(id).findViewById<TextView>(R.id.widget_expense_account)
+        assertEquals("Bankkártya", name.text)
+        assertEquals(View.VISIBLE, name.visibility)
+        assertEquals("Új kiadás: Bankkártya", view(id).findViewById<View>(R.id.widget_expense).contentDescription)
+        assertEquals(View.GONE, view(id).findViewById<View>(R.id.widget_income_account).visibility)
+    }
+
+    @Test fun `két egyforma widget külön azonosítóval nyit`() {
+        val first = place(QuickWidget.EXPENSE)
+        val second = place(QuickWidget.EXPENSE)
+        listOf(first, second).forEach { id ->
+            view(id).findViewById<View>(R.id.widget_expense).performClick()
+            assertEquals(id, shadowOf(app).nextStartedActivity.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1))
+        }
     }
 
     @Test fun `a gyors ablakot más app nem nyithatja meg`() {

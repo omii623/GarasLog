@@ -35,10 +35,9 @@ private val KeyGap = 6.dp
 private val KeyShape = RoundedCornerShape(14.dp)
 private const val COMMA = ","
 
-/** A gyors rögzítés billentyűzete: számok, „00” és „000” (tizedes pénznemnél vessző és „00”), törlés és Mentés. */
+/** A gyors rögzítés billentyűzete: számok, „00” és „000”, törlés, tizedesvessző és Mentés. Minden pénznemnél ugyanaz. */
 @Composable
 fun QuickKeypad(
-    hasDecimals: Boolean,
     canSave: Boolean,
     accent: Color,
     keyHeight: Dp,
@@ -49,16 +48,14 @@ fun QuickKeypad(
         listOf("1", "2", "3"),
         listOf("4", "5", "6"),
         listOf("7", "8", "9"),
-        if (hasDecimals) listOf(COMMA, "0", "00") else listOf("00", "0", "000"),
+        listOf("00", "0", "000"),
     )
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KeyGap)) {
         Column(Modifier.weight(3f), verticalArrangement = Arrangement.spacedBy(KeyGap)) {
             rows.forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(KeyGap)) {
                     row.forEach { key ->
-                        NumberKey(key, Modifier.weight(1f).height(keyHeight)) {
-                            if (key == COMMA) actions.onComma() else actions.onDigits(key)
-                        }
+                        NumberKey(key, Modifier.weight(1f).height(keyHeight)) { actions.onDigits(key) }
                     }
                 }
             }
@@ -74,7 +71,8 @@ fun QuickKeypad(
                     Icon(Icons.AutoMirrored.Outlined.Backspace, stringResource(R.string.quick_backspace))
                 }
             }
-            SaveKey(canSave, accent, Modifier.fillMaxWidth().height(keyHeight * 3 + KeyGap * 2), actions.onSave)
+            NumberKey(COMMA, Modifier.fillMaxWidth().height(keyHeight), actions.onComma)
+            SaveKey(canSave, accent, Modifier.fillMaxWidth().height(keyHeight * 2 + KeyGap), actions.onSave)
         }
     }
 }

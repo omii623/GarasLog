@@ -3,6 +3,7 @@ package io.github.omii623.garaslog.ui.quick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.omii623.garaslog.data.local.entity.CategoryEntity
 import io.github.omii623.garaslog.data.local.entity.TransactionEntity
+import io.github.omii623.garaslog.data.settings.WidgetButton
 import io.github.omii623.garaslog.domain.model.CategoryType
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.reconcile.ReconcileTestBase
@@ -21,11 +22,12 @@ import java.time.LocalDate
 @RunWith(AndroidJUnit4::class)
 class QuickEntryViewModelTest : ReconcileTestBase() {
     private val defaultAccount = MutableStateFlow<Long?>(null)
+    private val widgetAccounts = MutableStateFlow(emptyMap<WidgetButton, Long>())
     private var now: LocalDate = today
 
-    private suspend fun open(type: TransactionType = TransactionType.EXPENSE): QuickEntryViewModel {
-        val vm = QuickEntryViewModel(accounts, categories, currencies, transactions, defaultAccount) { now }.watched()
-        vm.start(type)
+    private suspend fun open(type: TransactionType = TransactionType.EXPENSE, widgetId: Int? = null): QuickEntryViewModel {
+        val vm = QuickEntryViewModel(accounts, categories, currencies, transactions, defaultAccount, widgetAccounts) { now }.watched()
+        vm.start(type, widgetId)
         vm.uiState.await { !it.isLoading && it.type == type && it.categories.isNotEmpty() }
         return vm
     }
@@ -112,20 +114,6 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
         assertEquals(85_300L, balance(cash))
     }
 
-    @Test fun `típusváltáskor az összeg marad, a kategória nem`() = runBlocking {
-        val vm = open()
-        vm.onCategory(food)
-        vm.type("700")
-        vm.onType(TransactionType.INCOME)
-        val state = vm.uiState.await { it.type == TransactionType.INCOME && !it.isLoading }
-        assertEquals("+700\u00A0Ft", state.amountText)
-        assertNull(state.selectedCategoryId)
-        // A másik típus kategóriája akkor sem menthető, ha egy késő koppintás még azt küldi.
-        vm.onCategory(food)
-        vm.save()
-        assertTrue(rows(cash).isEmpty())
-    }
-
     @Test fun `alkategória utólag, újra koppintva törlődik`() = runBlocking {
         val vm = open()
         vm.type("300")
@@ -185,7 +173,6 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
     @Test fun `eurós alapszámla - vesszővel, a számla pénznemében`() = runBlocking {
         defaultAccount.value = euro
         val vm = open()
-        assertTrue(vm.uiState.value.hasDecimals)
         vm.onDigits("12")
         vm.onComma()
         vm.onDigits("5")
@@ -198,17 +185,19 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
         assertNull(tx.rateToAccount)
     }
 
-    @Test fun `számlaváltáskor a látszó összeg mentődik`() = runBlocking {
+    @Test fun `számlaváltáskor a beírt összeg az új pénznemre kerekítve mentődik`() = runBlocking {
         defaultAccount.value = euro
         val vm = open()
         vm.onDigits("12")
         vm.onComma()
         vm.onDigits("50")
         vm.onAccount(bank)
-        vm.uiState.await { it.amountText == "−12\u00A0Ft" }
+        assertEquals("13\u00A0Ft", vm.uiState.await { it.amountText == "−12,50\u00A0Ft" }.roundedText)
         vm.onCategory(food)
-        val tx = stored(vm.awaitSaved().id)
-        assertEquals(12L, tx.amountMinor)
+        val saved = vm.awaitSaved()
+        assertEquals("−13\u00A0Ft", saved.amountText)
+        val tx = stored(saved.id)
+        assertEquals(13L, tx.amountMinor)
         assertEquals(bank, tx.accountId)
     }
 
@@ -216,6 +205,43 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
         defaultAccount.value = bank
         accounts.setArchived(bank, true)
         assertEquals(cash, open().uiState.value.account?.id)
+    }
+
+    @Test fun `a widget gombjához választott számlára ment, nem az alapszámlára`() = runBlocking {
+        defaultAccount.value = cash
+        widgetAccounts.value = mapOf(WidgetButton(7, TransactionType.EXPENSE) to bank)
+        val vm = open(widgetId = 7)
+        assertEquals(bank, vm.uiState.value.account?.id)
+        vm.type("500")
+        vm.onCategory(food)
+        assertEquals(bank, stored(vm.awaitSaved().id).accountId)
+    }
+
+    @Test fun `más widgetről és parancsikonról az alapszámlával nyílik`() = runBlocking {
+        defaultAccount.value = cash
+        widgetAccounts.value = mapOf(WidgetButton(7, TransactionType.EXPENSE) to bank)
+        assertEquals(cash, open(widgetId = 8).uiState.value.account?.id)
+        assertEquals(cash, open().uiState.value.account?.id)
+    }
+
+    @Test fun `a widget két gombja a saját számlájával nyílik`() = runBlocking {
+        widgetAccounts.value = mapOf(WidgetButton(7, TransactionType.EXPENSE) to cash, WidgetButton(7, TransactionType.INCOME) to bank)
+        assertEquals(cash, open(TransactionType.EXPENSE, widgetId = 7).uiState.value.account?.id)
+        assertEquals(bank, open(TransactionType.INCOME, widgetId = 7).uiState.value.account?.id)
+    }
+
+    @Test fun `az ablakban választott számla megelőzi a widgetét`() = runBlocking {
+        widgetAccounts.value = mapOf(WidgetButton(7, TransactionType.EXPENSE) to bank)
+        val vm = open(widgetId = 7)
+        vm.onAccount(cash)
+        assertEquals(cash, vm.uiState.await { it.account?.id == cash }.account?.id)
+    }
+
+    @Test fun `a widget archivált számlája helyett az alapszámla`() = runBlocking {
+        defaultAccount.value = bank
+        widgetAccounts.value = mapOf(WidgetButton(7, TransactionType.EXPENSE) to euro)
+        accounts.setArchived(euro, true)
+        assertEquals(bank, open(widgetId = 7).uiState.value.account?.id)
     }
 
     @Test fun `éjfél után mentve az új nap számít, a választott nap marad`() = runBlocking {

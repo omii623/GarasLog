@@ -1,11 +1,9 @@
 package io.github.omii623.garaslog.ui.quick
 
-import io.github.omii623.garaslog.domain.model.TransactionType
 import java.time.LocalDate
 
 /** A gyors rögzítés ablakának eseményei. */
 data class QuickEntryActions(
-    val onType: (TransactionType) -> Unit = {},
     val onDigits: (String) -> Unit = {},
     val onComma: () -> Unit = {},
     val onBackspace: () -> Unit = {},

@@ -746,8 +746,8 @@
     <string name="quick_hint_start">Összeg és kategória, bármilyen sorrendben</string>
     <string name="quick_hint_category">Koppints a kategóriára, és mentve</string>
     <string name="quick_hint_amount">Írd be az összeget</string>
+    <string name="quick_hint_rounded">Kerekítve rögzül: %1$s</string>
     <string name="quick_hint_save">Koppints a Mentés gombra</string>
-    <string name="quick_all_categories">Összes kategória</string>
     <string name="quick_no_account">Nincs aktív számlád. Vegyél fel egyet az appban a Számlák oldalon.</string>
     <string name="quick_failed">Nem sikerült. Próbáld újra.</string>
     <string name="quick_saved">Mentve: %1$s</string>
@@ -767,6 +767,15 @@
     <string name="quick_set_account_hint">Ezzel a számlával nyílik meg az ablak</string>
     <string name="quick_set_pin">PIN kérése</string>
     <string name="quick_set_pin_hint">Gyors rögzítés előtt is. Kikapcsolva csak új tételt lehet felvenni; egyenleg nem látszik.</string>
+    <string name="quick_set_section_placed">A KEZDŐKÉPERNYŐN</string>
+    <string name="quick_set_placed_hint">Koppints egy widgetre, és válaszd ki, melyik számlára rögzítsen. A kezdőképernyőn a widget hosszú nyomásával is elérheted.</string>
+    <string name="widget_config_title">Widget beállítása</string>
+    <string name="widget_config_expense">Kiadás számlája</string>
+    <string name="widget_config_income">Bevétel számlája</string>
+    <string name="widget_config_default">Alapszámla</string>
+    <string name="widget_config_hint">A választott számla neve a widgeten is látszik. Az ablakban egy-egy tételhez másikat is választhatsz.</string>
+    <string name="widget_config_done">Kész</string>
+    <string name="widget_button_account">%1$s: %2$s</string>
     <string name="widget_expense_label">Kiadás</string>
     <string name="widget_expense_income_label">Kiadás és bevétel</string>
     <string name="widget_expense_description">Új kiadás felvétele egy koppintással</string>

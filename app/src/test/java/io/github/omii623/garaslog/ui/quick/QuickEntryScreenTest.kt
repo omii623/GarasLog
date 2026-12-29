@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -33,7 +34,6 @@ class QuickEntryScreenTest {
 
     private val calls = mutableListOf<String>()
     private val actions = QuickEntryActions(
-        onType = { calls += it.name },
         onDigits = { calls += it },
         onComma = { calls += "," },
         onBackspace = { calls += "<" },
@@ -49,18 +49,17 @@ class QuickEntryScreenTest {
 
     private fun tap(tag: String) = compose.onNodeWithTag(tag).performClick()
 
-    @Test fun `forint billentyűzete`() {
+    @Test fun `a billentyűzet gombjai, forintnál is van vessző`() {
         show(QuickSamples.empty)
         listOf("1", "0", "00", "000").forEach { tap(TestTags.quickKey(it)) }
         tap(TestTags.QUICK_BACKSPACE)
-        compose.onNodeWithTag(TestTags.quickKey(",")).assertDoesNotExist()
-        assertEquals(listOf("1", "0", "00", "000", "<"), calls)
+        tap(TestTags.quickKey(","))
+        assertEquals(listOf("1", "0", "00", "000", "<", ","), calls)
     }
 
-    @Test fun `eurónál van vessző`() {
-        show(QuickSamples.empty.copy(hasDecimals = true))
-        tap(TestTags.quickKey(","))
-        assertEquals(listOf(","), calls)
+    @Test fun `kerekítésnél előre látszik, mennyi rögzül`() {
+        show(QuickSamples.rounded)
+        compose.onNodeWithText("Kerekítve rögzül: 1 235 Ft").assertIsDisplayed()
     }
 
     @Test fun `a Mentés csak összeggel és kategóriával aktív`() {
@@ -72,23 +71,18 @@ class QuickEntryScreenTest {
         assertEquals(listOf("mentés"), calls)
     }
 
-    @Test fun `hat kategória látszik, a többi egy koppintásra`() {
+    @Test fun `minden kategória elérhető oldalra görgetve`() {
         show(QuickSamples.amount)
-        compose.onNodeWithText("Hetedik").assertDoesNotExist()
-        compose.onNodeWithTag(TestTags.QUICK_ALL_CATEGORIES).performScrollTo().performClick()
-        compose.onNodeWithText("Hetedik").performScrollTo().performClick()
-        assertEquals(listOf("kat7"), calls)
+        compose.onNodeWithText("Lakhatás").assertIsDisplayed()
+        compose.onNodeWithText("Utazás").assertIsNotDisplayed()
+        compose.onNodeWithText("Utazás").performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(listOf("kat10"), calls)
     }
 
-    @Test fun `kijelölt, de nem látható kategóriánál kinyílik a lista`() {
-        show(QuickSamples.amount.copy(selectedCategoryId = 7))
-        compose.onNodeWithText("Hetedik").performScrollTo().assertIsDisplayed()
-    }
-
-    @Test fun `típusváltó`() {
-        show(QuickSamples.empty)
-        tap(TestTags.quickType(TransactionType.INCOME.name))
-        assertEquals(listOf("INCOME"), calls)
+    @Test fun `a cím mutatja a típust, az ablakban nem váltható`() {
+        show(QuickSamples.empty.copy(type = TransactionType.INCOME))
+        compose.onNodeWithText("Új bevétel").assertIsDisplayed()
+        compose.onNodeWithText("Kiadás").assertDoesNotExist()
     }
 
     @Test fun `mellé koppintva bezárul, a lapra koppintva nem`() {

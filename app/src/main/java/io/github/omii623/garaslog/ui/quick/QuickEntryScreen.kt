@@ -28,9 +28,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,7 +35,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,11 +56,9 @@ import io.github.omii623.garaslog.ui.components.DatePickerModal
 import io.github.omii623.garaslog.ui.components.formatDate
 import io.github.omii623.garaslog.ui.theme.CashTheme
 import io.github.omii623.garaslog.ui.transaction.AccountOption
-import io.github.omii623.garaslog.ui.transaction.CategoryGrid
+import io.github.omii623.garaslog.ui.transaction.CategoryRows
 import java.time.LocalDate
 
-/** Ennyi kategória látszik azonnal, a Kategóriák oldalon beállított sorrendben; a többi egy koppintásra van. */
-private const val VISIBLE_CATEGORIES = 6
 private const val SCRIM_ALPHA = 0.5f
 
 /** Alacsony ablakban (kis telefon, fekvő tájolás) kisebbek a billentyűk, hogy a kategóriáknak is maradjon hely. */
@@ -118,7 +112,14 @@ private fun NoAccount(onClose: () -> Unit) {
 private fun ColumnScope.EntryForm(state: QuickEntryUiState, actions: QuickEntryActions, lowWindow: Boolean) {
     val accent = if (state.type == TransactionType.INCOME) CashTheme.colors.income else CashTheme.colors.expense
     Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        TypeSwitch(state.type, accent, actions.onType, Modifier.weight(1f))
+        // A típust a widget gombja vagy a parancsikon dönti el, itt nem váltható.
+        Text(
+            stringResource(if (state.type == TransactionType.INCOME) R.string.form_title_income else R.string.form_title_expense),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = accent,
+        )
         IconButton(onClick = actions.onClose, Modifier.testTag(TestTags.QUICK_CLOSE)) {
             Icon(Icons.Filled.Close, stringResource(R.string.quick_close))
         }
@@ -136,42 +137,24 @@ private fun ColumnScope.EntryForm(state: QuickEntryUiState, actions: QuickEntryA
             .semantics { liveRegion = LiveRegionMode.Polite },
     )
     Column(
-        Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AccountChip(state, actions.onAccount, Modifier.weight(1f, fill = false))
             DateChip(state.date, actions.onDate)
         }
         Hint(state)
-        Categories(state, accent, actions.onCategory)
+        CategoryRows(state.categories, state.selectedCategoryId, accent, actions.onCategory)
     }
     QuickKeypad(
-        hasDecimals = state.hasDecimals,
         canSave = state.canSave,
         accent = accent,
         keyHeight = if (lowWindow) 44.dp else 52.dp,
         actions = actions,
         modifier = Modifier.padding(12.dp),
     )
-}
-
-@Composable
-private fun TypeSwitch(selected: TransactionType, accent: Color, onSelect: (TransactionType) -> Unit, modifier: Modifier) {
-    val options = listOf(TransactionType.EXPENSE to R.string.home_month_expense, TransactionType.INCOME to R.string.home_month_income)
-    SingleChoiceSegmentedButtonRow(modifier) {
-        options.forEachIndexed { i, (type, label) ->
-            SegmentedButton(
-                selected = selected == type,
-                onClick = { onSelect(type) },
-                shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                colors = SegmentedButtonDefaults.colors(activeContainerColor = accent, activeContentColor = CashTheme.colors.onAccent),
-                icon = {},
-                modifier = Modifier.testTag(TestTags.quickType(type.name)),
-            ) { Text(stringResource(label), maxLines = 1) }
-        }
-    }
 }
 
 @Composable
@@ -231,21 +214,10 @@ private fun Hint(state: QuickEntryUiState) {
         else -> R.string.quick_hint_start
     }
     Text(
-        stringResource(text),
+        if (!state.failed && state.roundedText != null) stringResource(R.string.quick_hint_rounded, state.roundedText) else stringResource(text),
         style = MaterialTheme.typography.bodySmall,
         color = if (state.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
+        modifier = Modifier.padding(horizontal = 16.dp),
     )
-}
-
-@Composable
-private fun Categories(state: QuickEntryUiState, accent: Color, onSelect: (Long) -> Unit) {
-    var showAll by rememberSaveable(state.type) { mutableStateOf(false) }
-    // A nem látható, de kijelölt kategória miatt is kinyílik: a kijelölés sose legyen rejtve.
-    val selectedHidden = state.categories.indexOfFirst { it.id == state.selectedCategoryId } >= VISIBLE_CATEGORIES
-    val all = showAll || selectedHidden
-    CategoryGrid(if (all) state.categories else state.categories.take(VISIBLE_CATEGORIES), state.selectedCategoryId, accent, onSelect)
-    if (!all && state.categories.size > VISIBLE_CATEGORIES) {
-        TextButton(onClick = { showAll = true }, Modifier.testTag(TestTags.QUICK_ALL_CATEGORIES)) { Text(stringResource(R.string.quick_all_categories)) }
-    }
 }

@@ -11,7 +11,9 @@ import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.omii623.garaslog.data.settings.WidgetButton
 import io.github.omii623.garaslog.domain.model.ThemeMode
+import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.quick.QuickEntryActions
 import io.github.omii623.garaslog.ui.quick.QuickEntryScreen
 import io.github.omii623.garaslog.ui.quick.QuickPinQuestion
@@ -19,7 +21,11 @@ import io.github.omii623.garaslog.ui.quick.QuickSamples
 import io.github.omii623.garaslog.ui.quick.QuickSettingsActions
 import io.github.omii623.garaslog.ui.quick.QuickSettingsScreen
 import io.github.omii623.garaslog.ui.quick.QuickSettingsUiState
+import io.github.omii623.garaslog.ui.quick.QuickWidgetConfigScreen
+import io.github.omii623.garaslog.ui.quick.QuickWidgetConfigUiState
 import io.github.omii623.garaslog.ui.theme.CashAppTheme
+import io.github.omii623.garaslog.widget.PlacedWidget
+import io.github.omii623.garaslog.widget.QuickWidget
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,6 +56,10 @@ class QuickEntryScreenshotTest {
 
     @Test fun `beírt összeg sötét témában`() = capture("gyors_osszeg_sotet", ThemeMode.DARK) { QuickEntryScreen(QuickSamples.amount, QuickEntryActions()) }
 
+    @Test fun `forint tizedessel, a kerekítés kiírva`() = capture("gyors_kerekites") { QuickEntryScreen(QuickSamples.rounded, QuickEntryActions()) }
+
+    @Test fun `bevétel kevés kategóriával`() = capture("gyors_bevetel") { QuickEntryScreen(QuickSamples.income, QuickEntryActions()) }
+
     @Test fun `előbb a kategória kijelölve`() = capture("gyors_kategoria_elobb") { QuickEntryScreen(QuickSamples.categoryFirst, QuickEntryActions()) }
 
     @Test
@@ -64,10 +74,23 @@ class QuickEntryScreenshotTest {
 
     @Test fun `PIN kérdés`() = capture("gyors_pin_kerdes") { QuickPinQuestion({}, {}) }
 
+    @Test fun `widget beállítása`() = capture("gyors_widget_beallitasa") {
+        val accounts = QuickSamples.empty.accounts
+        QuickWidgetConfigScreen(
+            PlacedWidget(7, QuickWidget.EXPENSE_INCOME),
+            QuickWidgetConfigUiState(isLoading = false, accounts, mapOf(WidgetButton(7, TransactionType.INCOME) to accounts[1])),
+            { _, _ -> }, {}, {},
+        )
+    }
+
     @Test fun `gyors rögzítés beállításai`() = capture("gyors_beallitasok") {
         val sample = QuickSamples.empty
         QuickSettingsScreen(
-            QuickSettingsUiState(isLoading = false, accounts = sample.accounts, account = sample.account, lockEnabled = true, askPin = true),
+            QuickSettingsUiState(
+                isLoading = false, accounts = sample.accounts, account = sample.account, lockEnabled = true, askPin = true,
+                placed = listOf(PlacedWidget(7, QuickWidget.EXPENSE), PlacedWidget(8, QuickWidget.EXPENSE_INCOME)),
+                chosen = mapOf(WidgetButton(7, TransactionType.EXPENSE) to sample.accounts[1]),
+            ),
             canPinWidget = true,
             QuickSettingsActions(),
         )

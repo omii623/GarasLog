@@ -1,7 +1,9 @@
 package io.github.omii623.garaslog.domain.quick
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QuickAmountTest {
@@ -28,7 +30,22 @@ class QuickAmountTest {
 
     @Test fun `nincs vezető nulla`() = assertEquals("5", typed(0, "0", "5").text)
 
-    @Test fun `forintnál a vessző hatástalan`() = assertEquals(15L, typed(0, "1", ",", "5").minor)
+    @Test fun `forintnál a tizedes beírható, és egészre kerekítve rögzül`() {
+        val up = typed(0, "1", "2", "3", "4", ",", "5")
+        assertEquals("1\u00A0234,5", up.display())
+        assertEquals(1_235L, up.minor)
+        assertTrue(up.isRounded)
+        assertEquals(1_234L, typed(0, "1", "2", "3", "4", ",", "4", "9").minor)
+    }
+
+    @Test fun `ha nincs mit kerekíteni, nem jelez kerekítést`() {
+        assertFalse(typed(0, "1", "2").isRounded)
+        assertFalse(typed(0, "1", "2", ",").isRounded)
+        assertFalse(typed(0, "1", "2", ",", "00").isRounded)
+        assertFalse(typed(2, "1", "2", ",", "5", "5").isRounded)
+    }
+
+    @Test fun `fél forint alatt nincs összeg`() = assertNull(typed(0, ",", "4").minor)
 
     @Test fun `euró - legfeljebb két tizedes és egy vessző`() {
         val amount = typed(2, "1", "2", ",", "5", ",", "0", "9")
@@ -54,9 +71,11 @@ class QuickAmountTest {
         assertEquals(999_999_999_999L, amount.minor)
     }
 
-    @Test fun `számlaváltás - a tizedesek elmaradnak, az egész rész marad`() {
-        assertEquals("12", typed(2, "1", "2", ",", "5").withDecimals(0).text)
+    @Test fun `számlaváltás - a beírt szám marad, az új pénznem szerint kerekít`() {
+        val forint = typed(2, "1", "2", ",", "5").withDecimals(0)
+        assertEquals("12,5", forint.text)
+        assertEquals(13L, forint.minor)
+        assertEquals(1_250L, forint.withDecimals(2).minor)
         assertEquals("12", typed(0, "1", "2").withDecimals(2).text)
-        assertNull(typed(2, ",", "5").withDecimals(0).minor)
     }
 }

@@ -32,6 +32,9 @@ class SettingsRepository(context: Context) {
     /** A költségkeretekről küldött értesítések nyilvántartása. */
     val budgetNoticeLog = BudgetNoticeLog(store)
 
+    /** A widgetek gombjaihoz választott számlák. */
+    val widgetAccounts = WidgetAccounts(store)
+
     val themeMode: Flow<ThemeMode> =
         store.data.map { prefs ->
             prefs[KEY_THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM

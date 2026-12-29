@@ -10,6 +10,7 @@ import io.github.omii623.garaslog.data.repository.AccountRepository
 import io.github.omii623.garaslog.data.repository.CategoryRepository
 import io.github.omii623.garaslog.data.repository.CurrencyRepository
 import io.github.omii623.garaslog.data.repository.TransactionRepository
+import io.github.omii623.garaslog.data.settings.WidgetButton
 import io.github.omii623.garaslog.domain.model.CategoryType
 import io.github.omii623.garaslog.domain.model.Currency
 import io.github.omii623.garaslog.domain.model.TransactionType
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -41,8 +43,8 @@ data class QuickEntryUiState(
     /** Előjel és pénznemjel is benne van, pl. „−2 490 Ft”. */
     val amountText: String = "",
     val hasAmount: Boolean = false,
-    /** A pénznemnek van tizedesjegye: a billentyűzeten vessző is van. */
-    val hasDecimals: Boolean = false,
+    /** Amennyi rögzül, ha a beírt tizedes miatt kerekíteni kell (pl. forintnál); különben `null`. */
+    val roundedText: String? = null,
     val account: AccountOption? = null,
     val accounts: List<AccountOption> = emptyList(),
     /** `null`: a mai nap (a mentés pillanatában dől el). */
@@ -81,13 +83,16 @@ class QuickEntryViewModel(
     currencyRepository: CurrencyRepository,
     private val transactionRepository: TransactionRepository,
     defaultAccountId: Flow<Long?>,
+    widgetAccounts: Flow<Map<WidgetButton, Long>> = flowOf(emptyMap()),
     private val today: () -> LocalDate = LocalDate::now,
 ) : ViewModel() {
 
     private data class Input(
         val type: TransactionType = TransactionType.EXPENSE,
         val amount: QuickAmount = QuickAmount(0),
-        /** `null`: az alapszámla. */
+        /** Melyik widgetről nyílt; `null`: parancsikonról. */
+        val widgetId: Int? = null,
+        /** Az ablakban választott számla; `null`: a widget gombjáé, vagy ha ahhoz nincs, az alapszámla. */
         val accountId: Long? = null,
         val date: LocalDate? = null,
         val categoryId: Long? = null,
@@ -102,8 +107,10 @@ class QuickEntryViewModel(
         val currencies: Map<String, Currency>,
         val categories: List<CategoryEntity>,
         val subcategories: List<SubcategoryEntity>,
-        val defaultAccountId: Long?,
+        val preferred: PreferredAccounts,
     )
+
+    private data class PreferredAccounts(val default: Long?, val widgets: Map<WidgetButton, Long>)
 
     private val input = MutableStateFlow(Input())
 
@@ -113,9 +120,9 @@ class QuickEntryViewModel(
             currencyRepository.observeCurrencies(),
             categoryRepository.observeCategories(type),
             categoryRepository.observeSubcategories(type),
-            defaultAccountId,
-        ) { accounts, currencies, categories, subcategories, default ->
-            Data(type, accounts, currencies, categories, subcategories, default)
+            combine(defaultAccountId, widgetAccounts, ::PreferredAccounts),
+        ) { accounts, currencies, categories, subcategories, preferred ->
+            Data(type, accounts, currencies, categories, subcategories, preferred)
         }
     }
 
@@ -133,18 +140,17 @@ class QuickEntryViewModel(
     /**
      * Új indítás a widgetről vagy a parancsikonról: tiszta lap a kért típussal.
      *
+     * @param widgetId a widget, amelyről nyílt: a gombjához választott számlával indul
      * @param onlyIfNew az ablak létrejöttekor: forgatás után a beírtak maradnak, de ha a rendszer közben leállította az
      *   appot, ez egy új példány, és a típust újra meg kell kapnia
      */
-    fun start(type: TransactionType, onlyIfNew: Boolean = false) {
+    fun start(type: TransactionType, widgetId: Int? = null, onlyIfNew: Boolean = false) {
         if (onlyIfNew && started) return
         require(type != TransactionType.EXCHANGE) { "A váltásnak külön képernyője van" }
         started = true
         // Futó mentésnél marad minden: az eredménye még a mostani laphoz tartozik.
-        input.update { if (it.isSaving) it else Input(type = type) }
+        input.update { if (it.isSaving) it else Input(type = type, widgetId = widgetId) }
     }
-
-    fun onType(type: TransactionType) = edit { if (it.type == type) it else it.copy(type = type, categoryId = null) }
 
     fun onDigits(digits: String) = editAmount { it.digits(digits) }
 
@@ -222,13 +228,13 @@ class QuickEntryViewModel(
     }
 
     private fun Input.account(data: Data): AccountEntity? =
-        data.accounts.firstOrNull { it.id == accountId }
-            ?: data.accounts.firstOrNull { it.id == data.defaultAccountId }
+        listOf(accountId, widgetId?.let { data.preferred.widgets[WidgetButton(it, type)] }, data.preferred.default)
+            .firstNotNullOfOrNull { wanted -> data.accounts.firstOrNull { it.id == wanted } }
             ?: data.accounts.firstOrNull()
 
     private fun Input.currency(data: Data): Currency? = account(data)?.let { data.currencies[it.currencyCode] }
 
-    /** Számlaváltás után a beírt összeg az új pénznem tizedesjegyeihez igazodik. */
+    /** Számlaváltás után a beírt összeg az új pénznem szerint kerekítve rögzül. */
     private fun Input.amountFor(data: Data): QuickAmount {
         val decimals = currency(data)?.decimals ?: 0
         return if (amount.decimals == decimals) amount else amount.withDecimals(decimals)
@@ -289,7 +295,7 @@ class QuickEntryViewModel(
             isLoading = false,
             amountText = "$sign${amount.display()}\u00A0${currency.symbol}",
             hasAmount = hasAmount,
-            hasDecimals = currency.decimals > 0,
+            roundedText = amount.minor?.takeIf { amount.isRounded }?.let { MoneyFormatter.format(it, currency) },
             account = account.toOption(),
             accounts = data.accounts.map { it.toOption() },
             date = input.date,

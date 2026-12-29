@@ -3,6 +3,7 @@ package io.github.omii623.garaslog.ui.quick
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,9 +42,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.omii623.garaslog.R
+import io.github.omii623.garaslog.data.settings.WidgetButton
+import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.AppViewModelProvider
 import io.github.omii623.garaslog.ui.TestTags
 import io.github.omii623.garaslog.ui.settings.Divider
@@ -50,17 +55,30 @@ import io.github.omii623.garaslog.ui.settings.DropdownRow
 import io.github.omii623.garaslog.ui.settings.Section
 import io.github.omii623.garaslog.ui.settings.SwitchRow
 import io.github.omii623.garaslog.ui.theme.CashTheme
+import io.github.omii623.garaslog.ui.transaction.AccountOption
+import io.github.omii623.garaslog.widget.PlacedWidget
 import io.github.omii623.garaslog.widget.QuickWidget
+import io.github.omii623.garaslog.widget.QuickWidgets
 
 @Composable
 fun QuickSettingsRoute(onBack: () -> Unit, viewModel: QuickSettingsViewModel = viewModel(factory = AppViewModelProvider.Factory)) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val canPin = remember(context) { AppWidgetManager.getInstance(context)?.isRequestPinAppWidgetSupported == true }
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onPlacedWidgets(QuickWidgets.placed(context))
+        onPauseOrDispose {}
+    }
     QuickSettingsScreen(
         state,
         canPinWidget = canPin,
-        QuickSettingsActions(onBack, { requestWidget(context, it) }, viewModel::setAccount, viewModel::setAskPin),
+        QuickSettingsActions(
+            onBack,
+            onAddWidget = { requestWidget(context, it) },
+            onConfigureWidget = { context.startActivity(QuickWidgetConfigActivity.intent(context, it)) },
+            onAccount = viewModel::setAccount,
+            onAskPin = viewModel::setAskPin,
+        ),
     )
 }
 
@@ -99,10 +117,19 @@ fun QuickSettingsScreen(state: QuickSettingsUiState, canPinWidget: Boolean, acti
             if (!canPinWidget) Note(stringResource(R.string.quick_set_add_manual))
             Note(stringResource(R.string.quick_set_shortcut_hint))
 
+            if (state.placed.isNotEmpty()) {
+                Section(R.string.quick_set_section_placed) {
+                    state.placed.forEachIndexed { i, placed ->
+                        if (i > 0) Divider()
+                        PlacedRow(placed, state.chosen, actions.onConfigureWidget)
+                    }
+                }
+                Note(stringResource(R.string.quick_set_placed_hint))
+            }
             if (state.account != null) {
                 Section(R.string.quick_set_section_defaults) {
                     DropdownRow(
-                        label = stringResource(R.string.form_account),
+                        label = stringResource(R.string.widget_config_default),
                         value = state.account.name,
                         options = state.accounts,
                         optionLabel = { accountLabel(it) },
@@ -131,6 +158,25 @@ private fun Note(text: String) = Text(
     modifier = Modifier.padding(horizontal = 4.dp),
 )
 
+/** Egy kitett widget: melyik gombja melyik számlára rögzít. Koppintásra a beállító ablak nyílik. */
+@Composable
+private fun PlacedRow(placed: PlacedWidget, chosen: Map<WidgetButton, AccountOption>, onConfigure: (Int) -> Unit) {
+    val default = stringResource(R.string.widget_config_default)
+    Row(
+        Modifier.fillMaxWidth().clickable { onConfigure(placed.id) }.padding(16.dp).testTag(TestTags.placedWidget(placed.id)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            placed.widget.types.forEach { type ->
+                val label = stringResource(if (type == TransactionType.INCOME) R.string.home_month_income else R.string.home_month_expense)
+                val account = chosen[WidgetButton(placed.id, type)]?.name ?: default
+                Text(stringResource(R.string.widget_button_account, label, account), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+    }
+}
+
 /** A widget kicsinyített képe és a hozzáadás gombja. */
 @Composable
 private fun WidgetRow(widget: QuickWidget, label: String, canAdd: Boolean, onAdd: (QuickWidget) -> Unit) {
@@ -138,7 +184,9 @@ private fun WidgetRow(widget: QuickWidget, label: String, canAdd: Boolean, onAdd
         // Csak minta: a felolvasó a feliratot és a gombot mondja.
         Row(Modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Sample(stringResource(R.string.home_month_expense), Icons.Filled.Remove, CashTheme.colors.expense, Modifier.weight(1f))
-            if (widget.hasIncome) Sample(stringResource(R.string.home_month_income), Icons.Filled.Add, CashTheme.colors.income, Modifier.weight(1f))
+            if (TransactionType.INCOME in widget.types) {
+                Sample(stringResource(R.string.home_month_income), Icons.Filled.Add, CashTheme.colors.income, Modifier.weight(1f))
+            }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)

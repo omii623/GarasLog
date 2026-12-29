@@ -58,7 +58,7 @@ class MainActivity : AppCompatActivity() {
         // A biometrikus és a képernyőzáras prompt ezen az Activityn jelenik meg.
         container.biometricAuthenticator.attach(this)
         // Az app nyelvén írt feliratok: nyelvváltáskor az Activity újraépül, így a widgetek is frissülnek.
-        QuickWidgets.refresh(this)
+        lifecycleScope.launch { QuickWidgets.refresh(this@MainActivity) }
         val lockManager = container.appLockManager
         setContent {
             val themeMode by settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)

@@ -745,8 +745,8 @@
     <string name="quick_hint_start">Amount and category, in any order</string>
     <string name="quick_hint_category">Tap a category to save</string>
     <string name="quick_hint_amount">Enter the amount</string>
+    <string name="quick_hint_rounded">Will be saved rounded: %1$s</string>
     <string name="quick_hint_save">Tap Save</string>
-    <string name="quick_all_categories">All categories</string>
     <string name="quick_no_account">You have no active account. Add one in the app on the Accounts page.</string>
     <string name="quick_failed">That did not work. Please try again.</string>
     <string name="quick_saved">Saved: %1$s</string>
@@ -766,6 +766,15 @@
     <string name="quick_set_account_hint">The window opens with this account</string>
     <string name="quick_set_pin">Ask for the PIN</string>
     <string name="quick_set_pin_hint">Before quick entry too. When off, only new items can be added; balances are not shown.</string>
+    <string name="quick_set_section_placed">ON THE HOME SCREEN</string>
+    <string name="quick_set_placed_hint">Tap a widget to choose which account it records to. You can also long-press the widget on the home screen.</string>
+    <string name="widget_config_title">Widget settings</string>
+    <string name="widget_config_expense">Account for expenses</string>
+    <string name="widget_config_income">Account for income</string>
+    <string name="widget_config_default">Default account</string>
+    <string name="widget_config_hint">The name of the chosen account appears on the widget too. In the window you can still pick another one for a single item.</string>
+    <string name="widget_config_done">Done</string>
+    <string name="widget_button_account">%1$s: %2$s</string>
     <string name="widget_expense_label">Expense</string>
     <string name="widget_expense_income_label">Expense and income</string>
     <string name="widget_expense_description">Add a new expense with one tap</string>

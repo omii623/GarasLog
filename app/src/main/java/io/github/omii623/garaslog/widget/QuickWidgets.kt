@@ -9,9 +9,19 @@ import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.LayoutRes
+import androidx.core.content.ContextCompat
+import io.github.omii623.garaslog.CashApplication
 import io.github.omii623.garaslog.R
+import io.github.omii623.garaslog.data.settings.WidgetAccounts
+import io.github.omii623.garaslog.data.settings.WidgetButton
+import io.github.omii623.garaslog.di.AppContainer
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.quick.QuickEntryActivity
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** Az egysoros widgetek: a gombjaik a gyors rögzítés ablakát nyitják. Egyenleg egyiken sem látszik. */
 enum class QuickWidget(
@@ -19,59 +29,116 @@ enum class QuickWidget(
     @param:LayoutRes val layout: Int,
     /** Ennél keskenyebben (dp) csak az ikonok látszanak, felirat nélkül. */
     val labelMinWidth: Int,
-    val hasIncome: Boolean,
+    val types: List<TransactionType>,
 ) {
-    EXPENSE(QuickExpenseWidget::class.java, R.layout.widget_quick_expense, labelMinWidth = 100, hasIncome = false),
-    EXPENSE_INCOME(QuickExpenseIncomeWidget::class.java, R.layout.widget_quick_expense_income, labelMinWidth = 210, hasIncome = true),
+    EXPENSE(QuickExpenseWidget::class.java, R.layout.widget_quick_expense, labelMinWidth = 100, listOf(TransactionType.EXPENSE)),
+    EXPENSE_INCOME(
+        QuickExpenseIncomeWidget::class.java, R.layout.widget_quick_expense_income, labelMinWidth = 210,
+        listOf(TransactionType.EXPENSE, TransactionType.INCOME),
+    ),
 }
 
 object QuickWidgets {
 
-    /** Az összes kitett widget újrarajzolása (pl. nyelvváltás után). */
-    fun refresh(context: Context) {
-        // Néhány eszközön (widget nélküli rendszer) nincs ilyen szolgáltatás.
-        val manager = AppWidgetManager.getInstance(context) ?: return
-        QuickWidget.entries.forEach { widget ->
-            manager.getAppWidgetIds(ComponentName(context, widget.provider))?.forEach { update(context, manager, widget, it) }
+    /** A kitett widgetek. Néhány eszközön (widget nélküli rendszer) nincs ilyen szolgáltatás. */
+    fun placed(context: Context): List<PlacedWidget> {
+        val manager = AppWidgetManager.getInstance(context) ?: return emptyList()
+        return QuickWidget.entries.flatMap { widget ->
+            val ids: IntArray? = manager.getAppWidgetIds(ComponentName(context, widget.provider))
+            ids?.map { PlacedWidget(it, widget) }.orEmpty()
         }
     }
 
-    fun update(context: Context, manager: AppWidgetManager, widget: QuickWidget, id: Int) {
+    /** Az összes kitett widget újrarajzolása, a gombokhoz választott számlák nevével. */
+    suspend fun refresh(context: Context) {
+        val placed = placed(context)
+        if (placed.isEmpty()) return
+        val names = (context.applicationContext as? CashApplication)?.container?.widgetAccountNames()?.first().orEmpty()
+        val manager = AppWidgetManager.getInstance(context)
+        placed.forEach { (id, widget) -> update(context, manager, widget, id, names) }
+    }
+
+    /** Újrarajzolás, ha egy gomb számlája, vagy annak neve megváltozik (átnevezés, archiválás, visszaállítás). */
+    suspend fun keepUpdated(app: CashApplication) = app.container.widgetAccountNames().distinctUntilChanged().collect { refresh(app) }
+
+    /** Csak a külön választott, aktív számlák: a többi gomb az alapszámlával nyílik, azon nincs név. */
+    private fun AppContainer.widgetAccountNames(): Flow<Map<WidgetButton, String>> =
+        combine(settingsRepository.widgetAccounts.all, accountRepository.observeActive()) { chosen, accounts ->
+            buildMap { chosen.forEach { (button, id) -> accounts.firstOrNull { it.id == id }?.let { put(button, it.name) } } }
+        }
+
+    fun update(context: Context, manager: AppWidgetManager, widget: QuickWidget, id: Int, accountNames: Map<WidgetButton, String> = emptyMap()) {
         // 0: a kezdőképernyő nem közölt méretet; ilyenkor a felirat látszik.
         val width = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-        manager.updateAppWidget(id, views(context, widget, showLabels = width == 0 || width >= widget.labelMinWidth))
-    }
-
-    fun views(context: Context, widget: QuickWidget, showLabels: Boolean): RemoteViews =
-        RemoteViews(context.packageName, widget.layout).apply {
-            button(context, TransactionType.EXPENSE, R.id.widget_expense, R.id.widget_expense_label, showLabels)
-            if (widget.hasIncome) button(context, TransactionType.INCOME, R.id.widget_income, R.id.widget_income_label, showLabels)
+        val showLabels = width == 0 || width >= widget.labelMinWidth
+        val views = RemoteViews(context.packageName, widget.layout)
+        widget.types.forEach { type ->
+            val button = WidgetButton(id, type)
+            // Android 13 alatt a háttérből rajzolva a rendszer nyelve jönne az app beállított nyelve helyett.
+            views.button(ContextCompat.getContextForLanguage(context), button, showLabels, accountNames[button])
         }
-
-    private fun RemoteViews.button(context: Context, type: TransactionType, button: Int, label: Int, showLabel: Boolean) {
-        val income = type == TransactionType.INCOME
-        setTextViewText(label, context.getString(if (income) R.string.home_month_income else R.string.home_month_expense))
-        setViewVisibility(label, if (showLabel) View.VISIBLE else View.GONE)
-        setContentDescription(button, context.getString(if (income) R.string.form_title_income else R.string.form_title_expense))
-        setOnClickPendingIntent(button, openIntent(context, type))
+        manager.updateAppWidget(id, views)
     }
 
-    private fun openIntent(context: Context, type: TransactionType): PendingIntent = PendingIntent.getActivity(
+    private fun RemoteViews.button(context: Context, button: WidgetButton, showLabel: Boolean, accountName: String?) {
+        val income = button.type == TransactionType.INCOME
+        val view = if (income) R.id.widget_income else R.id.widget_expense
+        val account = if (income) R.id.widget_income_account else R.id.widget_expense_account
+        val title = context.getString(if (income) R.string.form_title_income else R.string.form_title_expense)
+        setTextViewText(
+            if (income) R.id.widget_income_label else R.id.widget_expense_label,
+            context.getString(if (income) R.string.home_month_income else R.string.home_month_expense),
+        )
+        setTextViewText(account, accountName.orEmpty())
+        setViewVisibility(account, if (accountName != null) View.VISIBLE else View.GONE)
+        setViewVisibility(if (income) R.id.widget_income_texts else R.id.widget_expense_texts, if (showLabel) View.VISIBLE else View.GONE)
+        setContentDescription(view, if (accountName == null) title else context.getString(R.string.widget_button_account, title, accountName))
+        setOnClickPendingIntent(view, openIntent(context, button))
+    }
+
+    private fun openIntent(context: Context, button: WidgetButton): PendingIntent = PendingIntent.getActivity(
         context,
-        type.ordinal, // típusonként külön kérés, különben a két gomb ugyanazt nyitná
-        QuickEntryActivity.intent(context, type),
+        // Gombonként külön kérés, különben két gomb (vagy két widget) ugyanazt nyitná.
+        button.widgetId * TransactionType.entries.size + button.type.ordinal,
+        QuickEntryActivity.intent(context, button.type, button.widgetId),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 }
 
+/** Egy kitett widget: a rendszertől kapott azonosítója és a fajtája. */
+data class PlacedWidget(val id: Int, val widget: QuickWidget)
+
 open class QuickWidgetProvider(private val widget: QuickWidget) : AppWidgetProvider() {
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        appWidgetIds.forEach { QuickWidgets.update(context, appWidgetManager, widget, it) }
-    }
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) = redraw(context, appWidgetManager, appWidgetIds)
 
     /** Átméretezéskor a felirat megjelenik vagy eltűnik. */
-    override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
-        QuickWidgets.update(context, appWidgetManager, widget, appWidgetId)
+    override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) =
+        redraw(context, appWidgetManager, intArrayOf(appWidgetId))
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) = inBackground(context) { it.remove(appWidgetIds.toList()) }
+
+    override fun onRestored(context: Context, oldWidgetIds: IntArray, newWidgetIds: IntArray) =
+        inBackground(context) { it.move(oldWidgetIds.zip(newWidgetIds).toMap()) }
+
+    /** A számlák nevét a háttérben olvassuk be; a gomb addig is működik (a számlát az ablak maga keresi ki). */
+    private fun redraw(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        if (context.applicationContext is CashApplication) {
+            inBackground(context) { QuickWidgets.refresh(context) }
+        } else {
+            ids.forEach { QuickWidgets.update(context, manager, widget, it) }
+        }
+    }
+
+    private fun inBackground(context: Context, action: suspend (WidgetAccounts) -> Unit) {
+        val container = (context.applicationContext as? CashApplication)?.container ?: return
+        val pending: PendingResult? = goAsync()
+        container.appScope.launch {
+            try {
+                action(container.settingsRepository.widgetAccounts)
+            } finally {
+                pending?.finish()
+            }
+        }
     }
 }
 

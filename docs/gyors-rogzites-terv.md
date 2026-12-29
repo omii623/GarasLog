@@ -18,7 +18,8 @@ Látványterv: [világos](../design/gyors-rogzites/v2/osszes-light.png), [söté
 - **Dátum:** ha a felhasználó nem választ, a mentés pillanatának napja (éjfélkor nyitva maradt ablaknál is helyes).
 - **Pénznem:** mindig a számláé, ezért árfolyam nem kell. Más pénznemhez a teljes űrlap való.
 - **Számla:** a beállított alapszámla; ha nincs vagy archiválták, az első aktív.
-- **Kategóriák:** az első hat a Kategóriák oldal sorrendjében, a többi az „Összes kategória” alatt. A helyük nem változik magától.
+- **Tizedesvessző:** minden pénznemnél van. A forintot az app egész számban tárolja, ezért ott a beírt összeg egészre kerekítve rögzül, és az ablak előre kiírja, mennyi.
+- **Kategóriák:** két, oldalra görgethető sorban, a Kategóriák oldal sorrendjében. A típust a gomb dönti el, amelyikről az ablak nyílt; az ablakban nem váltható. A helyük nem változik magától.
 
 ## PIN-zár
 
@@ -46,6 +47,8 @@ Az adatbázis nem változik, új engedély nem kell. A `QuickEntryActivity` nem 
 ## Tesztek
 
 Beírás, PIN-döntés, mentés/visszavonás/alkategória/éjfél/dupla koppintás valódi (memóriabeli) adatbázissal, az ablak koppintásai, a widget gombjai és a parancsikonok célja, valamint képernyőképek világos, sötét és nagy betűs változatban.
+
+**Widget beállítása:** minden kitett widget minden gombjához külön számla választható, a neve a gombon is látszik; választás nélkül az alapszámla érvényes. Elérhető a widget hosszú nyomásából és a Beállítások → Gyors rögzítés oldalról. A választás (`WidgetAccounts`) a beállítások tárolójában van, de a mentésbe nem kerül, mert a widget azonosítója csak az adott telefonon érvényes. Bekapcsolt zárnál a beállító ablakra ugyanaz a szabály, mint a rögzítésre.
 
 **Emulátoron kipróbálva (Android 17, 2026.12.28.):** rögzítés hosszú nyomásból és widgetről, alkategória, Részletek, widget hozzáadása a beállításokból, és a PIN teljes útja: zárolt ablak → PIN → kérdés → PIN nélküli rögzítés → a Részletek újra PIN-t kér.
 

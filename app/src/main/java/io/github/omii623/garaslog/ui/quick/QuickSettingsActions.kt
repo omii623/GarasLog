@@ -6,6 +6,7 @@ import io.github.omii623.garaslog.widget.QuickWidget
 data class QuickSettingsActions(
     val onBack: () -> Unit = {},
     val onAddWidget: (QuickWidget) -> Unit = {},
+    val onConfigureWidget: (Int) -> Unit = {},
     val onAccount: (Long) -> Unit = {},
     val onAskPin: (Boolean) -> Unit = {},
 )
