@@ -43,7 +43,7 @@ data class ReconcileAllUiState(
     /** Van hiány / többlet a kitöltött számlák között. */
     val hasShortfall: Boolean = false,
     val hasSurplus: Boolean = false,
-    /** Van kitöltött számla, és egyik sem hibás. */
+    /** Van menthető számla, és egyik mező sem hibás. Kitölteni nem kötelező: az üres mező változatlan egyenleget jelent. */
     val canContinue: Boolean = false,
     val isSaving: Boolean = false,
     val saveFailed: Boolean = false,
@@ -64,7 +64,7 @@ data class ReconcileAllRowUi(
     val expectedText: String,
     val actualText: String,
     val differenceText: String,
-    /** Null: üres vagy hibás mező, a számla kimarad. */
+    /** Null: üres (változatlan) vagy hibás mező. */
     val direction: DiffDirection?,
     /** Hova kerül az eltérés; null: korrekció. */
     val target: CategoryOption?,
@@ -75,7 +75,7 @@ data class ReconcileAllRowUi(
 /** Kategóriaválasztó lap: egy számlához ([accountId]) vagy az összes hiányhoz (null). */
 data class CategoryPickerUi(val accountId: Long?, val isIncome: Boolean, val categories: List<CategoryOption>, val selectedId: Long?)
 
-/** Több számla egyeztetése egyszerre (pl. nyaralás után): amelyik mező üres marad, az a számla kimarad. */
+/** Több számla egyeztetése egyszerre (pl. nyaralás után): amelyik mező üres marad, annak az egyenlege változatlan, vagyis egyezik. */
 @Suppress("TooManyFunctions") // minden beviteli mezőnek saját bejárata van
 class ReconcileAllViewModel(
     categoryRepository: CategoryRepository,
@@ -111,6 +111,10 @@ class ReconcileAllViewModel(
     ) {
         val id: Long get() = source.account.id
         val differenceMinor: Long? = actualMinor?.let { ReconcileCalculator.difference(source.balanceMinor, it) }
+
+        /** A mentendő tényleges egyenleg: az üres mező a nyilvántartottat jelenti. Null: hibás mező vagy kezelhetetlenül nagy egyenleg. */
+        val savedMinor: Long? =
+            actualMinor ?: source.balanceMinor.takeIf { ReconcileFormat.isBlank(text) && ReconcileCalculator.isComparable(it) }
     }
 
     /** A számlák állapota a [date] nap végén, és hogy melyiket mikor egyeztették utoljára. */
@@ -249,7 +253,8 @@ class ReconcileAllViewModel(
     }
 
     private fun Row.toDraft(date: LocalDate): ReconcileRepository.Draft? {
-        val difference = differenceMinor ?: return null
+        val actual = savedMinor ?: return null
+        val difference = differenceMinor ?: 0L
         val items = if (difference == 0L || target == null) emptyList()
         else listOf(
             ReconcileRepository.Item(
@@ -259,7 +264,7 @@ class ReconcileAllViewModel(
                 categoryId = target.id,
             ),
         )
-        return ReconcileRepository.Draft(id, date, source.balanceMinor, checkNotNull(actualMinor), items)
+        return ReconcileRepository.Draft(id, date, source.balanceMinor, actual, items)
     }
 
     fun dismissMessage() = input.update { it.copy(saveFailed = false, balanceChanged = false) }
@@ -299,7 +304,7 @@ class ReconcileAllViewModel(
             picker = s.input.picker?.let { picker(it, s) },
             hasShortfall = s.rows.any { (it.differenceMinor ?: 0) < 0 },
             hasSurplus = s.rows.any { (it.differenceMinor ?: 0) > 0 },
-            canContinue = rows.any { it.direction != null } && rows.none { it.amountError },
+            canContinue = s.rows.any { it.savedMinor != null } && rows.none { it.amountError },
             isSaving = s.input.isSaving,
             saveFailed = s.input.saveFailed,
             balanceChanged = s.input.balanceChanged,

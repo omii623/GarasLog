@@ -147,7 +147,7 @@ class ReconcileViewModelTest : ReconcileTestBase() {
         Unit
     }
 
-    @Test fun `több számla - közös kategória, egyedi beállítás, kihagyott számla`() = runBlocking {
+    @Test fun `több számla - közös kategória, egyedi beállítás, üresen hagyott számla`() = runBlocking {
         val vm = all()
         vm.uiState.await { it.rows.size == 3 }
         vm.onAmountChange(cash, "71850")
@@ -165,7 +165,10 @@ class ReconcileViewModelTest : ReconcileTestBase() {
         assertEquals(listOf("Élelmiszer", "Fizetés"), state.filled.map { it.target?.name })
         vm.save()
         val ids = vm.saved.awaitSaved()
-        assertEquals(2, ids.size)
+        // Az üresen hagyott bankszámla is egyeztetettnek számít, tétel nélkül.
+        assertEquals(3, ids.size)
+        assertEquals(0, rows(bank).size)
+        assertEquals(today, repository.observeLastDates().first()[bank])
         assertEquals(listOf(71_850L, 612_480L, 25_000L), listOf(cash, bank, euro).map { balance(it) })
         assertEquals(TransactionType.INCOME, rows(euro).single().type)
         val undo = ReconcileUndoViewModel(repository).watched()
@@ -183,8 +186,22 @@ class ReconcileViewModelTest : ReconcileTestBase() {
         vm.onAmountChange(euro, "")
         vm.uiState.await { it.canContinue }
         vm.onContinue()
-        assertEquals(1, vm.saved.awaitSaved().size)
+        assertEquals(3, vm.saved.awaitSaved().size)
         assertEquals(0, rows(cash).size)
+    }
+
+    @Test fun `több számla - kitöltés nélkül minden változatlan, és egyeztetettnek számít`() = runBlocking {
+        val vm = all()
+        val state = vm.uiState.await { it.rows.size == 3 }
+        assertTrue(state.canContinue)
+        assertEquals(0, state.filled.size)
+        vm.onToggleSign(cash) // az árva előjel sem számít beírt összegnek
+        vm.uiState.await { it.canContinue && it.rows.first().amountText == "−" }
+        vm.onContinue()
+        assertEquals(3, vm.saved.awaitSaved().size)
+        assertEquals(listOf(84_300L, 612_480L, 24_000L), listOf(cash, bank, euro).map { balance(it) })
+        assertEquals(0, listOf(cash, bank, euro).sumOf { rows(it).size })
+        assertEquals(setOf(cash, bank, euro), repository.observeLastDates().first().keys)
     }
 
     @Test fun `jövőbeli tétel jelzése`() = runBlocking {
@@ -341,8 +358,6 @@ class ReconcileViewModelTest : ReconcileTestBase() {
         hide.value = true
         val vm = all()
         vm.uiState.await { it.rows.size == 3 }
-        vm.onContinue() // üresen nem megy tovább
-        vm.save()
         assertFalse(vm.onBack())
         vm.onToggleSign(cash)
         vm.onAmountChange(cash, "500")
