@@ -9,8 +9,11 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.omii623.garaslog.CashApplication
@@ -36,7 +39,7 @@ class QuickEntryActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) viewModel.start(intent.quickType())
+        viewModel.start(intent.quickType(), onlyIfNew = true)
         setContent { Content() }
     }
 
@@ -64,8 +67,17 @@ class QuickEntryActivity : AppCompatActivity() {
         val security = container.securityRepository
         val accessFlow = remember { combine(container.appLockManager.state, security.lockEnabled, security.quickEntryWithoutPin, ::quickAccess) }
         val access by accessFlow.collectAsStateWithLifecycle(QuickAccess.LOADING)
+        val pinReset = pinResetHere()
+        val unlocked = access != QuickAccess.LOADING && access != QuickAccess.LOCKED
+        // Az elfelejtett PIN visszaállítása kikapcsolta a zárat: az új PIN-t a főablak kéri be, ne maradjon el.
+        LaunchedEffect(pinReset, unlocked) {
+            if (pinReset && unlocked) {
+                startActivity(MainActivity.intent(this@QuickEntryActivity))
+                finish()
+            }
+        }
         CashAppTheme(themeMode) {
-            when (access) {
+            when (if (pinReset && unlocked) QuickAccess.LOADING else access) {
                 QuickAccess.LOADING -> Unit
                 QuickAccess.LOCKED -> Surface { LockRoute(onBack = ::finish) }
                 QuickAccess.ASK_PIN -> QuickPinQuestion(
@@ -80,6 +92,16 @@ class QuickEntryActivity : AppCompatActivity() {
         }
     }
 
+    /** Ebben az ablakban történt-e PIN-visszaállítás (a számláló az ablak megnyitása óta nőtt, akár forgatás közben is). */
+    @Composable
+    private fun pinResetHere(): Boolean {
+        val lockManager = container.appLockManager
+        val request by lockManager.pinSetupRequests.collectAsStateWithLifecycle()
+        // A számláló minden folyamatban 0-ról indul: egy korábbi folyamat mentett értéke nem számít.
+        val initial = key(lockManager.processToken) { rememberSaveable { lockManager.pinSetupRequests.value } }
+        return request != initial
+    }
+
     private fun actions() = QuickEntryActions(
         onType = viewModel::onType,
         onDigits = viewModel::onDigits,
@@ -92,7 +114,7 @@ class QuickEntryActivity : AppCompatActivity() {
         onSubcategory = viewModel::onSubcategory,
         onUndo = viewModel::undo,
         onDetails = { saved ->
-            startActivity(MainActivity.openTransactionIntent(this, saved.type, saved.id))
+            startActivity(MainActivity.openTransactionIntent(this, saved.id))
             finish()
         },
         onClose = ::finish,

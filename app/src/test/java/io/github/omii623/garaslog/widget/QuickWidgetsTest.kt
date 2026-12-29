@@ -93,7 +93,7 @@ class QuickWidgetsTest {
     }
 
     @Test fun `a részletek a futó főablakot használja`() {
-        val intent = MainActivity.openTransactionIntent(app, TransactionType.EXPENSE, 42)
+        val intent = MainActivity.openTransactionIntent(app, 42)
         assertNotNull(intent.component)
         assertEquals(Intent.FLAG_ACTIVITY_SINGLE_TOP, intent.flags and (Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP))
     }

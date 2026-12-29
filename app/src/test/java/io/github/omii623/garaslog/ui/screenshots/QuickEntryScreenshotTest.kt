@@ -46,25 +46,25 @@ class QuickEntryScreenshotTest {
         )
     }
 
-    @Test fun osszeg() = capture("gyors_osszeg") { QuickEntryScreen(QuickSamples.amount, QuickEntryActions()) }
+    @Test fun `beírt összeg`() = capture("gyors_osszeg") { QuickEntryScreen(QuickSamples.amount, QuickEntryActions()) }
 
-    @Test fun osszeg_sotet() = capture("gyors_osszeg_sotet", ThemeMode.DARK) { QuickEntryScreen(QuickSamples.amount, QuickEntryActions()) }
+    @Test fun `beírt összeg sötét témában`() = capture("gyors_osszeg_sotet", ThemeMode.DARK) { QuickEntryScreen(QuickSamples.amount, QuickEntryActions()) }
 
-    @Test fun kategoria_elobb() = capture("gyors_kategoria_elobb") { QuickEntryScreen(QuickSamples.categoryFirst, QuickEntryActions()) }
+    @Test fun `előbb a kategória kijelölve`() = capture("gyors_kategoria_elobb") { QuickEntryScreen(QuickSamples.categoryFirst, QuickEntryActions()) }
 
     @Test
     @Config(qualifiers = "hu-rHU-w320dp-h568dp-xhdpi")
-    fun kis_telefon_nagy_betu() = capture("gyors_kis_telefon_nagy_betu", fontScale = 1.5f) {
+    fun `kis telefonon nagy betűvel is minden elfér`() = capture("gyors_kis_telefon_nagy_betu", fontScale = 1.5f) {
         QuickEntryScreen(QuickSamples.amount, QuickEntryActions())
     }
 
-    @Test fun mentve() = capture("gyors_mentve") { QuickEntryScreen(QuickSamples.saved, QuickEntryActions()) }
+    @Test fun `mentve kártya`() = capture("gyors_mentve") { QuickEntryScreen(QuickSamples.saved, QuickEntryActions()) }
 
-    @Test fun mentve_sotet() = capture("gyors_mentve_sotet", ThemeMode.DARK) { QuickEntryScreen(QuickSamples.saved, QuickEntryActions()) }
+    @Test fun `mentve kártya sötét témában`() = capture("gyors_mentve_sotet", ThemeMode.DARK) { QuickEntryScreen(QuickSamples.saved, QuickEntryActions()) }
 
-    @Test fun pin_kerdes() = capture("gyors_pin_kerdes") { QuickPinQuestion({}, {}) }
+    @Test fun `PIN kérdés`() = capture("gyors_pin_kerdes") { QuickPinQuestion({}, {}) }
 
-    @Test fun beallitasok() = capture("gyors_beallitasok") {
+    @Test fun `gyors rögzítés beállításai`() = capture("gyors_beallitasok") {
         val sample = QuickSamples.empty
         QuickSettingsScreen(
             QuickSettingsUiState(isLoading = false, accounts = sample.accounts, account = sample.account, lockEnabled = true, askPin = true),

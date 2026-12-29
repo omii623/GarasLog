@@ -141,6 +141,31 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
         assertEquals(1, rows(cash).size)
     }
 
+    @Test fun `alkategória választása nem írja vissza a közben máshol módosított összeget`() = runBlocking {
+        val vm = open()
+        vm.type("300")
+        vm.onCategory(food)
+        val id = vm.awaitSaved().id
+        transactions.updateIncomeOrExpense(id, stored(id).copy(amountMinor = 999, accountAmountMinor = 999, note = "piac"))
+        vm.onSubcategory(market)
+        vm.uiState.await { it.saved?.selectedSubcategoryId == market && !it.isSaving }
+        assertEquals(999L, stored(id).amountMinor)
+        assertEquals("piac", stored(id).note)
+        assertEquals(market, stored(id).subcategoryId)
+    }
+
+    @Test fun `közben más kategóriába tett tétel nem kap idegen alkategóriát`() = runBlocking {
+        val leisure = db.categoryDao().insert(CategoryEntity(name = "Szórakozás", type = CategoryType.EXPENSE, icon = "fun", color = 0))
+        val vm = open()
+        vm.type("300")
+        vm.onCategory(food)
+        val id = vm.awaitSaved().id
+        transactions.updateIncomeOrExpense(id, stored(id).copy(categoryId = leisure))
+        vm.onSubcategory(market)
+        assertTrue(vm.uiState.await { it.failed }.saved != null)
+        assertNull(stored(id).subcategoryId)
+    }
+
     @Test fun `visszavonás törli a tételt, az összeg marad`() = runBlocking {
         val earlier = expense(1_000)
         val vm = open()

@@ -52,6 +52,12 @@ class TransactionRepository(private val transactionDao: TransactionDao) {
         transactionDao.updateIncomeOrExpenseKeepingMeta(id, edited)
     }
 
+    /** Alkategória kijelölése, vagy ha már az van kijelölve, a törlése. Visszaadja a tétel új alkategóriáját. */
+    suspend fun toggleSubcategory(id: Long, subcategoryId: Long): Long? {
+        check(transactionDao.toggleSubcategory(id, subcategoryId) == 1) { "A tétel közben törlődött vagy más kategóriába került: $id" }
+        return transactionDao.getById(id)?.subcategoryId
+    }
+
     /** Meglévő váltás módosítása (forrás tétel + cél oldal), egy adatbázis-tranzakcióban. */
     suspend fun updateExchange(id: Long, transaction: TransactionEntity, detail: ExchangeDetailEntity) {
         validateExchange(transaction, detail)

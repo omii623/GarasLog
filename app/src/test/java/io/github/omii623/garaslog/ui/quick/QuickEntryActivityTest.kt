@@ -1,5 +1,6 @@
 package io.github.omii623.garaslog.ui.quick
 
+import android.os.Bundle
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -19,11 +20,13 @@ import io.github.omii623.garaslog.ui.TestTags
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
@@ -65,6 +68,32 @@ class QuickEntryActivityTest {
             compose.waitForIdle()
             assertEquals(MainActivity::class.java.name, shadowOf(app).nextStartedActivity.component?.className)
             scenario.onActivity { assertTrue(it.isFinishing) }
+        }
+    }
+
+    @Test fun `ha a rendszer közben leállította az appot, a bevétel ablaka bevételként tér vissza`() {
+        // Mentett állapottal, de új ViewModellel indul: ez történik a folyamat leállítása után.
+        Robolectric.buildActivity(QuickEntryActivity::class.java, QuickEntryActivity.intent(app, TransactionType.INCOME)).use {
+            it.setup(Bundle())
+            compose.waitUntilAtLeastOneExists(hasText("Fizetés"), TIMEOUT)
+        }
+    }
+
+    @Test fun `az elfelejtett PIN visszaállítása után a főablak nyílik meg, ott állítható be az új PIN`() {
+        ActivityScenario.launch<QuickEntryActivity>(QuickEntryActivity.intent(app, TransactionType.EXPENSE)).use { scenario ->
+            compose.waitUntilAtLeastOneExists(hasTestTag(TestTags.quickKey("5")), TIMEOUT)
+            app.container.appLockManager.requestPinSetup()
+            compose.waitForIdle()
+            assertEquals(MainActivity::class.java.name, shadowOf(app).nextStartedActivity.component?.className)
+            scenario.onActivity { assertTrue(it.isFinishing) }
+        }
+    }
+
+    @Test fun `korábbi, már lezárt PIN-visszaállítás miatt nem lép ki`() {
+        app.container.appLockManager.requestPinSetup()
+        ActivityScenario.launch<QuickEntryActivity>(QuickEntryActivity.intent(app, TransactionType.EXPENSE)).use { scenario ->
+            compose.waitUntilAtLeastOneExists(hasTestTag(TestTags.quickKey("5")), TIMEOUT)
+            scenario.onActivity { assertFalse(it.isFinishing) }
         }
     }
 

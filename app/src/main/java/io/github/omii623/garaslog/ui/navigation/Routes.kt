@@ -8,6 +8,8 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.omii623.garaslog.R
+import io.github.omii623.garaslog.data.local.entity.TransactionEntity
+import io.github.omii623.garaslog.data.repository.isAdjustment
 import io.github.omii623.garaslog.domain.model.CategoryType
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.lock.PinSetupMode
@@ -79,6 +81,14 @@ object Routes {
             row.loanId != null -> loanDetail(row.loanId)
             row.isAdjustment -> reconcileAdjustment(row.id)
             else -> editTransaction(row.type, row.id)
+        }
+
+    /** Egy tárolt tétel megnyitása: ugyanaz a képernyő, mint a listából ([openRow]). */
+    fun openTransaction(transaction: TransactionEntity) =
+        when {
+            transaction.loanId != null -> loanDetail(transaction.loanId)
+            transaction.isAdjustment() -> reconcileAdjustment(transaction.id)
+            else -> editTransaction(transaction.type, transaction.id)
         }
 
     /** Továbbiak → Kölcsönök (magán / banki választó). */

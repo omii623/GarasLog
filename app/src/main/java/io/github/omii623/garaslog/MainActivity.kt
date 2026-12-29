@@ -14,12 +14,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
 import io.github.omii623.garaslog.domain.model.ThemeMode
-import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.notifications.RecurringNotifications
 import io.github.omii623.garaslog.ui.lock.AppLockGate
 import io.github.omii623.garaslog.ui.lock.LockRoute
 import io.github.omii623.garaslog.ui.navigation.CashApp
-import io.github.omii623.garaslog.ui.navigation.Routes
 import io.github.omii623.garaslog.ui.theme.CashAppTheme
 import io.github.omii623.garaslog.widget.QuickWidgets
 import kotlinx.coroutines.flow.Flow
@@ -38,13 +36,13 @@ class MainActivity : AppCompatActivity() {
      */
     private val openPendingRequests = mutableIntStateOf(0)
 
-    /** A gyors rögzítés „Részletek” gombja: ezt a tételt kell megnyitni (útvonal). A navigáció törli, ha megnyitotta. */
-    private val openRouteRequest = mutableStateOf<String?>(null)
+    /** A gyors rögzítés „Részletek” gombja: ezt a tételt kell megnyitni. A navigáció törli, ha megnyitotta. */
+    private val openTransactionRequest = mutableStateOf<Long?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         openPendingRequests.intValue = savedInstanceState?.getInt(STATE_OPEN_PENDING_REQUESTS) ?: 0
-        openRouteRequest.value = savedInstanceState?.getString(STATE_OPEN_ROUTE)
+        openTransactionRequest.value = savedInstanceState?.getLong(STATE_OPEN_TRANSACTION, NO_ID)?.takeIf { it != NO_ID }
         enableEdgeToEdge()
         val container = (application as CashApplication).container
         val settings = container.settingsRepository
@@ -78,8 +76,9 @@ class MainActivity : AppCompatActivity() {
                 ) {
                     CashApp(
                         openPendingRequest = openPendingRequests.intValue,
-                        openRoute = openRouteRequest.value,
-                        onRouteOpened = { openRouteRequest.value = null },
+                        openTransaction = openTransactionRequest.value,
+                        findTransaction = container.transactionRepository::get,
+                        onTransactionOpened = { openTransactionRequest.value = null },
                         openPinSetupRequest = pinSetupRequest,
                         pinSetupToken = lockManager.processToken,
                         navController = navController,
@@ -109,7 +108,7 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(STATE_OPEN_PENDING_REQUESTS, openPendingRequests.intValue)
-        outState.putString(STATE_OPEN_ROUTE, openRouteRequest.value)
+        outState.putLong(STATE_OPEN_TRANSACTION, openTransactionRequest.value ?: NO_ID)
     }
 
     override fun onDestroy() {
@@ -126,21 +125,22 @@ class MainActivity : AppCompatActivity() {
         if (intent?.getBooleanExtra(RecurringNotifications.EXTRA_OPEN_PENDING, false) == true) {
             openPendingRequests.intValue++
         }
-        val id = intent?.getLongExtra(EXTRA_TRANSACTION_ID, -1L) ?: -1L
-        val type = TransactionType.entries.firstOrNull { it.name == intent?.getStringExtra(EXTRA_TRANSACTION_TYPE) }
-        if (id >= 0 && type != null) openRouteRequest.value = Routes.editTransaction(type, id)
+        // Csak azonosító jön: hogy melyik képernyő való hozzá, azt a tárolt tétel dönti el, nem a hívó.
+        val id = intent?.getLongExtra(EXTRA_TRANSACTION_ID, NO_ID) ?: NO_ID
+        if (id != NO_ID) openTransactionRequest.value = id
     }
 
     companion object {
         private const val STATE_OPEN_PENDING_REQUESTS = "openPendingRequests"
-        private const val STATE_OPEN_ROUTE = "openRoute"
+        private const val STATE_OPEN_TRANSACTION = "openTransaction"
         private const val EXTRA_TRANSACTION_ID = "open_transaction_id"
-        private const val EXTRA_TRANSACTION_TYPE = "open_transaction_type"
+        private const val NO_ID = -1L
 
-        /** Egy tétel megnyitása. A futó főablakot használja (nem építi újra), így egy félig kitöltött űrlap is megmarad alatta. */
-        fun openTransactionIntent(context: Context, type: TransactionType, id: Long): Intent = Intent(context, MainActivity::class.java)
+        /** A főablak előtérbe hozása. A futó főablakot használja (nem építi újra), így egy félig kitöltött űrlap is megmarad alatta. */
+        fun intent(context: Context): Intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            .putExtra(EXTRA_TRANSACTION_ID, id)
-            .putExtra(EXTRA_TRANSACTION_TYPE, type.name)
+
+        /** Egy tétel megnyitása a főablakban. */
+        fun openTransactionIntent(context: Context, id: Long): Intent = intent(context).putExtra(EXTRA_TRANSACTION_ID, id)
     }
 }

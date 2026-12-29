@@ -93,10 +93,8 @@ class QuickEntryViewModel(
         val categoryId: Long? = null,
         val isSaving: Boolean = false,
         val failed: Boolean = false,
-        val saved: Saved? = null,
+        val saved: SavedQuickEntry? = null,
     )
-
-    private data class Saved(val entity: TransactionEntity, val ui: SavedQuickEntry)
 
     private data class Data(
         val categoryType: CategoryType,
@@ -130,9 +128,18 @@ class QuickEntryViewModel(
     val uiState: StateFlow<QuickEntryUiState> = snapshot.map(::buildState)
         .stateIn(viewModelScope, SharingStarted.Eagerly, QuickEntryUiState(TransactionType.EXPENSE))
 
-    /** Új indítás a widgetről vagy a parancsikonról: tiszta lap a kért típussal. */
-    fun start(type: TransactionType) {
+    private var started = false
+
+    /**
+     * Új indítás a widgetről vagy a parancsikonról: tiszta lap a kért típussal.
+     *
+     * @param onlyIfNew az ablak létrejöttekor: forgatás után a beírtak maradnak, de ha a rendszer közben leállította az
+     *   appot, ez egy új példány, és a típust újra meg kell kapnia
+     */
+    fun start(type: TransactionType, onlyIfNew: Boolean = false) {
+        if (onlyIfNew && started) return
         require(type != TransactionType.EXCHANGE) { "A váltásnak külön képernyője van" }
+        started = true
         // Futó mentésnél marad minden: az eredménye még a mostani laphoz tartozik.
         input.update { if (it.isSaving) it else Input(type = type) }
     }
@@ -167,24 +174,23 @@ class QuickEntryViewModel(
         input.update { it.copy(isSaving = true, failed = false) }
         attempt {
             val id = transactionRepository.saveIncomeOrExpense(draft)
-            input.update { it.copy(saved = Saved(draft.copy(id = id), savedUi(id, draft, current, data))) }
+            input.update { it.copy(saved = savedUi(id, draft, current, data)) }
         }
     }
 
     /** Újra koppintva a kijelölt alkategóriára: kijelölés megszüntetése. */
     fun onSubcategory(id: Long) = withSaved { saved ->
-        val entity = saved.entity.copy(subcategoryId = id.takeIf { it != saved.entity.subcategoryId })
-        transactionRepository.updateIncomeOrExpense(entity.id, entity)
-        input.update { it.copy(saved = Saved(entity, saved.ui.copy(selectedSubcategoryId = entity.subcategoryId))) }
+        val selected = transactionRepository.toggleSubcategory(saved.id, id)
+        input.update { it.copy(saved = saved.copy(selectedSubcategoryId = selected)) }
     }
 
     /** A tétel törlődik, a beírt összeg marad: egy félrekoppintott kategória így egy mozdulattal javítható. */
     fun undo() = withSaved { saved ->
-        transactionRepository.delete(saved.entity.id)
+        transactionRepository.delete(saved.id)
         input.update { it.copy(saved = null, categoryId = null) }
     }
 
-    private fun withSaved(action: suspend (Saved) -> Unit) {
+    private fun withSaved(action: suspend (SavedQuickEntry) -> Unit) {
         val current = input.value
         val saved = current.saved
         if (saved == null || current.isSaving) return
@@ -291,7 +297,7 @@ class QuickEntryViewModel(
             selectedCategoryId = input.categoryId,
             isSaving = input.isSaving,
             failed = input.failed,
-            saved = input.saved?.ui,
+            saved = input.saved,
         )
     }
 

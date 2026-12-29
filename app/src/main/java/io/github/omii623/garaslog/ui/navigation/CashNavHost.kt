@@ -46,6 +46,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import io.github.omii623.garaslog.data.local.entity.TransactionEntity
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.AppViewModelProvider
 import io.github.omii623.garaslog.ui.TestTags
@@ -88,7 +89,8 @@ import io.github.omii623.garaslog.ui.transactions.TransactionsRoute
  * Az app váza: alsó sáv a fő oldalakon + a navigációs gráf.
  *
  * @param openPendingRequest értesítésre koppintáskor nő – ilyenkor megnyílik az Ismétlődő tételek oldal.
- * @param openRoute megnyitandó útvonal (a gyors rögzítés „Részletek” gombja); a megnyitás után [onRouteOpened] hívódik.
+ * @param openTransaction megnyitandó tétel (a gyors rögzítés „Részletek” gombja); a képernyőjét a [findTransaction]-nel
+ *   beolvasott, tárolt tétel dönti el. Utána [onTransactionOpened] hívódik (akkor is, ha a tétel már nincs meg).
  * @param openPinSetupRequest az elfelejtett PIN képernyőzáras visszaállítása után nő – ilyenkor megnyílik a PIN beállítása.
  * @param pinSetupToken az [openPinSetupRequest] számláló folyamatának azonosítója (`AppLockManager.processToken`): a
  *   számláló minden folyamatban 0-ról indul, a kezelt értéket csak ugyanabban a folyamatban szabad vele összevetni.
@@ -99,8 +101,9 @@ import io.github.omii623.garaslog.ui.transactions.TransactionsRoute
 @Composable
 fun CashApp(
     openPendingRequest: Int = 0,
-    openRoute: String? = null,
-    onRouteOpened: () -> Unit = {},
+    openTransaction: Long? = null,
+    findTransaction: suspend (Long) -> TransactionEntity? = { null },
+    onTransactionOpened: () -> Unit = {},
     openPinSetupRequest: Int = 0,
     pinSetupToken: String = "",
     navController: NavHostController = rememberNavController(),
@@ -114,10 +117,10 @@ fun CashApp(
             handledPendingRequest = openPendingRequest
         }
     }
-    LaunchedEffect(openRoute) {
-        if (openRoute != null) {
-            navController.navigate(openRoute)
-            onRouteOpened()
+    LaunchedEffect(openTransaction) {
+        if (openTransaction != null) {
+            findTransaction(openTransaction)?.let { navController.navigate(Routes.openTransaction(it)) }
+            onTransactionOpened()
         }
     }
     // Az elfelejtett PIN után: a régi PIN már törölve (a zár ki van kapcsolva), itt lehet újat megadni. A kezelt érték a
