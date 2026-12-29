@@ -50,6 +50,8 @@ import io.github.omii623.garaslog.data.local.entity.TransactionEntity
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.AppViewModelProvider
 import io.github.omii623.garaslog.ui.TestTags
+import io.github.omii623.garaslog.ui.about.AboutRoute
+import io.github.omii623.garaslog.ui.about.LicenseTextScreen
 import io.github.omii623.garaslog.ui.account.AccountDetailRoute
 import io.github.omii623.garaslog.ui.account.AccountEditRoute
 import io.github.omii623.garaslog.ui.account.AccountsRoute
@@ -231,6 +233,7 @@ fun CashApp(
                     onCurrencies = { navController.navigateFrom(entry, Routes.CURRENCIES) },
                     onBackup = { navController.navigateFrom(entry, Routes.BACKUP) },
                     onQuickEntry = { navController.navigateFrom(entry, Routes.QUICK_ENTRY) },
+                    onAbout = { navController.navigateFrom(entry, Routes.ABOUT) },
                     onPinSetup = { mode -> navController.navigateFrom(entry, Routes.pinSetup(mode)) },
                 )
             }
@@ -241,6 +244,13 @@ fun CashApp(
                 PinSetupRoute(onDone = { navController.popFrom(entry) })
             }
             composable(Routes.QUICK_ENTRY) { entry -> QuickSettingsRoute(onBack = { navController.popFrom(entry) }) }
+            composable(Routes.ABOUT) { entry ->
+                AboutRoute(
+                    onBack = { navController.popFrom(entry) },
+                    onLicense = { navController.navigateFrom(entry, Routes.LICENSE_TEXT) },
+                )
+            }
+            composable(Routes.LICENSE_TEXT) { entry -> LicenseTextScreen(onBack = { navController.popFrom(entry) }) }
             composable(Routes.BACKUP) { entry ->
                 BackupRoute(
                     onBack = { navController.popFrom(entry) },

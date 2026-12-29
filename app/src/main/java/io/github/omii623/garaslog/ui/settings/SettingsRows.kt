@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -72,6 +73,12 @@ internal fun Section(@StringRes title: Int, content: @Composable () -> Unit) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 8.dp, start = 4.dp),
     )
+    SettingsCard(content)
+}
+
+/** Sorok közös kártyája, cím nélkül. */
+@Composable
+internal fun SettingsCard(content: @Composable () -> Unit) {
     Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         Column { content() }
     }
@@ -138,20 +145,28 @@ internal fun SwitchRow(
 
 private const val DISABLED_ALPHA = 0.4f
 
-/** [onClick] = null → még nem elérhető funkció (halványan, „Hamarosan…” felirattal). */
+/** [onClick] = null → még nem elérhető funkció (halványan, „Hamarosan…” felirattal). A [hint] a felirat alatti kisebb szöveg. */
 @Composable
-internal fun LinkRow(label: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun LinkRow(
+    label: String,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    hint: String? = null,
+    icon: ImageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+) {
     val enabled = onClick != null
     Row(
         modifier.fillMaxWidth().clickable(enabled = enabled) { onClick?.invoke() }.padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            if (enabled) label else "$label – ${stringResource(R.string.coming_soon)}",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else DISABLED_ALPHA),
-            modifier = Modifier.weight(1f),
-        )
-        if (enabled) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (enabled) label else "$label – ${stringResource(R.string.coming_soon)}",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else DISABLED_ALPHA),
+            )
+            hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        if (enabled) Icon(icon, null)
     }
 }
