@@ -737,4 +737,46 @@
         <item quantity="one">%1$d napja volt</item>
         <item quantity="other">%1$d napja volt</item>
     </plurals>
+
+    <!-- Gyors rögzítés (kis ablak, widgetek, beállítások) -->
+    <string name="quick_title">Gyors rögzítés</string>
+    <string name="quick_close">Bezárás</string>
+    <string name="quick_today">Ma</string>
+    <string name="quick_backspace">Utolsó számjegy törlése</string>
+    <string name="quick_change_category">Másik kategória</string>
+    <string name="quick_missing_amount">Írj be összeget</string>
+    <string name="quick_missing_category">Válassz kategóriát</string>
+    <string name="quick_missing_both">Írj be összeget, és válassz kategóriát</string>
+    <string name="quick_no_account">Nincs aktív számlád. Vegyél fel egyet az appban a Számlák oldalon.</string>
+    <string name="quick_failed">Nem sikerült. Próbáld újra.</string>
+    <string name="quick_saved">Mentve: %1$s</string>
+    <string name="quick_details">Részletek</string>
+    <string name="quick_pin_title">Kérjen PIN-t a gyors rögzítés?</string>
+    <string name="quick_pin_no">Nem, legyen gyors</string>
+    <string name="quick_pin_no_hint">Csak új tételt lehet felvenni és visszavonni. Egyenleg és korábbi tétel nem látszik.</string>
+    <string name="quick_pin_yes">Igen, mindig kérje</string>
+    <string name="quick_pin_yes_hint">Ugyanúgy zárol, mint az app többi része.</string>
+    <string name="quick_pin_continue">Tovább</string>
+    <string name="quick_pin_later">Később a beállításokban módosítható.</string>
+    <string name="quick_set_section_widgets">WIDGETEK</string>
+    <string name="quick_set_section_defaults">ALAPÉRTÉKEK</string>
+    <string name="quick_set_add">Hozzáadás</string>
+    <string name="quick_set_add_manual">A kezdőképernyőd innen nem tud widgetet felvenni. Nyomj hosszan a kezdőképernyő üres részére, és keresd a GarasLogot a widgetek között.</string>
+    <string name="quick_set_shortcut_hint">Widget nélkül is megy: nyomj hosszan az app ikonjára.</string>
+    <string name="quick_set_account_hint">Ezzel a számlával nyílik meg az ablak</string>
+    <string name="quick_set_pin">PIN kérése</string>
+    <string name="quick_set_pin_hint">Gyors rögzítés előtt is. Kikapcsolva csak új tételt lehet felvenni; egyenleg nem látszik.</string>
+    <string name="quick_set_section_placed">A KEZDŐKÉPERNYŐN</string>
+    <string name="quick_set_placed_hint">Koppints egy widgetre, és válaszd ki, melyik számlára rögzítsen. A kezdőképernyőn a widget hosszú nyomásával is elérheted.</string>
+    <string name="widget_config_title">Widget beállítása</string>
+    <string name="widget_config_expense">Kiadás számlája</string>
+    <string name="widget_config_income">Bevétel számlája</string>
+    <string name="widget_config_default">Alapszámla</string>
+    <string name="widget_config_hint">A választott számla neve a widgeten is látszik. Az ablakban egy-egy tételhez másikat is választhatsz.</string>
+    <string name="widget_config_done">Kész</string>
+    <string name="widget_button_account">%1$s: %2$s</string>
+    <string name="widget_expense_label">Kiadás</string>
+    <string name="widget_expense_income_label">Kiadás és bevétel</string>
+    <string name="widget_expense_description">Új kiadás felvétele egy koppintással</string>
+    <string name="widget_expense_income_description">Új kiadás vagy bevétel felvétele egy koppintással</string>
 </resources>

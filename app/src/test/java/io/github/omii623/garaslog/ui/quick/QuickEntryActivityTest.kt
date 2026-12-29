@@ -1,0 +1,119 @@
+package io.github.omii623.garaslog.ui.quick
+
+import android.os.Bundle
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.omii623.garaslog.CashApplication
+import io.github.omii623.garaslog.MainActivity
+import io.github.omii623.garaslog.data.local.CashDatabase
+import io.github.omii623.garaslog.data.local.seed.DatabaseSeeder
+import io.github.omii623.garaslog.domain.model.TransactionType
+import io.github.omii623.garaslog.ui.TestTags
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/** Az Application hálózat és háttérfeladat nélkül: csak a zárkezelő indul el. */
+class QuickTestApplication : CashApplication() {
+    override fun startUp() = container.appLockManager.start()
+}
+
+/** Az egész út a valódi ablakkal: indítás a kért típussal, rögzítés, majd a Részletek a főablakban. */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [35], qualifiers = "hu-rHU-w400dp-h880dp-xhdpi", application = QuickTestApplication::class)
+class QuickEntryActivityTest {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private val app = ApplicationProvider.getApplicationContext<QuickTestApplication>()
+
+    @Before fun seed() = runBlocking {
+        val database = CashDatabase.build(app)
+        DatabaseSeeder(database).seedIfEmpty()
+        database.close()
+    }
+
+    @Test fun `bevétel felvétele, majd Részletek`() {
+        ActivityScenario.launch<QuickEntryActivity>(QuickEntryActivity.intent(app, TransactionType.INCOME)).use { scenario ->
+            compose.waitUntilAtLeastOneExists(hasText("Fizetés"), TIMEOUT)
+            compose.onNodeWithTag(TestTags.quickKey("5")).performClick()
+            compose.onNodeWithTag(TestTags.quickKey("000")).performClick()
+            compose.waitUntilAtLeastOneExists(hasText("+5\u00A0000\u00A0Ft"), TIMEOUT)
+            compose.onNodeWithText("Fizetés").performClick()
+            compose.onNodeWithTag(TestTags.QUICK_SAVE).performClick()
+            compose.waitUntilAtLeastOneExists(hasTestTag(TestTags.QUICK_SAVED), TIMEOUT)
+
+            val saved = runBlocking { app.container.transactionRepository.observeRecent(5).first() }.single()
+            assertEquals(TransactionType.INCOME, saved.type)
+            assertEquals(5_000L, saved.amountMinor)
+
+            compose.onNodeWithTag(TestTags.QUICK_DETAILS).performClick()
+            compose.waitForIdle()
+            assertEquals(MainActivity::class.java.name, shadowOf(app).nextStartedActivity.component?.className)
+            scenario.onActivity { assertTrue(it.isFinishing) }
+        }
+    }
+
+    @Test fun `az ujjlenyomat ablaka mindig az elöl lévő Activityn jelenik meg`() {
+        val main = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val authenticator = app.container.biometricAuthenticator
+        main.pause()
+        val quick = Robolectric.buildActivity(QuickEntryActivity::class.java, QuickEntryActivity.intent(app, TransactionType.EXPENSE)).setup()
+        assertSame(quick.get(), authenticator.host)
+        // Az átlátszó ablak alatt a főablak nem állt le: visszatéréskor csak onResume jön, a másik leépítése pedig utána.
+        quick.pause()
+        main.resume()
+        quick.stop().destroy()
+        assertSame(main.get(), authenticator.host)
+        main.pause().stop().destroy()
+    }
+
+    @Test fun `ha a rendszer közben leállította az appot, a bevétel ablaka bevételként tér vissza`() {
+        // Mentett állapottal, de új ViewModellel indul: ez történik a folyamat leállítása után.
+        Robolectric.buildActivity(QuickEntryActivity::class.java, QuickEntryActivity.intent(app, TransactionType.INCOME)).use {
+            it.setup(Bundle())
+            compose.waitUntilAtLeastOneExists(hasText("Fizetés"), TIMEOUT)
+        }
+    }
+
+    @Test fun `az elfelejtett PIN visszaállítása után a főablak nyílik meg, ott állítható be az új PIN`() {
+        ActivityScenario.launch<QuickEntryActivity>(QuickEntryActivity.intent(app, TransactionType.EXPENSE)).use { scenario ->
+            compose.waitUntilAtLeastOneExists(hasTestTag(TestTags.quickKey("5")), TIMEOUT)
+            app.container.appLockManager.requestPinSetup()
+            compose.waitForIdle()
+            assertEquals(MainActivity::class.java.name, shadowOf(app).nextStartedActivity.component?.className)
+            scenario.onActivity { assertTrue(it.isFinishing) }
+        }
+    }
+
+    @Test fun `korábbi, már lezárt PIN-visszaállítás miatt nem lép ki`() {
+        app.container.appLockManager.requestPinSetup()
+        ActivityScenario.launch<QuickEntryActivity>(QuickEntryActivity.intent(app, TransactionType.EXPENSE)).use { scenario ->
+            compose.waitUntilAtLeastOneExists(hasTestTag(TestTags.quickKey("5")), TIMEOUT)
+            scenario.onActivity { assertFalse(it.isFinishing) }
+        }
+    }
+
+    private companion object {
+        const val TIMEOUT = 10_000L
+    }
+}

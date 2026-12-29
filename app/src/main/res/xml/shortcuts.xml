@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hosszú nyomás az app ikonján. A quick_type értéke a TransactionType neve (QuickEntryActivity.EXTRA_TYPE). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_expense"
+        android:shortcutId="quick_expense"
+        android:shortcutShortLabel="@string/form_title_expense">
+        <intent
+            android:action="android.intent.action.INSERT"
+            android:targetClass="io.github.omii623.garaslog.ui.quick.QuickEntryActivity"
+            android:targetPackage="io.github.omii623.garaslog">
+            <extra
+                android:name="quick_type"
+                android:value="EXPENSE" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_income"
+        android:shortcutId="quick_income"
+        android:shortcutShortLabel="@string/form_title_income">
+        <intent
+            android:action="android.intent.action.INSERT"
+            android:targetClass="io.github.omii623.garaslog.ui.quick.QuickEntryActivity"
+            android:targetPackage="io.github.omii623.garaslog">
+            <extra
+                android:name="quick_type"
+                android:value="INCOME" />
+        </intent>
+    </shortcut>
+</shortcuts>
