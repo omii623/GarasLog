@@ -31,8 +31,8 @@ abstract class QuickWindowActivity : AppCompatActivity() {
         setContent { Content() }
     }
 
-    override fun onStart() {
-        super.onStart()
+    override fun onResume() {
+        super.onResume()
         // A biometrikus feloldás ablaka azon az Activityn jelenik meg, amelyik éppen elöl van.
         container.biometricAuthenticator.attach(this)
     }

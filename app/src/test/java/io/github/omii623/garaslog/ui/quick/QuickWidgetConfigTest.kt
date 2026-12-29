@@ -50,12 +50,16 @@ class QuickWidgetConfigTest {
         assertEquals(listOf<Pair<TransactionType, Long?>>(TransactionType.INCOME to 2L), chosen)
     }
 
-    @Test fun `vissza lehet állítani az alapszámlára, a Kész bezár`() {
+    @Test fun `vissza lehet állítani az alapszámlára`() {
         val state = QuickWidgetConfigUiState(isLoading = false, accounts, mapOf(WidgetButton(7, TransactionType.EXPENSE) to accounts[1]))
         show(QuickWidget.EXPENSE, state)
         compose.onNodeWithText("Bankszámla ▾").performClick()
         compose.onNodeWithText("Alapszámla").performClick()
         assertEquals(listOf<Pair<TransactionType, Long?>>(TransactionType.EXPENSE to null), chosen)
+    }
+
+    @Test fun `a Kész bezár`() {
+        show(QuickWidget.EXPENSE, QuickWidgetConfigUiState(isLoading = false, accounts = accounts))
         compose.onNodeWithTag(TestTags.WIDGET_CONFIG_DONE).performClick()
         assertEquals(1, done)
     }

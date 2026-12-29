@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -70,6 +71,20 @@ class QuickEntryActivityTest {
             assertEquals(MainActivity::class.java.name, shadowOf(app).nextStartedActivity.component?.className)
             scenario.onActivity { assertTrue(it.isFinishing) }
         }
+    }
+
+    @Test fun `az ujjlenyomat ablaka mindig az elöl lévő Activityn jelenik meg`() {
+        val main = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val authenticator = app.container.biometricAuthenticator
+        main.pause()
+        val quick = Robolectric.buildActivity(QuickEntryActivity::class.java, QuickEntryActivity.intent(app, TransactionType.EXPENSE)).setup()
+        assertSame(quick.get(), authenticator.host)
+        // Az átlátszó ablak alatt a főablak nem állt le: visszatéréskor csak onResume jön, a másik leépítése pedig utána.
+        quick.pause()
+        main.resume()
+        quick.stop().destroy()
+        assertSame(main.get(), authenticator.host)
+        main.pause().stop().destroy()
     }
 
     @Test fun `ha a rendszer közben leállította az appot, a bevétel ablaka bevételként tér vissza`() {

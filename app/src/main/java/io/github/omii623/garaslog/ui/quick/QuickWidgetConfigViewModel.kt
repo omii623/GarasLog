@@ -7,6 +7,7 @@ import io.github.omii623.garaslog.data.settings.WidgetAccounts
 import io.github.omii623.garaslog.data.settings.WidgetButton
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.transaction.AccountOption
+import io.github.omii623.garaslog.widget.PlacedWidget
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -28,8 +29,8 @@ class QuickWidgetConfigViewModel(private val widgetAccounts: WidgetAccounts, acc
         QuickWidgetConfigUiState(isLoading = false, accounts = options, chosen = options.chosenFor(chosen))
     }.stateIn(viewModelScope, SharingStarted.Eagerly, QuickWidgetConfigUiState())
 
-    fun setAccount(widgetId: Int, type: TransactionType, accountId: Long?) {
-        viewModelScope.launch { widgetAccounts.set(WidgetButton(widgetId, type), accountId) }
+    fun setAccount(placed: PlacedWidget, type: TransactionType, accountId: Long?) {
+        viewModelScope.launch { widgetAccounts.set(placed.widget.name, WidgetButton(placed.id, type), accountId) }
     }
 }
 

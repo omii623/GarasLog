@@ -109,7 +109,12 @@ object QuickWidgets {
 data class PlacedWidget(val id: Int, val widget: QuickWidget)
 
 open class QuickWidgetProvider(private val widget: QuickWidget) : AppWidgetProvider() {
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) = redraw(context, appWidgetManager, appWidgetIds)
+    /** A rendszer ugyanabban a hívásban az [onRestored] után az [onUpdate]-et is meghívja. */
+    private var restored = false
+
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        if (!restored) redraw(context, appWidgetManager, appWidgetIds)
+    }
 
     /** Átméretezéskor a felirat megjelenik vagy eltűnik. */
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) =
@@ -117,8 +122,15 @@ open class QuickWidgetProvider(private val widget: QuickWidget) : AppWidgetProvi
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) = inBackground(context) { it.remove(appWidgetIds.toList()) }
 
-    override fun onRestored(context: Context, oldWidgetIds: IntArray, newWidgetIds: IntArray) =
-        inBackground(context) { it.move(oldWidgetIds.zip(newWidgetIds).toMap()) }
+    /** Az átírás és az újrarajzolás egy művelet: a rendszer csak a kettő után állíthatja le az appot. */
+    override fun onRestored(context: Context, oldWidgetIds: IntArray, newWidgetIds: IntArray) {
+        if (context.applicationContext !is CashApplication) return
+        restored = true
+        inBackground(context) {
+            it.move(widget.name, oldWidgetIds.zip(newWidgetIds).toMap())
+            QuickWidgets.refresh(context)
+        }
+    }
 
     /** A számlák nevét a háttérben olvassuk be; a gomb addig is működik (a számlát az ablak maga keresi ki). */
     private fun redraw(context: Context, manager: AppWidgetManager, ids: IntArray) {

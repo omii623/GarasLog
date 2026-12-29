@@ -88,9 +88,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onStart() {
-        super.onStart()
-        // A gyors rögzítés ablaka közben magához köthette a promptokat.
+    override fun onResume() {
+        super.onResume()
+        // A gyors rögzítés ablakai közben magukhoz köthették a promptokat. Átlátszóak, ezért onStart ilyenkor nincs.
         (application as CashApplication).container.biometricAuthenticator.attach(this)
     }
 

@@ -42,13 +42,16 @@ class AndroidBiometricAuthenticator(
     private val appContext = context.applicationContext
     private var activityRef: WeakReference<FragmentActivity>? = null
 
+    /** Amelyik Activityn a prompt megjelenne. */
+    internal val host: FragmentActivity? get() = activityRef?.get()
+
     /** A régi (API 26–29) képernyőzár-ablak eredményére váró hívás. */
     private var pendingCredential: ((Boolean) -> Unit)? = null
     private var credentialLauncher: ActivityResultLauncher<Intent>? = null
 
-    /** Az előtérben lévő Activity (`onCreate` és `onStart`): ezen jelenik meg a prompt. Ismételten is hívható. */
+    /** Az előtérben lévő Activity (`onCreate` és `onResume`): ezen jelenik meg a prompt. Ismételten is hívható. */
     fun attach(activity: FragmentActivity) {
-        if (activityRef?.get() === activity) return
+        if (host === activity) return
         activityRef = WeakReference(activity)
         // Forgatás a képernyőzár-ablak alatt: az eredmény az új Activity registryjébe érkezik.
         if (pendingCredential != null) registerCredentialResult(activity)
@@ -56,7 +59,7 @@ class AndroidBiometricAuthenticator(
 
     /** Az Activity megszűnik (`onDestroy`). */
     fun detach(activity: FragmentActivity) {
-        if (activityRef?.get() === activity) {
+        if (host === activity) {
             activityRef = null
             credentialLauncher = null
         }
@@ -118,7 +121,7 @@ class AndroidBiometricAuthenticator(
 
     /** A rendszer ablaka; [cipher] esetén `CryptoObject`-tel, és a siker csak akkor siker, ha a kulcs használható volt. */
     private suspend fun showPrompt(kind: PromptKind, cipher: Cipher?): BiometricResult = withContext(Dispatchers.Main) {
-        val activity = activityRef?.get()
+        val activity = host
         if (activity == null || activity.isFinishing) {
             BiometricResult.Failed(null)
         } else {
@@ -165,7 +168,7 @@ class AndroidBiometricAuthenticator(
 
     /** API 26–29: a `KeyguardManager` képernyőzár-ablaka. */
     private suspend fun confirmWithKeyguardIntent(): Boolean = withContext(Dispatchers.Main) {
-        val activity = activityRef?.get() ?: return@withContext false
+        val activity = host ?: return@withContext false
 
         @Suppress("DEPRECATION") // API 29-től a BiometricPrompt DEVICE_CREDENTIAL-ja váltja; 30 alatt ez kell.
         val intent = activity.getSystemService(KeyguardManager::class.java)?.createConfirmDeviceCredentialIntent(

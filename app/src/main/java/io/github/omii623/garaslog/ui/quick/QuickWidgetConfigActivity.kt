@@ -47,7 +47,7 @@ class QuickWidgetConfigActivity : QuickWindowActivity() {
         QuickWidgetConfigScreen(
             widget,
             state,
-            onAccount = { type, account -> viewModel.setAccount(widget.id, type, account) },
+            onAccount = { type, account -> viewModel.setAccount(widget, type, account) },
             onDone = {
                 setResult(Activity.RESULT_OK, result())
                 finish()
