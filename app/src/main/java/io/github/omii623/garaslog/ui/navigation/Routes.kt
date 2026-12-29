@@ -60,6 +60,12 @@ object Routes {
     /** Beállítások → Gyors rögzítés. */
     const val QUICK_ENTRY = "quick-entry"
 
+    /** Beállítások → Névjegy. */
+    const val ABOUT = "about"
+
+    /** Névjegy → az app licencének szövege. */
+    const val LICENSE_TEXT = "about/license"
+
     const val ARG_MODE = "mode"
 
     /** PIN beállítása / módosítása / a zár kikapcsolása; [ARG_MODE] a [PinSetupMode] neve. */

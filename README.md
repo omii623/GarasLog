@@ -1,5 +1,7 @@
 # GarasLog
 
+**Magyar** | [English](README.en.md)
+
 [![CI](https://github.com/omii623/GarasLog/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/omii623/GarasLog/actions/workflows/ci.yml)
 [![Legutóbbi kiadás](https://img.shields.io/github/v/release/omii623/GarasLog?label=kiad%C3%A1s)](https://github.com/omii623/GarasLog/releases/latest)
 [![Licenc: GPL-3.0](https://img.shields.io/badge/licenc-GPL--3.0-blue.svg)](LICENSE)
@@ -14,15 +16,18 @@ kölcsönök és banki hitelek. (A 2.0 előtti neve cashApp volt.) **Offline mű
 ## Funkciók
 
 - **Bevétel, kiadás, pénzváltás**: számlák (pénztárcák) saját pénznemmel, kategóriák és alkategóriák
-- **Több pénznem**: árfolyamok automatikus lekérése, kézi felülírással
+- **Több pénznem**: árfolyamok automatikus lekérése; egy-egy tételnél saját árfolyam is megadható
 - **Ismétlődő tételek**: esedékességkor értesítés, de **könyvelés csak jóváhagyás után** (kihagyható, halasztható)
-- **Gyors rögzítés**: új kiadás vagy bevétel a kezdőképernyőről, widgettel vagy az app ikonjának hosszú nyomásával
-- **Egyenleg egyeztetése**: beírod, mennyi van a számlán valójában, az app kiszámolja és segít rendezni az eltérést
-- **Havi költségkeret** kategóriánként
+- **Gyors rögzítés** (a 2.2.0 utáni kiadástól): új kiadás vagy bevétel a kezdőképernyőről, widgettel vagy az app ikonjának
+  hosszú nyomásával
+- **Egyenleg egyeztetése** egy vagy több számlán: beírod, mennyi van rajta valójában, az app kiszámolja és segít rendezni az
+  eltérést
+- **Havi költségkeret** kategóriánként, értesítéssel a küszöbnél és túllépéskor
 - **Kimutatások**, szűrés, keresés
 - **Magánkölcsönök** (tartozások, kölcsönadások), **hitelkalkulátor** (előtörlesztés, infláció) és **banki hitelek** törlesztési
   tervvel
-- **Adatmentés és visszaállítás** fájlba, CSV export
+- **Alkalmazászár**: 4–8 jegyű PIN-kód, ujjlenyomattal vagy arccal is feloldható, automatikus zárolással (alapból kikapcsolva)
+- **Adatmentés és visszaállítás** fájlba, jelszóval titkosítva is; CSV export
 - Magyar és angol nyelv, világos és sötét téma, összegek elrejtése (induláskor is)
 
 Követelmény: **Android 8.0 (API 26)** vagy újabb.
@@ -34,7 +39,7 @@ A kész APK a [Releases](../../releases) oldalon van: letöltés után a telefon
 
 Engedélyek:
 - **Internet** – csak az árfolyamok lekéréséhez,
-- **Értesítések** – az esedékes ismétlődő tételekhez (Android 13+ rákérdez).
+- **Értesítések** – az esedékes ismétlődő tételekhez és a költségkeretekhez (Android 13+ rákérdez).
 
 ## Adatvédelem
 
@@ -45,17 +50,27 @@ Engedélyek:
   IP-címet látja.
 - **Android rendszermentés:** ha a telefonon be van kapcsolva a Google-fiókba történő biztonsági mentés, az Android az app
   adatbázisát és beállításait is menti (és telefoncserénél átviszi). Ezt az Android végzi, a te Google-fiókodba; kikapcsolni a
-  telefon beállításaiban lehet.
-- **Amit az app nem véd:** az adatbázis nincs titkosítva, és az „Összegek elrejtése” csak elfedi a képernyőn az összegeket
-  (pl. ha valaki a válla fölött néz). A telefon zárolása (PIN, ujjlenyomat) adja a valódi védelmet.
+  telefon beállításaiban lehet. A PIN-kód ebbe nem kerül bele, az új telefonon újra be kell állítani.
+- **Alkalmazászár** (Beállítások → Biztonság): bekapcsolva az app PIN-kóddal vagy biometriával nyílik meg, indításkor és ha a
+  beállított időnél (azonnal, 1 vagy 5 perc) tovább volt a háttérben. Több hibás PIN után várni kell, a mentéshez, a
+  visszaállításhoz, a CSV exporthoz és az adatok törléséhez pedig újra kéri a megerősítést. Elfelejtett PIN helyett a telefon
+  képernyőzárával állítható be új; ha a telefonon nincs képernyőzár, csak az adatok törlése segít. A 2.2.0 utáni kiadástól
+  választható, hogy a gyors rögzítés kérjen-e PIN-t: nélküle csak új tétel vehető fel, egyenleg nem látszik.
+- **Titkosított mentés:** a mentésfájl jelszóval titkosítható (AES-256). A jelszót az app nem tárolja: ha elfelejted, a fájl nem
+  nyitható meg. A jelszó nélküli mentést és a CSV-fájlt bárki elolvashatja, aki hozzáfér.
+- **Amit az app nem véd:** az alkalmazászár a felületet védi, **az adatbázist nem titkosítja**. Aki a zárolatlan telefon
+  fájljaihoz az appot megkerülve hozzáfér (pl. rootolt telefonon), az adatokat is elolvashatja, ezért a telefon saját zárolása
+  továbbra is fontos. Az „Összegek elrejtése” csak elfedi a képernyőn az összegeket (pl. ha valaki a vállad fölött néz).
 
 ## Adatmentés
 
 Az adatok egy helyen, a telefonon vannak: ha a telefon elvész vagy tönkremegy, mentés nélkül elvesznek.
 
-- **Mentés:** Továbbiak → Beállítások → Export / import → *Mentés fájlba*. Egy JSON fájl készül, amit érdemes a telefonon
-  kívül is tárolni (számítógép, felhőtárhely).
-- **Visszaállítás** (pl. új telefonon): ugyanott *Mentés kiválasztása…*. A jelenlegi adatok helyére a mentés tartalma kerül.
+- **Mentés:** Továbbiak → Beállítások → Export / import → *Mentés fájlba*. Megadhatsz hozzá jelszót, ekkor a fájl
+  titkosított. Egy JSON fájl készül, amit érdemes a telefonon kívül is tárolni (számítógép, felhőtárhely).
+- **Visszaállítás** (pl. új telefonon): ugyanott *Mentés kiválasztása…*, titkosított mentésnél a jelszóval. A jelenlegi adatok
+  helyére a mentés tartalma kerül. A PIN-kód nincs a mentésben, új telefonon a zárat újra be kell
+  állítani.
 - A **CSV export** táblázatkezelőhöz való (Excel, Google Táblázatok), abból visszatölteni nem lehet.
 - Az Android rendszermentése (lásd fent) kiegészítés, de nem helyettesíti a saját mentést.
 

@@ -62,6 +62,7 @@ fun SettingsRoute(
     onCurrencies: () -> Unit,
     onBackup: () -> Unit,
     onQuickEntry: () -> Unit,
+    onAbout: () -> Unit,
     onPinSetup: (PinSetupMode) -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
     reauth: ReauthViewModel = viewModel(factory = AppViewModelProvider.Factory),
@@ -84,6 +85,7 @@ fun SettingsRoute(
                 onCurrencies = onCurrencies,
                 onBackup = onBackup,
                 onQuickEntry = onQuickEntry,
+                onAbout = onAbout,
                 onLanguage = viewModel::setLanguage,
                 onTheme = viewModel::setThemeMode,
                 onBaseCurrency = viewModel::setBaseCurrency,
@@ -113,6 +115,7 @@ data class SettingsActions(
     val onCurrencies: () -> Unit = {},
     val onBackup: () -> Unit = {},
     val onQuickEntry: () -> Unit = {},
+    val onAbout: () -> Unit = {},
     val onLanguage: (AppLanguage) -> Unit = {},
     val onTheme: (ThemeMode) -> Unit = {},
     val onBaseCurrency: (String) -> Unit = {},
@@ -250,6 +253,10 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                 }
             }
 
+            Section(R.string.set_section_about) {
+                LinkRow(stringResource(R.string.set_about), actions.onAbout, Modifier.testTag(TestTags.SETTINGS_ABOUT))
+            }
+
             Text(
                 stringResource(R.string.set_version, appVersion()),
                 style = MaterialTheme.typography.bodySmall,
@@ -351,7 +358,7 @@ private fun autoLockLabel(timeout: AutoLockTimeout): String = stringResource(
 )
 
 @Composable
-private fun appVersion(): String {
+internal fun appVersion(): String {
     val context = LocalContext.current
     return remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"

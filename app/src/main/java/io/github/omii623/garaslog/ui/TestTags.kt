@@ -80,12 +80,18 @@ object TestTags {
     const val SETTINGS_SCRAMBLED = "settings_scrambled_keypad"
     const val SETTINGS_RESET_ALL = "settings_reset_all"
     const val SETTINGS_QUICK_ENTRY = "settings_quick_entry"
+    const val SETTINGS_ABOUT = "settings_about"
     const val QUICK_SETTINGS_PIN = "quick_settings_pin"
 
     const val WIDGET_CONFIG_DONE = "widget_config_done"
     fun widgetAccount(type: String) = "widget_account_$type"
     fun placedWidget(id: Int) = "placed_widget_$id"
     fun quickAddWidget(key: String) = "quick_add_widget_$key"
+
+    // Névjegy
+    const val ABOUT_LICENSE = "about_license"
+    const val ABOUT_SOURCE = "about_source"
+    const val LICENSE_TEXT = "license_text"
 
     // PIN beállítása / módosítása / kikapcsolása
     const val PIN_SETUP_SCREEN = "pin_setup_screen"

@@ -779,4 +779,15 @@
     <string name="widget_expense_income_label">Kiadás és bevétel</string>
     <string name="widget_expense_description">Új kiadás felvétele egy koppintással</string>
     <string name="widget_expense_income_description">Új kiadás vagy bevétel felvétele egy koppintással</string>
+
+    <!-- Névjegy -->
+    <string name="set_section_about">NÉVJEGY</string>
+    <string name="set_about">Névjegy és licenc</string>
+    <string name="about_title">Névjegy</string>
+    <string name="about_version">Verzió: %1$s</string>
+    <string name="about_copyright">Copyright © 2026 omii623</string>
+    <string name="about_free_software">Szabad szoftver: a GNU General Public License 3-as vagy bármely későbbi verziója szerint terjeszthető és módosítható. Garancia nincs hozzá.</string>
+    <string name="about_license">Licenc</string>
+    <string name="about_source">Forráskód</string>
+    <string name="about_link_failed">Nem nyitható meg böngésző. A cím: %1$s</string>
 </resources>
