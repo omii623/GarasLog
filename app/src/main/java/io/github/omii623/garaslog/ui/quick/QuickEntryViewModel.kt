@@ -43,21 +43,27 @@ data class QuickEntryUiState(
     /** Előjel és pénznemjel is benne van, pl. „−2 490 Ft”. */
     val amountText: String = "",
     val hasAmount: Boolean = false,
-    /** Amennyi rögzül, ha a beírt tizedes miatt kerekíteni kell (pl. forintnál); különben `null`. */
-    val roundedText: String? = null,
     val account: AccountOption? = null,
     val accounts: List<AccountOption> = emptyList(),
     /** `null`: a mai nap (a mentés pillanatában dől el). */
     val date: LocalDate? = null,
     val categories: List<CategoryOption> = emptyList(),
     val selectedCategoryId: Long? = null,
+    /** A kijelölt kategória alkategóriái; kategória nélkül üres. */
+    val subcategories: List<SubcategoryOption> = emptyList(),
+    val selectedSubcategoryId: Long? = null,
     val isSaving: Boolean = false,
-    /** A mentés, visszavonás vagy alkategória-váltás hibára futott. */
+    /** A mentés vagy a visszavonás hibára futott. */
     val failed: Boolean = false,
+    /** A Mentés gombra koppintva hiányzott valami; a következő módosításig látszik. */
+    val missing: QuickMissing? = null,
     val saved: SavedQuickEntry? = null,
 ) {
     val canSave: Boolean get() = hasAmount && selectedCategoryId != null && !isSaving
 }
+
+/** Mi hiányzott a mentéshez. */
+enum class QuickMissing { AMOUNT, CATEGORY, BOTH }
 
 /** Az éppen felvett tétel: a „Mentve” kártya tartalma. */
 data class SavedQuickEntry(
@@ -68,8 +74,7 @@ data class SavedQuickEntry(
     val accountName: String,
     /** `null`: a mai nap. */
     val date: LocalDate?,
-    val subcategories: List<SubcategoryOption>,
-    val selectedSubcategoryId: Long? = null,
+    val subcategoryName: String? = null,
 )
 
 /**
@@ -96,8 +101,10 @@ class QuickEntryViewModel(
         val accountId: Long? = null,
         val date: LocalDate? = null,
         val categoryId: Long? = null,
+        val subcategoryId: Long? = null,
         val isSaving: Boolean = false,
         val failed: Boolean = false,
+        val missing: QuickMissing? = null,
         val saved: SavedQuickEntry? = null,
     )
 
@@ -108,7 +115,9 @@ class QuickEntryViewModel(
         val categories: List<CategoryEntity>,
         val subcategories: List<SubcategoryEntity>,
         val preferred: PreferredAccounts,
-    )
+    ) {
+        fun subcategoriesOf(categoryId: Long?) = subcategories.filter { it.categoryId == categoryId }.map { SubcategoryOption(it.id, it.name) }
+    }
 
     private data class PreferredAccounts(val default: Long?, val widgets: Map<WidgetButton, Long>)
 
@@ -162,21 +171,21 @@ class QuickEntryViewModel(
 
     fun onDate(date: LocalDate) = edit { it.copy(date = date.takeIf { d -> d != today() }) }
 
-    /**
-     * Ha már van összeg, és még nem volt kategória, azonnal ment. Már kijelölt kategóriánál csak cserél (ilyenkor a
-     * Mentés gomb látszik aktívnak, az a lezárás).
-     */
-    fun onCategory(id: Long) {
-        val hadCategory = input.value.categoryId != null
-        edit { it.copy(categoryId = id) }
-        if (!hadCategory) save()
-    }
+    /** Csak kijelöl: menteni mindig a Mentés gomb ment. */
+    fun onCategory(id: Long) = edit { if (it.categoryId == id) it else it.copy(categoryId = id, subcategoryId = null) }
 
+    fun onClearCategory() = edit { it.copy(categoryId = null, subcategoryId = null) }
+
+    /** A Mentés gomb: ha nincs összeg vagy kategória, kiírja, mi hiányzik. */
     fun save() {
         val (_, data) = snapshot.value
         val current = input.value
         if (data == null || current.isSaving || current.saved != null) return
-        val draft = draft(current, data) ?: return
+        val draft = draft(current, data)
+        if (draft == null) {
+            input.update { it.copy(missing = missing(current, data), failed = false) }
+            return
+        }
         input.update { it.copy(isSaving = true, failed = false) }
         attempt {
             val id = transactionRepository.saveIncomeOrExpense(draft)
@@ -185,23 +194,18 @@ class QuickEntryViewModel(
     }
 
     /** Újra koppintva a kijelölt alkategóriára: kijelölés megszüntetése. */
-    fun onSubcategory(id: Long) = withSaved { saved ->
-        val selected = transactionRepository.toggleSubcategory(saved.id, id)
-        input.update { it.copy(saved = saved.copy(selectedSubcategoryId = selected)) }
-    }
+    fun onSubcategory(id: Long) = edit { it.copy(subcategoryId = id.takeIf { new -> new != it.subcategoryId }) }
 
-    /** A tétel törlődik, a beírt összeg marad: egy félrekoppintott kategória így egy mozdulattal javítható. */
-    fun undo() = withSaved { saved ->
-        transactionRepository.delete(saved.id)
-        input.update { it.copy(saved = null, categoryId = null) }
-    }
-
-    private fun withSaved(action: suspend (SavedQuickEntry) -> Unit) {
+    /** A tétel törlődik, de minden kitöltve marad: egy elírás így egy mozdulattal javítható. */
+    fun undo() {
         val current = input.value
         val saved = current.saved
         if (saved == null || current.isSaving) return
         input.update { it.copy(isSaving = true, failed = false) }
-        attempt { action(saved) }
+        attempt {
+            transactionRepository.delete(saved.id)
+            input.update { it.copy(saved = null) }
+        }
     }
 
     private fun attempt(action: suspend () -> Unit) {
@@ -220,7 +224,7 @@ class QuickEntryViewModel(
     }
 
     /** Mentés közben és után az űrlap nem módosítható (a mentett kártya mögött sem). */
-    private fun edit(change: (Input) -> Input) = input.update { if (it.isSaving || it.saved != null) it else change(it).copy(failed = false) }
+    private fun edit(change: (Input) -> Input) = input.update { if (it.isSaving || it.saved != null) it else change(it).copy(failed = false, missing = null) }
 
     private fun editAmount(change: (QuickAmount) -> QuickAmount) {
         val data = snapshot.value.data ?: return
@@ -240,6 +244,17 @@ class QuickEntryViewModel(
         return if (amount.decimals == decimals) amount else amount.withDecimals(decimals)
     }
 
+    private fun missing(input: Input, data: Data): QuickMissing? {
+        val noAmount = input.amountFor(data).minor == null
+        val noCategory = data.categories.none { it.id == input.categoryId }
+        return when {
+            noAmount && noCategory -> QuickMissing.BOTH
+            noAmount -> QuickMissing.AMOUNT
+            noCategory -> QuickMissing.CATEGORY
+            else -> null
+        }
+    }
+
     private fun draft(input: Input, data: Data): TransactionEntity? {
         val account = input.account(data)
         val minor = input.amountFor(data).minor
@@ -253,6 +268,7 @@ class QuickEntryViewModel(
             accountId = account.id,
             accountAmountMinor = minor,
             categoryId = category.id,
+            subcategoryId = data.subcategoriesOf(category.id).firstOrNull { it.id == input.subcategoryId }?.id,
         )
     }
 
@@ -265,7 +281,7 @@ class QuickEntryViewModel(
             categoryName = data.categories.first { it.id == draft.categoryId }.name,
             accountName = data.accounts.first { it.id == draft.accountId }.name,
             date = input.date,
-            subcategories = data.subcategories.filter { it.categoryId == draft.categoryId }.map { SubcategoryOption(it.id, it.name) },
+            subcategoryName = data.subcategories.firstOrNull { it.id == draft.subcategoryId }?.name,
         )
     }
 
@@ -295,14 +311,16 @@ class QuickEntryViewModel(
             isLoading = false,
             amountText = "$sign${amount.display()}\u00A0${currency.symbol}",
             hasAmount = hasAmount,
-            roundedText = amount.minor?.takeIf { amount.isRounded }?.let { MoneyFormatter.format(it, currency) },
             account = account.toOption(),
             accounts = data.accounts.map { it.toOption() },
             date = input.date,
             categories = data.categories.map { CategoryOption(it.id, it.name, it.color, it.icon) },
             selectedCategoryId = input.categoryId,
+            subcategories = data.subcategoriesOf(input.categoryId),
+            selectedSubcategoryId = input.subcategoryId,
             isSaving = input.isSaving,
             failed = input.failed,
+            missing = input.missing,
             saved = input.saved,
         )
     }

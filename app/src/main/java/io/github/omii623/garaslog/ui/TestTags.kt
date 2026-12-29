@@ -35,6 +35,8 @@ object TestTags {
     const val QUICK_ACCOUNT = "quick_account"
     const val QUICK_DATE = "quick_date"
     const val QUICK_BACKSPACE = "quick_backspace"
+    const val QUICK_SELECTED_CATEGORY = "quick_selected_category"
+    const val QUICK_ERROR = "quick_error"
     const val QUICK_SAVE = "quick_save"
     const val QUICK_CLOSE = "quick_close"
     const val QUICK_SCRIM = "quick_scrim"

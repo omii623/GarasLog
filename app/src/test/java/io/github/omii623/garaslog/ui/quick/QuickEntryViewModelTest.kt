@@ -41,10 +41,15 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
 
     private suspend fun stored(id: Long): TransactionEntity = checkNotNull(transactions.get(id))
 
-    @Test fun `összeg után a kategória azonnal ment`() = runBlocking {
+    @Test fun `kitöltve sem ment magától, csak a Mentés gombra`() = runBlocking {
+        val leisure = db.categoryDao().insert(CategoryEntity(name = "Szórakozás", type = CategoryType.EXPENSE, icon = "fun", color = 0))
         val vm = open()
+        vm.uiState.await { it.categories.size == 2 }
         vm.type("2490")
-        vm.onCategory(food)
+        vm.onCategory(leisure)
+        assertNull(vm.uiState.await { it.canSave }.saved)
+        assertTrue(rows(cash).isEmpty())
+        vm.save()
         val saved = vm.awaitSaved()
         val tx = stored(saved.id)
         assertEquals(TransactionType.EXPENSE, tx.type)
@@ -52,11 +57,67 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
         assertEquals(2_490L, tx.accountAmountMinor)
         assertEquals(cash, tx.accountId)
         assertEquals("HUF", tx.currencyCode)
-        assertEquals(food, tx.categoryId)
+        assertEquals(leisure, tx.categoryId)
         assertNull(tx.subcategoryId)
         assertEquals(today, tx.date)
         assertEquals("−2\u00A0490\u00A0Ft", saved.amountText)
         assertEquals(84_300L - 2_490, balance(cash))
+    }
+
+    @Test fun `alkategória - a kategória után jön, és a Mentés gombra kerül a tételbe`() = runBlocking {
+        val vm = open()
+        vm.type("2490")
+        assertTrue(vm.uiState.value.subcategories.isEmpty())
+        vm.onCategory(food)
+        val state = vm.uiState.await { it.subcategories.isNotEmpty() }
+        assertEquals(listOf("Piac"), state.subcategories.map { it.name })
+        vm.onSubcategory(market)
+        assertNull(vm.uiState.await { it.selectedSubcategoryId == market }.saved)
+        assertTrue(rows(cash).isEmpty())
+        vm.save()
+        val saved = vm.awaitSaved()
+        assertEquals("Piac", saved.subcategoryName)
+        assertEquals(market, stored(saved.id).subcategoryId)
+        assertEquals(food, stored(saved.id).categoryId)
+    }
+
+    @Test fun `alkategória összeg előtt - csak kijelöl, újra koppintva törli`() = runBlocking {
+        val vm = open()
+        vm.onCategory(food)
+        vm.onSubcategory(market)
+        assertNull(vm.uiState.await { it.selectedSubcategoryId == market }.missing)
+        vm.onSubcategory(market)
+        vm.uiState.await { it.selectedSubcategoryId == null }
+        vm.type("890")
+        vm.save()
+        assertNull(stored(vm.awaitSaved().id).subcategoryId)
+    }
+
+    @Test fun `a kategória elengedése után újra lehet választani, az összeg marad`() = runBlocking {
+        val vm = open()
+        vm.type("890")
+        vm.onCategory(food)
+        vm.uiState.await { it.selectedCategoryId == food }
+        vm.onClearCategory()
+        val state = vm.uiState.await { it.selectedCategoryId == null }
+        assertTrue(state.subcategories.isEmpty())
+        assertEquals("−890\u00A0Ft", state.amountText)
+        vm.onCategory(food)
+        vm.onSubcategory(market)
+        vm.save()
+        assertEquals(890L, stored(vm.awaitSaved().id).amountMinor)
+    }
+
+    @Test fun `másik kategóriánál az alkategória törlődik`() = runBlocking {
+        val leisure = db.categoryDao().insert(CategoryEntity(name = "Szórakozás", type = CategoryType.EXPENSE, icon = "fun", color = 0))
+        val vm = open()
+        vm.uiState.await { it.categories.size == 2 }
+        vm.onCategory(food)
+        vm.onSubcategory(market)
+        vm.onCategory(leisure)
+        val state = vm.uiState.await { it.selectedCategoryId == leisure }
+        assertNull(state.selectedSubcategoryId)
+        assertTrue(state.subcategories.isEmpty())
     }
 
     @Test fun `kategória előbb - csak a Mentés gomb ment`() = runBlocking {
@@ -108,65 +169,27 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
         assertEquals(listOf("Fizetés"), vm.uiState.value.categories.map { it.name })
         vm.type("1000")
         vm.onCategory(salary)
+        vm.save()
         val saved = vm.awaitSaved()
         assertEquals(TransactionType.INCOME, stored(saved.id).type)
         assertEquals("+1\u00A0000\u00A0Ft", saved.amountText)
         assertEquals(85_300L, balance(cash))
     }
 
-    @Test fun `alkategória utólag, újra koppintva törlődik`() = runBlocking {
-        val vm = open()
-        vm.type("300")
-        vm.onCategory(food)
-        val saved = vm.awaitSaved()
-        assertEquals(listOf("Piac"), saved.subcategories.map { it.name })
-        vm.onSubcategory(market)
-        vm.uiState.await { it.saved?.selectedSubcategoryId == market && !it.isSaving }
-        assertEquals(market, stored(saved.id).subcategoryId)
-        vm.onSubcategory(market)
-        vm.uiState.await { it.saved?.selectedSubcategoryId == null && !it.isSaving }
-        assertNull(stored(saved.id).subcategoryId)
-        assertEquals(1, rows(cash).size)
-    }
-
-    @Test fun `alkategória választása nem írja vissza a közben máshol módosított összeget`() = runBlocking {
-        val vm = open()
-        vm.type("300")
-        vm.onCategory(food)
-        val id = vm.awaitSaved().id
-        transactions.updateIncomeOrExpense(id, stored(id).copy(amountMinor = 999, accountAmountMinor = 999, note = "piac"))
-        vm.onSubcategory(market)
-        vm.uiState.await { it.saved?.selectedSubcategoryId == market && !it.isSaving }
-        assertEquals(999L, stored(id).amountMinor)
-        assertEquals("piac", stored(id).note)
-        assertEquals(market, stored(id).subcategoryId)
-    }
-
-    @Test fun `közben más kategóriába tett tétel nem kap idegen alkategóriát`() = runBlocking {
-        val leisure = db.categoryDao().insert(CategoryEntity(name = "Szórakozás", type = CategoryType.EXPENSE, icon = "fun", color = 0))
-        val vm = open()
-        vm.type("300")
-        vm.onCategory(food)
-        val id = vm.awaitSaved().id
-        transactions.updateIncomeOrExpense(id, stored(id).copy(categoryId = leisure))
-        vm.onSubcategory(market)
-        assertTrue(vm.uiState.await { it.failed }.saved != null)
-        assertNull(stored(id).subcategoryId)
-    }
-
-    @Test fun `visszavonás törli a tételt, az összeg marad`() = runBlocking {
+    @Test fun `visszavonás törli a tételt, a kitöltött adatok maradnak`() = runBlocking {
         val earlier = expense(1_000)
         val vm = open()
         vm.type("300")
         vm.onCategory(food)
+        vm.save()
         val id = vm.awaitSaved().id
         vm.undo()
         val state = vm.uiState.await { it.saved == null && !it.isSaving }
         assertNull(transactions.get(id))
         assertNotNull(transactions.get(earlier))
         assertEquals("−300\u00A0Ft", state.amountText)
-        assertNull(state.selectedCategoryId)
-        vm.onCategory(food)
+        assertEquals(food, state.selectedCategoryId)
+        vm.save()
         assertEquals(300L, stored(vm.awaitSaved().id).amountMinor)
     }
 
@@ -178,6 +201,7 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
         vm.onDigits("5")
         vm.uiState.await { it.amountText == "−12,5\u00A0€" }
         vm.onCategory(food)
+        vm.save()
         val tx = stored(vm.awaitSaved().id)
         assertEquals(1_250L, tx.amountMinor)
         assertEquals("EUR", tx.currencyCode)
@@ -192,8 +216,9 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
         vm.onComma()
         vm.onDigits("50")
         vm.onAccount(bank)
-        assertEquals("13\u00A0Ft", vm.uiState.await { it.amountText == "−12,50\u00A0Ft" }.roundedText)
+        vm.uiState.await { it.amountText == "−12,50\u00A0Ft" }
         vm.onCategory(food)
+        vm.save()
         val saved = vm.awaitSaved()
         assertEquals("−13\u00A0Ft", saved.amountText)
         val tx = stored(saved.id)
@@ -214,6 +239,7 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
         assertEquals(bank, vm.uiState.value.account?.id)
         vm.type("500")
         vm.onCategory(food)
+        vm.save()
         assertEquals(bank, stored(vm.awaitSaved().id).accountId)
     }
 
@@ -222,6 +248,29 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
         widgetAccounts.value = mapOf(WidgetButton(7, TransactionType.EXPENSE) to bank)
         assertEquals(cash, open(widgetId = 8).uiState.value.account?.id)
         assertEquals(cash, open().uiState.value.account?.id)
+    }
+
+    @Test fun `hiányos mentésnél kiírja, mi hiányzik, a következő koppintásig`() = runBlocking {
+        val vm = open()
+        vm.save()
+        assertEquals(QuickMissing.BOTH, vm.uiState.await { it.missing != null }.missing)
+        vm.onDigits("5")
+        assertNull(vm.uiState.await { it.hasAmount }.missing)
+        vm.save()
+        assertEquals(QuickMissing.CATEGORY, vm.uiState.await { it.missing != null }.missing)
+        vm.onCategory(food)
+        vm.save()
+        assertNull(vm.awaitSaved().subcategoryName)
+        assertNull(vm.uiState.value.missing)
+    }
+
+    @Test fun `előbb a kategória - ez még nem hiba, csak a Mentés gombnál`() = runBlocking {
+        val vm = open()
+        vm.onCategory(food)
+        assertNull(vm.uiState.await { it.selectedCategoryId == food }.missing)
+        vm.save()
+        assertEquals(QuickMissing.AMOUNT, vm.uiState.await { it.missing != null }.missing)
+        assertNull(vm.uiState.value.saved)
     }
 
     @Test fun `a widget két gombja a saját számlájával nyílik`() = runBlocking {
@@ -249,6 +298,7 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
         vm.type("100")
         now = today.plusDays(1)
         vm.onCategory(food)
+        vm.save()
         assertEquals(today.plusDays(1), stored(vm.awaitSaved().id).date)
 
         vm.start(TransactionType.EXPENSE)
@@ -256,6 +306,7 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
         vm.onDate(today.minusDays(3))
         vm.type("100")
         vm.onCategory(food)
+        vm.save()
         assertEquals(today.minusDays(3), stored(vm.awaitSaved().id).date)
     }
 
@@ -264,6 +315,7 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
         val vm = open()
         vm.type("450")
         vm.onCategory(food)
+        vm.save()
         val state = vm.uiState.await { it.failed }
         assertNull(state.saved)
         assertEquals("−450\u00A0Ft", state.amountText)

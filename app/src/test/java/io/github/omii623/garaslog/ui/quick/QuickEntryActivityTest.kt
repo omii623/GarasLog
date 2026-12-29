@@ -58,6 +58,7 @@ class QuickEntryActivityTest {
             compose.onNodeWithTag(TestTags.quickKey("000")).performClick()
             compose.waitUntilAtLeastOneExists(hasText("+5\u00A0000\u00A0Ft"), TIMEOUT)
             compose.onNodeWithText("Fizetés").performClick()
+            compose.onNodeWithTag(TestTags.QUICK_SAVE).performClick()
             compose.waitUntilAtLeastOneExists(hasTestTag(TestTags.QUICK_SAVED), TIMEOUT)
 
             val saved = runBlocking { app.container.transactionRepository.observeRecent(5).first() }.single()

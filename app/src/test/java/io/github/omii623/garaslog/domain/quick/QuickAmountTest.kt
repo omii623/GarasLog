@@ -1,9 +1,7 @@
 package io.github.omii623.garaslog.domain.quick
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QuickAmountTest {
@@ -34,15 +32,7 @@ class QuickAmountTest {
         val up = typed(0, "1", "2", "3", "4", ",", "5")
         assertEquals("1\u00A0234,5", up.display())
         assertEquals(1_235L, up.minor)
-        assertTrue(up.isRounded)
         assertEquals(1_234L, typed(0, "1", "2", "3", "4", ",", "4", "9").minor)
-    }
-
-    @Test fun `ha nincs mit kerekíteni, nem jelez kerekítést`() {
-        assertFalse(typed(0, "1", "2").isRounded)
-        assertFalse(typed(0, "1", "2", ",").isRounded)
-        assertFalse(typed(0, "1", "2", ",", "00").isRounded)
-        assertFalse(typed(2, "1", "2", ",", "5", "5").isRounded)
     }
 
     @Test fun `fél forint alatt nincs összeg`() = assertNull(typed(0, ",", "4").minor)

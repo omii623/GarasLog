@@ -1,28 +1,22 @@
 package io.github.omii623.garaslog.domain.quick
 
-import java.math.BigDecimal
 import java.math.RoundingMode
 
 /**
  * A gyors rögzítés saját billentyűzetén beírt összeg. A [text] mindig szabályos: nincs vezető nulla, legfeljebb egy
  * tizedesvessző, és korlátozott számú tizedesjegy; a hibás billentyűnek egyszerűen nincs hatása.
  *
- * Tizedes nélküli pénznemnél (forint) is beírható két tizedes: a [minor] egészre kerekít, és az [isRounded] jelzi, hogy a
- * rögzített összeg más lesz, mint a beírt.
+ * Tizedes nélküli pénznemnél (forint) is beírható két tizedes: a [minor] egészre kerekít.
  */
 data class QuickAmount(val decimals: Int, val text: String = "") {
-
-    private val exact: BigDecimal get() = text.removeSuffix(COMMA).replace(COMMA, ".").toBigDecimalOrNull() ?: BigDecimal.ZERO
-
-    private val rounded: BigDecimal get() = exact.setScale(decimals, RoundingMode.HALF_UP)
 
     private val typedDecimals: Int get() = maxOf(decimals, MIN_TYPED_DECIMALS)
 
     /** Legkisebb egységben, a pénznem tizedeseire kerekítve; `null`, ha még nincs pozitív összeg. */
-    val minor: Long? get() = rounded.movePointRight(decimals).longValueExact().takeIf { it > 0 }
-
-    /** A [minor] nem pontosan a beírt összeg. */
-    val isRounded: Boolean get() = rounded.compareTo(exact) != 0
+    val minor: Long? get() {
+        val typed = text.removeSuffix(COMMA).replace(COMMA, ".").toBigDecimalOrNull() ?: return null
+        return typed.setScale(decimals, RoundingMode.HALF_UP).movePointRight(decimals).longValueExact().takeIf { it > 0 }
+    }
 
     /** Számjegyek: „7”, „00” vagy „000”. Ami nem fér el (hossz, tizedesjegyek), kimarad. */
     fun digits(digits: String): QuickAmount = digits.fold(this) { amount, digit -> amount.digit(digit) }

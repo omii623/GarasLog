@@ -10,6 +10,8 @@ data class QuickEntryActions(
     val onAccount: (Long) -> Unit = {},
     val onDate: (LocalDate) -> Unit = {},
     val onCategory: (Long) -> Unit = {},
+    /** A kiválasztott kategória elengedése: visszajön az összes. */
+    val onClearCategory: () -> Unit = {},
     val onSave: () -> Unit = {},
     val onSubcategory: (Long) -> Unit = {},
     val onUndo: () -> Unit = {},

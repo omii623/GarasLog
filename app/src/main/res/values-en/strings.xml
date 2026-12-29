@@ -742,11 +742,10 @@
     <string name="quick_close">Close</string>
     <string name="quick_today">Today</string>
     <string name="quick_backspace">Delete last digit</string>
-    <string name="quick_hint_start">Amount and category, in any order</string>
-    <string name="quick_hint_category">Tap a category to save</string>
-    <string name="quick_hint_amount">Enter the amount</string>
-    <string name="quick_hint_rounded">Will be saved rounded: %1$s</string>
-    <string name="quick_hint_save">Tap Save</string>
+    <string name="quick_change_category">Change category</string>
+    <string name="quick_missing_amount">Enter an amount</string>
+    <string name="quick_missing_category">Choose a category</string>
+    <string name="quick_missing_both">Enter an amount and choose a category</string>
     <string name="quick_no_account">You have no active account. Add one in the app on the Accounts page.</string>
     <string name="quick_failed">That did not work. Please try again.</string>
     <string name="quick_saved">Saved: %1$s</string>

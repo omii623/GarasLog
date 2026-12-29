@@ -56,7 +56,9 @@ class QuickEntryScreenshotTest {
 
     @Test fun `beírt összeg sötét témában`() = capture("gyors_osszeg_sotet", ThemeMode.DARK) { QuickEntryScreen(QuickSamples.amount, QuickEntryActions()) }
 
-    @Test fun `forint tizedessel, a kerekítés kiírva`() = capture("gyors_kerekites") { QuickEntryScreen(QuickSamples.rounded, QuickEntryActions()) }
+    @Test fun `négy kategória egy sorban`() = capture("gyors_negy_kategoria") { QuickEntryScreen(QuickSamples.incomeFour, QuickEntryActions()) }
+
+    @Test fun `mentés kategória nélkül`() = capture("gyors_hianyzo_kategoria") { QuickEntryScreen(QuickSamples.missingCategory, QuickEntryActions()) }
 
     @Test fun `bevétel kevés kategóriával`() = capture("gyors_bevetel") { QuickEntryScreen(QuickSamples.income, QuickEntryActions()) }
 
@@ -66,6 +68,22 @@ class QuickEntryScreenshotTest {
     @Config(qualifiers = "hu-rHU-w320dp-h568dp-xhdpi")
     fun `kis telefonon nagy betűvel is minden elfér`() = capture("gyors_kis_telefon_nagy_betu", fontScale = 1.5f) {
         QuickEntryScreen(QuickSamples.amount, QuickEntryActions())
+    }
+
+    @Test fun `sok alkategória oldalra görgethető`() = capture("gyors_sok_alkategoria") {
+        QuickEntryScreen(QuickSamples.manySubcategories, QuickEntryActions())
+    }
+
+    @Test fun `alkategória nélküli kategória kijelölve`() = capture("gyors_alkategoria_nelkul") {
+        QuickEntryScreen(QuickSamples.noSubcategories, QuickEntryActions())
+    }
+
+    @Test fun `alkategóriák a kategória után`() = capture("gyors_alkategoria") { QuickEntryScreen(QuickSamples.withSubcategories, QuickEntryActions()) }
+
+    @Test
+    @Config(qualifiers = "hu-rHU-w320dp-h568dp-xhdpi")
+    fun `kis telefonon nagy betűvel az alkategóriák`() = capture("gyors_kis_telefon_alkategoria", fontScale = 1.5f) {
+        QuickEntryScreen(QuickSamples.withSubcategories, QuickEntryActions())
     }
 
     @Test fun `mentve kártya`() = capture("gyors_mentve") { QuickEntryScreen(QuickSamples.saved, QuickEntryActions()) }

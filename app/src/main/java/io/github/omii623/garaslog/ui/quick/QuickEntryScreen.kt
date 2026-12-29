@@ -57,6 +57,7 @@ import io.github.omii623.garaslog.ui.components.formatDate
 import io.github.omii623.garaslog.ui.theme.CashTheme
 import io.github.omii623.garaslog.ui.transaction.AccountOption
 import io.github.omii623.garaslog.ui.transaction.CategoryRows
+import io.github.omii623.garaslog.ui.transaction.categoryRowCount
 import java.time.LocalDate
 
 private const val SCRIM_ALPHA = 0.5f
@@ -136,6 +137,7 @@ private fun ColumnScope.EntryForm(state: QuickEntryUiState, actions: QuickEntryA
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(TestTags.QUICK_AMOUNT)
             .semantics { liveRegion = LiveRegionMode.Polite },
     )
+    EntryError(state)
     Column(
         Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -145,11 +147,16 @@ private fun ColumnScope.EntryForm(state: QuickEntryUiState, actions: QuickEntryA
             AccountChip(state, actions.onAccount, Modifier.weight(1f, fill = false))
             DateChip(state.date, actions.onDate)
         }
-        Hint(state)
-        CategoryRows(state.categories, state.selectedCategoryId, accent, actions.onCategory)
+        val selected = state.categories.firstOrNull { it.id == state.selectedCategoryId }
+        if (selected == null) {
+            CategoryRows(state.categories, null, accent, actions.onCategory)
+        } else {
+            QuickSelectedCategory(selected, categoryRowCount(state.categories.size), state, accent, actions)
+        }
     }
     QuickKeypad(
-        canSave = state.canSave,
+        ready = state.canSave,
+        saving = state.isSaving,
         accent = accent,
         keyHeight = if (lowWindow) 44.dp else 52.dp,
         actions = actions,
@@ -204,20 +211,22 @@ private fun DateChip(date: LocalDate?, onSelect: (LocalDate) -> Unit) {
     }
 }
 
+/** Szöveg csak hibánál van: ha a mentés nem sikerült, vagy hiányzott hozzá valami. */
 @Composable
-private fun Hint(state: QuickEntryUiState) {
+private fun EntryError(state: QuickEntryUiState) {
     val text = when {
         state.failed -> R.string.quick_failed
-        state.hasAmount && state.selectedCategoryId == null -> R.string.quick_hint_category
-        state.selectedCategoryId != null && !state.hasAmount -> R.string.quick_hint_amount
-        state.selectedCategoryId != null -> R.string.quick_hint_save
-        else -> R.string.quick_hint_start
+        state.missing == QuickMissing.AMOUNT -> R.string.quick_missing_amount
+        state.missing == QuickMissing.CATEGORY -> R.string.quick_missing_category
+        state.missing == QuickMissing.BOTH -> R.string.quick_missing_both
+        else -> return
     }
     Text(
-        if (!state.failed && state.roundedText != null) stringResource(R.string.quick_hint_rounded, state.roundedText) else stringResource(text),
-        style = MaterialTheme.typography.bodySmall,
-        color = if (state.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        stringResource(text),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
         textAlign = TextAlign.Center,
-        modifier = Modifier.padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 4.dp).testTag(TestTags.QUICK_ERROR)
+            .semantics { liveRegion = LiveRegionMode.Polite },
     )
 }

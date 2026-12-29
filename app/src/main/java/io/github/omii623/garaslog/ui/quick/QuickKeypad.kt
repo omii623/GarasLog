@@ -38,7 +38,8 @@ private const val COMMA = ","
 /** A gyors rögzítés billentyűzete: számok, „00” és „000”, törlés, tizedesvessző és Mentés. Minden pénznemnél ugyanaz. */
 @Composable
 fun QuickKeypad(
-    canSave: Boolean,
+    ready: Boolean,
+    saving: Boolean,
     accent: Color,
     keyHeight: Dp,
     actions: QuickEntryActions,
@@ -72,7 +73,7 @@ fun QuickKeypad(
                 }
             }
             NumberKey(COMMA, Modifier.fillMaxWidth().height(keyHeight), actions.onComma)
-            SaveKey(canSave, accent, Modifier.fillMaxWidth().height(keyHeight * 2 + KeyGap), actions.onSave)
+            SaveKey(ready, saving, accent, Modifier.fillMaxWidth().height(keyHeight * 2 + KeyGap), actions.onSave)
         }
     }
 }
@@ -84,15 +85,16 @@ private fun NumberKey(label: String, modifier: Modifier, onClick: () -> Unit) {
     }
 }
 
+/** Hiányos tételnél halványabb, de koppintható: ilyenkor derül ki, mi hiányzik. */
 @Composable
-private fun SaveKey(enabled: Boolean, accent: Color, modifier: Modifier, onClick: () -> Unit) {
+private fun SaveKey(ready: Boolean, saving: Boolean, accent: Color, modifier: Modifier, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        enabled = enabled,
+        enabled = !saving,
         shape = KeyShape,
-        color = if (enabled) accent else Color.Transparent,
-        contentColor = if (enabled) CashTheme.colors.onAccent else MaterialTheme.colorScheme.onSurfaceVariant,
-        border = if (enabled) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = if (ready) accent else Color.Transparent,
+        contentColor = if (ready) CashTheme.colors.onAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+        border = if (ready) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier.testTag(TestTags.QUICK_SAVE),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {

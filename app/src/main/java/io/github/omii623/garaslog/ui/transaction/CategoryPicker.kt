@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -24,9 +25,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.sp
 import io.github.omii623.garaslog.ui.components.CategoryBadge
 import io.github.omii623.garaslog.ui.components.CategorySymbol
 import io.github.omii623.garaslog.ui.theme.CashTheme
@@ -61,31 +65,53 @@ fun CategoryRows(
     onSelect: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val columns = categories.chunked(if (categories.size > FULL_COLUMNS) 2 else 1)
+    val rows = categoryRowCount(categories.size)
+    val columns = categories.chunked(rows)
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        // Ha nem fér ki minden, a következő oszlop széle belóg: ebből látszik, hogy görgethető.
-        val shown = if (columns.size > FULL_COLUMNS) FULL_COLUMNS + PEEK else columns.size.coerceAtLeast(1).toFloat()
-        val tileWidth = (maxWidth - RowsPadding * 2 - TileGap * (columns.size.coerceIn(1, FULL_COLUMNS + 1) - 1)) / shown
+        // Egy sornál minden csempe kifér. Két sornál, ha nem fér ki minden, a következő oszlop széle belóg: ebből látszik, hogy görgethető.
+        val scrolls = rows > 1 && columns.size > FULL_COLUMNS
+        val shown = if (scrolls) FULL_COLUMNS + PEEK else columns.size.coerceAtLeast(1).toFloat()
+        val gaps = if (scrolls) FULL_COLUMNS else (columns.size - 1).coerceAtLeast(0)
+        val fitted = (maxWidth - RowsPadding * 2 - TileGap * gaps) / shown
+        // Nagy betűnél az egy sor is inkább görgethető, mint olvashatatlan.
+        val tileWidth = if (rows == 1) max(fitted, MinSingleRowTile * LocalDensity.current.fontScale) else fitted
         Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = RowsPadding),
             horizontalArrangement = Arrangement.spacedBy(TileGap),
         ) {
             columns.forEach { column ->
                 Column(verticalArrangement = Arrangement.spacedBy(TileGap)) {
-                    column.forEach { cat -> CategoryTile(cat, cat.id == selectedId, accent, { onSelect(cat.id) }, Modifier.width(tileWidth)) }
+                    column.forEach { cat ->
+                        CategoryTile(cat, cat.id == selectedId, accent, { onSelect(cat.id) }, Modifier.width(tileWidth), shrinkName = rows == 1)
+                    }
                 }
             }
         }
     }
 }
 
+/** Hány sorban jelenik meg ennyi kategória a [CategoryRows]-ban. */
+fun categoryRowCount(categories: Int): Int = if (categories > SINGLE_ROW_MAX) 2 else 1
+
+/** Legfeljebb ennyi kategória marad egy sorban. */
+private const val SINGLE_ROW_MAX = 4
+
+/** Két sornál ennyi teljes oszlop látszik. */
 private const val FULL_COLUMNS = 3
 private const val PEEK = 0.4f
 private val RowsPadding = 16.dp
 private val TileGap = 8.dp
+private val MinSingleRowTile = 76.dp
 
 @Composable
-private fun CategoryTile(category: CategoryOption, selected: Boolean, accent: Color, onClick: () -> Unit, modifier: Modifier) {
+private fun CategoryTile(
+    category: CategoryOption,
+    selected: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    shrinkName: Boolean = false,
+) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(10.dp),
@@ -108,6 +134,7 @@ private fun CategoryTile(category: CategoryOption, selected: Boolean, accent: Co
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                autoSize = if (shrinkName) TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp) else null,
                 modifier = Modifier.padding(top = 4.dp),
             )
         }

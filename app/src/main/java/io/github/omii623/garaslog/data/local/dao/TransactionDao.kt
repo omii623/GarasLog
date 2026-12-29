@@ -228,18 +228,6 @@ interface TransactionDao {
         updateExchange(transaction.copy(id = id, createdAt = original.createdAt, balanceCheckId = original.balanceCheckId), detail)
     }
 
-    /**
-     * Csak az alkategória cseréje (a már kijelöltre: törlése), a tétel mostani állapotából; a többi mező nem változik.
-     * Ha a tétel már nincs meg, vagy közben más kategóriába került, 0 sort módosít.
-     */
-    @Query(
-        """
-        UPDATE transactions SET subcategoryId = CASE WHEN subcategoryId = :subcategoryId THEN NULL ELSE :subcategoryId END
-        WHERE id = :id AND categoryId = (SELECT categoryId FROM subcategories WHERE id = :subcategoryId)
-        """
-    )
-    suspend fun toggleSubcategory(id: Long, subcategoryId: Long): Int
-
     /** Váltás mentése egy tranzakcióban: forrás tétel (díjjal együtt) + cél oldal. */
     @Transaction
     suspend fun insertExchange(transaction: TransactionEntity, detail: ExchangeDetailEntity): Long {

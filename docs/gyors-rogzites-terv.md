@@ -13,13 +13,14 @@ Látványterv: [világos](../design/gyors-rogzites/v2/osszes-light.png), [söté
 
 ## Működés
 
-- **Mentés:** ha már van érvényes összeg, a kategóriára koppintás azonnal ment. Ha a kategória volt előbb, a Mentés gomb ment. Kijelölt kategóriát egy másik koppintás csak lecserél, nem ment.
-- **Mentés után:** kártya az alkategóriákkal, Visszavonás és Részletek gombbal. Magától bezárul; az idő a telefon kisegítő beállításait követi. Visszavonás után az ablak a beírt összeggel tér vissza, így a mellényúlás javítható.
+- **Mentés:** mindig a Mentés gomb ment, magától soha, akkor sem, ha már minden ki van töltve. Az összeg és a kategória sorrendje tetszőleges. Kategória választása után a többi kategória helyére az alkategóriák jönnek; a kiválasztott csempéje balra rögzítve marad, rákoppintva visszajön az összes. Alkategóriát választani nem kötelező.
+- **Mentés után:** kártya a rögzített tétellel, Visszavonás és Részletek gombbal; az alkategória itt már nem módosítható. Magától bezárul; az idő a telefon kisegítő beállításait követi. Visszavonás után az ablak kitöltve tér vissza, így a mellényúlás javítható.
 - **Dátum:** ha a felhasználó nem választ, a mentés pillanatának napja (éjfélkor nyitva maradt ablaknál is helyes).
 - **Pénznem:** mindig a számláé, ezért árfolyam nem kell. Más pénznemhez a teljes űrlap való.
 - **Számla:** a beállított alapszámla; ha nincs vagy archiválták, az első aktív.
-- **Tizedesvessző:** minden pénznemnél van. A forintot az app egész számban tárolja, ezért ott a beírt összeg egészre kerekítve rögzül, és az ablak előre kiírja, mennyi.
-- **Kategóriák:** két, oldalra görgethető sorban, a Kategóriák oldal sorrendjében. A típust a gomb dönti el, amelyikről az ablak nyílt; az ablakban nem váltható. A helyük nem változik magától.
+- **Tizedesvessző:** minden pénznemnél van. A forintot az app egész számban tárolja, ezért ott a beírt összeg egészre kerekítve rögzül (a „Mentve” kártyán már a rögzített összeg látszik).
+- **Szöveg az ablakban** csak hibánál van: ha a Mentés gombnál hiányzik az összeg vagy a kategória, vagy a mentés nem sikerült.
+- **Kategóriák:** négyig egy sorban, öttől két, oldalra görgethető sorban, a Kategóriák oldal sorrendjében. A típust a gomb dönti el, amelyikről az ablak nyílt; az ablakban nem váltható. A helyük nem változik magától.
 
 ## PIN-zár
 

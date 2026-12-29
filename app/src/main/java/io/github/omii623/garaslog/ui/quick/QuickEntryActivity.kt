@@ -54,6 +54,7 @@ class QuickEntryActivity : QuickWindowActivity() {
         onAccount = viewModel::onAccount,
         onDate = viewModel::onDate,
         onCategory = viewModel::onCategory,
+        onClearCategory = viewModel::onClearCategory,
         onSave = viewModel::save,
         onSubcategory = viewModel::onSubcategory,
         onUndo = viewModel::undo,

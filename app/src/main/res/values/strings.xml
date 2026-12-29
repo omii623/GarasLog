@@ -743,11 +743,10 @@
     <string name="quick_close">Bezárás</string>
     <string name="quick_today">Ma</string>
     <string name="quick_backspace">Utolsó számjegy törlése</string>
-    <string name="quick_hint_start">Összeg és kategória, bármilyen sorrendben</string>
-    <string name="quick_hint_category">Koppints a kategóriára, és mentve</string>
-    <string name="quick_hint_amount">Írd be az összeget</string>
-    <string name="quick_hint_rounded">Kerekítve rögzül: %1$s</string>
-    <string name="quick_hint_save">Koppints a Mentés gombra</string>
+    <string name="quick_change_category">Másik kategória</string>
+    <string name="quick_missing_amount">Írj be összeget</string>
+    <string name="quick_missing_category">Válassz kategóriát</string>
+    <string name="quick_missing_both">Írj be összeget, és válassz kategóriát</string>
     <string name="quick_no_account">Nincs aktív számlád. Vegyél fel egyet az appban a Számlák oldalon.</string>
     <string name="quick_failed">Nem sikerült. Próbáld újra.</string>
     <string name="quick_saved">Mentve: %1$s</string>

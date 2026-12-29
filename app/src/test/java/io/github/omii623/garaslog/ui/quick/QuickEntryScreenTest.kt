@@ -4,11 +4,11 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -19,6 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.TestTags
 import io.github.omii623.garaslog.ui.theme.CashAppTheme
+import io.github.omii623.garaslog.ui.transaction.categoryRowCount
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -38,6 +39,7 @@ class QuickEntryScreenTest {
         onComma = { calls += "," },
         onBackspace = { calls += "<" },
         onCategory = { calls += "kat$it" },
+        onClearCategory = { calls += "másik" },
         onSave = { calls += "mentés" },
         onSubcategory = { calls += "alkat$it" },
         onUndo = { calls += "vissza" },
@@ -57,18 +59,30 @@ class QuickEntryScreenTest {
         assertEquals(listOf("1", "0", "00", "000", "<", ","), calls)
     }
 
-    @Test fun `kerekítésnél előre látszik, mennyi rögzül`() {
-        show(QuickSamples.rounded)
-        compose.onNodeWithText("Kerekítve rögzül: 1 235 Ft").assertIsDisplayed()
+    @Test fun `szöveg csak hibánál van, és megmondja, mi hiányzik`() {
+        var state by mutableStateOf(QuickSamples.empty)
+        compose.setContent { CashAppTheme { QuickEntryScreen(state, actions) } }
+        listOf(QuickSamples.empty, QuickSamples.amount, QuickSamples.categoryFirst).forEach {
+            state = it
+            compose.onNodeWithTag(TestTags.QUICK_ERROR).assertDoesNotExist()
+        }
+        mapOf(
+            QuickMissing.AMOUNT to "Írj be összeget",
+            QuickMissing.CATEGORY to "Válassz kategóriát",
+            QuickMissing.BOTH to "Írj be összeget, és válassz kategóriát",
+        ).forEach { (missing, text) ->
+            state = QuickSamples.empty.copy(missing = missing)
+            compose.onNodeWithText(text).assertIsDisplayed()
+        }
     }
 
-    @Test fun `a Mentés csak összeggel és kategóriával aktív`() {
-        var state by mutableStateOf(QuickSamples.amount)
+    @Test fun `a Mentés hiányos tételnél is koppintható, mentés közben nem`() {
+        var state by mutableStateOf(QuickSamples.empty)
         compose.setContent { CashAppTheme { QuickEntryScreen(state, actions) } }
-        compose.onNodeWithTag(TestTags.QUICK_SAVE).assertIsNotEnabled()
-        state = QuickSamples.categoryFirst
         compose.onNodeWithTag(TestTags.QUICK_SAVE).assertIsEnabled().performClick()
         assertEquals(listOf("mentés"), calls)
+        state = QuickSamples.categoryFirst.copy(isSaving = true)
+        compose.onNodeWithTag(TestTags.QUICK_SAVE).assertIsNotEnabled()
     }
 
     @Test fun `minden kategória elérhető oldalra görgetve`() {
@@ -77,6 +91,39 @@ class QuickEntryScreenTest {
         compose.onNodeWithText("Utazás").assertIsNotDisplayed()
         compose.onNodeWithText("Utazás").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(listOf("kat10"), calls)
+    }
+
+    @Test fun `alkategória csak a kategória után választható`() {
+        var state by mutableStateOf(QuickSamples.amount)
+        compose.setContent { CashAppTheme { QuickEntryScreen(state, actions) } }
+        compose.onNodeWithText("Étterem").assertDoesNotExist()
+        state = QuickSamples.withSubcategories
+        compose.onNodeWithText("Étterem").performClick()
+        assertEquals(listOf("alkat12"), calls)
+    }
+
+    @Test fun `négy kategóriáig egy sor, öttől kettő`() {
+        assertEquals(listOf(1, 1, 1, 2, 2), listOf(1, 3, 4, 5, 12).map(::categoryRowCount))
+        show(QuickSamples.incomeFour)
+        val tops = QuickSamples.incomeFour.categories.map { compose.onNodeWithText(it.name).assertIsDisplayed().getBoundsInRoot().top }
+        assertEquals(1, tops.distinct().size)
+    }
+
+    @Test fun `választás után csak a kiválasztott kategória marad, rákoppintva visszajön a többi`() {
+        show(QuickSamples.withSubcategories)
+        compose.onNodeWithText("Lakhatás").assertDoesNotExist()
+        compose.onNodeWithText("Élelmiszer").assertIsDisplayed()
+        tap(TestTags.QUICK_SELECTED_CATEGORY)
+        assertEquals(listOf("másik"), calls)
+    }
+
+    @Test fun `sok alkategória - oldalra görgetve mind elérhető, a kategória csempéje közben a helyén marad`() {
+        show(QuickSamples.manySubcategories)
+        compose.onNodeWithText("Kávézó").assertIsNotDisplayed()
+        val before = compose.onNodeWithTag(TestTags.QUICK_SELECTED_CATEGORY).getBoundsInRoot()
+        compose.onNodeWithText("Kávézó").performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(before, compose.onNodeWithTag(TestTags.QUICK_SELECTED_CATEGORY).getBoundsInRoot())
+        assertEquals(listOf("alkat24"), calls)
     }
 
     @Test fun `a cím mutatja a típust, az ablakban nem váltható`() {
@@ -93,23 +140,18 @@ class QuickEntryScreenTest {
         assertEquals(listOf("bezár"), calls)
     }
 
-    @Test fun `Mentve kártya gombjai`() {
+    @Test fun `Mentve kártya - kiírja az alkategóriát, de itt már nem módosítható`() {
         show(QuickSamples.saved)
-        compose.onNodeWithText("Bevásárlás").performClick()
+        compose.onNodeWithText("Élelmiszer · Étterem · Készpénz · Ma").assertIsDisplayed()
+        compose.onNodeWithText("Bevásárlás").assertDoesNotExist()
         tap(TestTags.QUICK_UNDO)
         tap(TestTags.QUICK_DETAILS)
-        assertEquals(listOf("alkat11", "vissza", "részletek42"), calls)
+        assertEquals(listOf("vissza", "részletek42"), calls)
     }
 
-    @Test fun `a kártya magától bezárul, alkategória-választás után újraindul az idő`() {
+    @Test fun `a kártya magától bezárul`() {
         compose.mainClock.autoAdvance = false
-        var state by mutableStateOf(QuickSamples.saved)
-        compose.setContent { CashAppTheme { QuickEntryScreen(state, actions) } }
-        compose.mainClock.advanceTimeBy(SAVED_CARD_MILLIS - 1_000)
-        state = state.copy(saved = state.saved?.copy(selectedSubcategoryId = 11))
-        // Álló óránál az állapotváltás csak így jut el az újrarajzolásig.
-        Snapshot.sendApplyNotifications()
-        compose.mainClock.advanceTimeByFrame()
+        show(QuickSamples.saved)
         compose.mainClock.advanceTimeBy(SAVED_CARD_MILLIS - 1_000)
         assertEquals(emptyList<String>(), calls)
         compose.mainClock.advanceTimeBy(2_000)

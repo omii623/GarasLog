@@ -33,17 +33,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.omii623.garaslog.R
-import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.TestTags
 import io.github.omii623.garaslog.ui.components.formatDate
 import io.github.omii623.garaslog.ui.theme.CashTheme
-import io.github.omii623.garaslog.ui.transaction.SubcategoryChips
 import kotlinx.coroutines.delay
 
 /** Ennyi ideig marad kint a kártya az utolsó koppintás után. */
 internal const val SAVED_CARD_MILLIS = 8_000L
 
-/** „Mentve” kártya: alkategória, visszavonás, részletek. Magától bezárul; hibánál és futó műveletnél marad. */
+/** „Mentve” kártya: mi rögzült, visszavonás, részletek. Magától bezárul; hibánál és futó műveletnél marad. */
 @Composable
 internal fun QuickSavedCard(saved: SavedQuickEntry, isBusy: Boolean, failed: Boolean, actions: QuickEntryActions) {
     // A telefon kisegítő beállítása („műveletre szánt idő”) meghosszabbíthatja.
@@ -67,10 +65,6 @@ internal fun QuickSavedCard(saved: SavedQuickEntry, isBusy: Boolean, failed: Boo
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SavedHeader(saved)
-            if (saved.subcategories.isNotEmpty()) {
-                val accent = if (saved.type == TransactionType.INCOME) CashTheme.colors.income else CashTheme.colors.expense
-                SubcategoryChips(saved.subcategories, saved.selectedSubcategoryId, accent, actions.onSubcategory)
-            }
             if (failed) Text(stringResource(R.string.quick_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = actions.onUndo, enabled = !isBusy, modifier = Modifier.testTag(TestTags.QUICK_UNDO)) {
@@ -96,7 +90,7 @@ private fun SavedHeader(saved: SavedQuickEntry) {
         Column {
             Text(stringResource(R.string.quick_saved, saved.amountText), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                "${saved.categoryName} · ${saved.accountName} · $date",
+                listOfNotNull(saved.categoryName, saved.subcategoryName, saved.accountName, date).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

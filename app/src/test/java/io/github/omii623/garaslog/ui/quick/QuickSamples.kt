@@ -24,12 +24,18 @@ object QuickSamples {
         type = TransactionType.EXPENSE, isLoading = false, amountText = "0 Ft", account = accounts[0], accounts = accounts, categories = categories,
     )
     val amount = empty.copy(amountText = "−2 490 Ft", hasAmount = true)
-    val rounded = empty.copy(amountText = "−1 234,5 Ft", hasAmount = true, roundedText = "1 235 Ft")
-    val categoryFirst = empty.copy(amountText = "−890 Ft", hasAmount = true, selectedCategoryId = 3)
+    val missingCategory = amount.copy(missing = QuickMissing.CATEGORY)
+    private val foodSubcategories = listOf("Bevásárlás", "Étterem", "Rendelés", "Reggeli").mapIndexed { i, name -> SubcategoryOption(11L + i, name) }
+    val withSubcategories = amount.copy(selectedCategoryId = 3, subcategories = foodSubcategories)
+    val manySubcategories = withSubcategories.copy(
+        subcategories = foodSubcategories + listOf("Piac", "Pékség", "Munkahelyi ebéd", "Kávézó").mapIndexed { i, name -> SubcategoryOption(21L + i, name) },
+    )
+    val noSubcategories = empty.copy(selectedCategoryId = 6)
+    val categoryFirst = withSubcategories.copy(amountText = "−890 Ft", selectedSubcategoryId = 12)
     val saved = amount.copy(
         saved = SavedQuickEntry(
             id = 42, type = TransactionType.EXPENSE, amountText = "−2 490 Ft", categoryName = "Élelmiszer", accountName = "Készpénz", date = null,
-            subcategories = listOf("Bevásárlás", "Étterem", "Rendelés", "Reggeli").mapIndexed { i, name -> SubcategoryOption(11L + i, name) },
+            subcategoryName = "Étterem",
         ),
     )
     val income = empty.copy(
@@ -40,4 +46,5 @@ object QuickSamples {
             CategoryOption(23, "Egyéb bevétel", 0xFF66BB6A, "other"),
         ),
     )
+    val incomeFour = income.copy(categories = income.categories + CategoryOption(24, "Ajándék", 0xFF00897B, "gift"))
 }
