@@ -82,6 +82,7 @@ object TestTags {
     const val SETTINGS_QUICK_ENTRY = "settings_quick_entry"
     const val SETTINGS_ABOUT = "settings_about"
     const val QUICK_SETTINGS_PIN = "quick_settings_pin"
+    const val QUICK_SETTINGS_NO_MOTION = "quick_settings_no_motion"
 
     const val WIDGET_CONFIG_DONE = "widget_config_done"
     fun widgetAccount(type: String) = "widget_account_$type"

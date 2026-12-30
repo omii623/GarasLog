@@ -77,6 +77,7 @@ fun QuickSettingsRoute(onBack: () -> Unit, viewModel: QuickSettingsViewModel = v
             onAddWidget = { requestWidget(context, it) },
             onConfigureWidget = { context.startActivity(QuickWidgetConfigActivity.intent(context, it)) },
             onAccount = viewModel::setAccount,
+            onNoMotion = viewModel::setNoMotion,
             onAskPin = viewModel::setAskPin,
         ),
     )
@@ -137,6 +138,12 @@ fun QuickSettingsScreen(state: QuickSettingsUiState, canPinWidget: Boolean, acti
                         hint = stringResource(R.string.quick_set_account_hint),
                     )
                 }
+            }
+            Section(R.string.set_section_appearance) {
+                SwitchRow(
+                    stringResource(R.string.quick_set_no_motion), stringResource(R.string.quick_set_no_motion_hint), state.noMotion, actions.onNoMotion,
+                    Modifier.testTag(TestTags.QUICK_SETTINGS_NO_MOTION),
+                )
             }
             if (state.lockEnabled) {
                 Section(R.string.set_section_security) {

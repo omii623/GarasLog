@@ -763,6 +763,8 @@
     <string name="quick_set_add_manual">Your home screen cannot add widgets from here. Long-press an empty area of the home screen and look for GarasLog among the widgets.</string>
     <string name="quick_set_shortcut_hint">It works without a widget too: long-press the app icon.</string>
     <string name="quick_set_account_hint">The window opens with this account</string>
+    <string name="quick_set_no_motion">No-motion mode</string>
+    <string name="quick_set_no_motion_hint">The window fades in instead of sliding</string>
     <string name="quick_set_pin">Ask for the PIN</string>
     <string name="quick_set_pin_hint">Before quick entry too. When off, only new items can be added; balances are not shown.</string>
     <string name="quick_set_section_placed">ON THE HOME SCREEN</string>

@@ -8,5 +8,6 @@ data class QuickSettingsActions(
     val onAddWidget: (QuickWidget) -> Unit = {},
     val onConfigureWidget: (Int) -> Unit = {},
     val onAccount: (Long) -> Unit = {},
+    val onNoMotion: (Boolean) -> Unit = {},
     val onAskPin: (Boolean) -> Unit = {},
 )

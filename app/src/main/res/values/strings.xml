@@ -764,6 +764,8 @@
     <string name="quick_set_add_manual">A kezdőképernyőd innen nem tud widgetet felvenni. Nyomj hosszan a kezdőképernyő üres részére, és keresd a GarasLogot a widgetek között.</string>
     <string name="quick_set_shortcut_hint">Widget nélkül is megy: nyomj hosszan az app ikonjára.</string>
     <string name="quick_set_account_hint">Ezzel a számlával nyílik meg az ablak</string>
+    <string name="quick_set_no_motion">Animáció nélküli mód</string>
+    <string name="quick_set_no_motion_hint">Csúszás helyett rövid áttűnéssel nyílik az ablak</string>
     <string name="quick_set_pin">PIN kérése</string>
     <string name="quick_set_pin_hint">Gyors rögzítés előtt is. Kikapcsolva csak új tételt lehet felvenni; egyenleg nem látszik.</string>
     <string name="quick_set_section_placed">A KEZDŐKÉPERNYŐN</string>

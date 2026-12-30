@@ -22,6 +22,8 @@ data class QuickSettingsUiState(
     /** A kezdőképernyőn lévő widgetek, a gombjaikhoz választott számlákkal. */
     val placed: List<PlacedWidget> = emptyList(),
     val chosen: Map<WidgetButton, AccountOption> = emptyMap(),
+    /** Az ablak csúszás helyett áttűnéssel nyílik. */
+    val noMotion: Boolean = false,
     /** A PIN sora csak bekapcsolt zárnál látszik. */
     val lockEnabled: Boolean = false,
     val askPin: Boolean = true,
@@ -34,20 +36,24 @@ class QuickSettingsViewModel(
 ) : ViewModel() {
     private data class Widgets(val placed: List<PlacedWidget>, val chosen: Map<WidgetButton, Long>)
 
+    private data class Defaults(val accountId: Long?, val noMotion: Boolean)
+
     private val placed = MutableStateFlow(emptyList<PlacedWidget>())
 
     val uiState: StateFlow<QuickSettingsUiState> = combine(
-        accounts.observeActive(), settings.quickEntryAccountId, security.lockEnabled, security.quickEntryWithoutPin,
+        accounts.observeActive(), combine(settings.quickEntryAccountId, settings.quickNoMotion, ::Defaults),
+        security.lockEnabled, security.quickEntryWithoutPin,
         combine(placed, settings.widgetAccounts.all, ::Widgets),
-    ) { active, accountId, lock, withoutPin, widgets ->
+    ) { active, defaults, lock, withoutPin, widgets ->
         val options = active.map { AccountOption(it.id, it.name, it.currencyCode) }
         QuickSettingsUiState(
             isLoading = false,
             accounts = options,
             // Ugyanaz a szabály, mint az ablakban: archivált vagy törölt alapszámla helyett az első aktív.
-            account = options.firstOrNull { it.id == accountId } ?: options.firstOrNull(),
+            account = options.firstOrNull { it.id == defaults.accountId } ?: options.firstOrNull(),
             placed = widgets.placed,
             chosen = options.chosenFor(widgets.chosen),
+            noMotion = defaults.noMotion,
             lockEnabled = lock,
             askPin = withoutPin != true,
         )
@@ -60,6 +66,10 @@ class QuickSettingsViewModel(
 
     fun setAccount(id: Long) {
         viewModelScope.launch { settings.setQuickEntryAccount(id) }
+    }
+
+    fun setNoMotion(enabled: Boolean) {
+        viewModelScope.launch { settings.setQuickNoMotion(enabled) }
     }
 
     fun setAskPin(ask: Boolean) {
