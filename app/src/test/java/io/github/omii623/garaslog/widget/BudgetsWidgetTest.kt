@@ -3,8 +3,11 @@ package io.github.omii623.garaslog.widget
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Parcelable
+import android.util.SparseArray
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ProgressBar
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.omii623.garaslog.MainActivity
@@ -92,6 +95,22 @@ class BudgetsWidgetTest {
     @Test fun `túllépésnél a szín mellett jel is van`() {
         val rows = rows(large)
         assertEquals(listOf(View.GONE, View.GONE, View.VISIBLE), (0..2).map { rows.getChildAt(it).findViewById<View>(R.id.widget_alert).visibility })
+    }
+
+    /** A kezdőképernyő így építi újra a widgetet, pl. sötét témára váltáskor. A sorok sávjainak közös az azonosítója. */
+    @Test fun `a sávok a kezdőképernyő újraépítése után is a saját értéküket mutatják`() {
+        fun View.bars() = findViewById<ViewGroup>(R.id.widget_rows).let { rows ->
+            listOf(R.id.widget_bar_warning, R.id.widget_bar_ok, R.id.widget_bar_over)
+                .mapIndexed { row, bar -> rows.getChildAt(row).findViewById<ProgressBar>(bar) }
+                .onEach { assertEquals(View.VISIBLE, it.visibility) }
+                .map { it.progress }
+        }
+        fun view() = WidgetSamples.budgets.views(app, WidgetFrame(1, large)).apply(app, null)
+        val before = view()
+        val state = SparseArray<Parcelable>().also(before::saveHierarchyState)
+        val after = view().apply { restoreHierarchyState(state) }
+        assertTrue("${before.bars()}", before.bars().all { it > 0 })
+        assertEquals(before.bars(), after.bars())
     }
 
     @Test fun `angolul angolul ír`() {

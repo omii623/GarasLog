@@ -108,7 +108,8 @@
         android:layout_height="6dp"
         android:importantForAccessibility="no"
         android:max="1000"
-        android:progressDrawable="@drawable/widget_bar_ok" />
+        android:progressDrawable="@drawable/widget_bar_ok"
+        android:saveEnabled="false" />
 
     <ProgressBar
         android:id="@+id/widget_bar_warning"
@@ -118,6 +119,7 @@
         android:importantForAccessibility="no"
         android:max="1000"
         android:progressDrawable="@drawable/widget_bar_warning"
+        android:saveEnabled="false"
         android:visibility="gone" />
 
     <ProgressBar
@@ -128,6 +130,7 @@
         android:importantForAccessibility="no"
         android:max="1000"
         android:progressDrawable="@drawable/widget_bar_over"
+        android:saveEnabled="false"
         android:visibility="gone" />
 
     <TextView
