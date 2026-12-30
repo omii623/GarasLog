@@ -353,6 +353,35 @@ data class PendingRecurringEntity(
     val transactionId: Long? = null,
 )
 
+/**
+ * Kedvenc (DB v8): a gyors rögzítést kitöltő gomb a widgeten. Csak a kategória kötelező.
+ * - [amountMinor] és [currencyCode] együtt van megadva: az összeg csak ilyen pénznemű számlához használható.
+ * - Nem számít használatnak: a kategóriájával együtt törlődik, a többi hivatkozása törléskor NULL lesz.
+ */
+@Entity(
+    tableName = "favorites",
+    foreignKeys = [
+        ForeignKey(CategoryEntity::class, ["id"], ["categoryId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(SubcategoryEntity::class, ["id"], ["subcategoryId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(AccountEntity::class, ["id"], ["accountId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(CurrencyEntity::class, ["code"], ["currencyCode"], onDelete = ForeignKey.SET_NULL),
+    ],
+    indices = [Index("categoryId"), Index("subcategoryId"), Index("accountId"), Index("currencyCode")],
+)
+data class FavoriteEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    /** Csak kiadás vagy bevétel; a [categoryId] típusával egyezik. */
+    val type: TransactionType,
+    val categoryId: Long,
+    val subcategoryId: Long? = null,
+    /** `null`: a gyors rögzítés alapszámlája. */
+    val accountId: Long? = null,
+    val amountMinor: Long? = null,
+    val currencyCode: String? = null,
+    val sortOrder: Int = 0,
+)
+
 /** Kategóriánkénti havi költségkeret (kategóriánként legfeljebb egy). */
 @Entity(
     tableName = "budgets",

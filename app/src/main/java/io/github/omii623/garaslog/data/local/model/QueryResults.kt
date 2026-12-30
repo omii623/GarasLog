@@ -3,6 +3,7 @@ package io.github.omii623.garaslog.data.local.model
 import androidx.room.Embedded
 import io.github.omii623.garaslog.data.local.entity.AccountEntity
 import io.github.omii623.garaslog.data.local.entity.BankLoanEntity
+import io.github.omii623.garaslog.data.local.entity.FavoriteEntity
 import io.github.omii623.garaslog.data.local.entity.LoanEntity
 import io.github.omii623.garaslog.data.local.entity.RecurringRuleEntity
 import io.github.omii623.garaslog.domain.model.BankLoanKind
@@ -70,6 +71,17 @@ data class RuleItem(
     val bankLoanKind: BankLoanKind? = null,
     val bankLoanColor: Long? = null,
     val bankLoanIcon: String? = null,
+)
+
+/** Kedvenc a listához és a widgethez. */
+data class FavoriteItem(
+    @Embedded val favorite: FavoriteEntity,
+    val categoryName: String,
+    val categoryIcon: String,
+    val categoryColor: Long,
+    val categoryArchived: Boolean,
+    val subcategoryName: String?,
+    val accountName: String?,
 )
 
 /** Egy számla legutóbbi egyeztetésének napja. */

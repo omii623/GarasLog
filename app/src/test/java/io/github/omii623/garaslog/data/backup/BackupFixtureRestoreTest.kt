@@ -6,9 +6,13 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.omii623.garaslog.data.local.CashDatabase
+import io.github.omii623.garaslog.data.local.entity.FavoriteEntity
+import io.github.omii623.garaslog.data.repository.FavoriteRepository
 import io.github.omii623.garaslog.data.repository.ReconcileRepository
 import io.github.omii623.garaslog.data.repository.RecurringRepository
 import io.github.omii623.garaslog.data.settings.SettingsRepository
+import io.github.omii623.garaslog.domain.model.CategoryType
+import io.github.omii623.garaslog.domain.model.TransactionType
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -129,6 +133,33 @@ class BackupFixtureRestoreTest {
         assertEquals(1, count("balance_checks"))
         assertEquals(1, count("transactions WHERE balanceCheckId IS NOT NULL"))
         assertEquals(expected - 4450, database.accountDao().getBalanceAsOf(accountId, date))
+    }
+
+    @Test fun `a kedvencek átmennek a mentésen, a régi mentés pedig nélkülük is visszaáll`() = runBlocking {
+        val old = (manager.open(fixture("regi-mentes-format1.json")) as BackupFile.Plain).backup
+        manager.restore(old)
+        assertEquals(0, count("favorites"))
+        val account = database.accountDao().getActive().first()
+        val category = database.categoryDao().getActive(CategoryType.EXPENSE).first()
+        val favorites = FavoriteRepository(database)
+        favorites.save(
+            FavoriteEntity(
+                name = "Kávé „nagy”", type = TransactionType.EXPENSE, categoryId = category.id, accountId = account.id,
+                amountMinor = 890, currencyCode = account.currencyCode,
+            ),
+        )
+        favorites.save(FavoriteEntity(name = "Ebéd", type = TransactionType.EXPENSE, categoryId = category.id))
+        val before = database.favoriteDao().getAll()
+
+        val out = File(context.cacheDir, "kedvencek-mentes.json")
+        manager.exportJson(Uri.fromFile(out), null)
+        favorites.delete(before.first().id)
+        manager.restore((manager.open(Uri.fromFile(out)) as BackupFile.Plain).backup)
+        assertEquals(before, database.favoriteDao().getAll())
+
+        // A régi mentésben nincs ilyen tábla: a mostani kedvencek sem maradhatnak, mert idegen kategóriákra mutatnának.
+        manager.restore(old)
+        assertEquals(0, count("favorites"))
     }
 
     @Test fun `a visszafejtés megszakításakor is nullázódik a jelszó, ha a számítás el sem indul`() = runBlocking {

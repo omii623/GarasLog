@@ -265,7 +265,7 @@ class BackupManager(
         /** Beszúrási sorrend: előbb az, amire hivatkoznak (törlés fordítva). */
         val TABLES = listOf(
             "currencies", "accounts", "balance_checks", "categories", "subcategories", "recurring_rules", "loans", "bank_loans",
-            "transactions", "exchange_details", "pending_recurring", "budgets", "exchange_rates", "bank_loan_events",
+            "transactions", "exchange_details", "pending_recurring", "budgets", "exchange_rates", "bank_loan_events", "favorites",
         )
 
         private const val CSV_QUERY = """

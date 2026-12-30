@@ -191,6 +191,23 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate7To8_kedvencekTabla_kategoriavalTorlodik() {
+        helper.createDatabase(dbName, 7).use { db ->
+            db.execSQL("INSERT INTO currencies (code, name, symbol, decimals, isActive, sortOrder) VALUES ('HUF', 'Forint', 'Ft', 0, 1, 0)")
+            db.execSQL("INSERT INTO categories (id, name, type, icon, color, sortOrder, isArchived) VALUES (1, 'Étel', 'EXPENSE', 'food', 0, 0, 0)")
+        }
+        helper.runMigrationsAndValidate(dbName, 8, true, Migrations.MIGRATION_7_8).use { db ->
+            db.execSQL("PRAGMA foreign_keys = ON")
+            db.query("SELECT name FROM categories WHERE id = 1").use { c -> c.moveToFirst(); assertEquals("Étel", c.getString(0)) }
+            db.execSQL(
+                "INSERT INTO favorites (id, name, type, categoryId, amountMinor, currencyCode, sortOrder) VALUES (1, 'Kávé', 'EXPENSE', 1, 890, 'HUF', 0)",
+            )
+            db.execSQL("DELETE FROM categories WHERE id = 1")
+            db.query("SELECT COUNT(*) FROM favorites").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
+        }
+    }
+
     /** Bármelyik korábbi verzióról frissítve ugyanazok az indexek vannak, mint egy frissen telepített appban. */
     @Test
     fun mindenVerziorolAFrissTelepitesIndexeiLesznek() {
@@ -198,10 +215,10 @@ class MigrationTest {
             try { indexes(openHelper.writableDatabase) } finally { close() }
         }
         assertTrue(fresh.toString(), fresh.any { "index_transactions_accountId_type_date_accountAmountMinor" in it })
-        for (version in 1..6) {
+        for (version in 1..7) {
             TestDb.context.deleteDatabase(dbName)
             helper.createDatabase(dbName, version).close()
-            helper.runMigrationsAndValidate(dbName, 7, true, *Migrations.ALL).use { assertEquals("v$version → v7", fresh, indexes(it)) }
+            helper.runMigrationsAndValidate(dbName, 8, true, *Migrations.ALL).use { assertEquals("v$version → v8", fresh, indexes(it)) }
             // A Room is meg tudja nyitni a migrált adatbázist (séma-ellenőrzéssel).
             openWithRoom().apply { openHelper.writableDatabase; close() }
         }

@@ -15,6 +15,7 @@ import io.github.omii623.garaslog.data.local.dao.BudgetDao
 import io.github.omii623.garaslog.data.local.dao.CategoryDao
 import io.github.omii623.garaslog.data.local.dao.CurrencyDao
 import io.github.omii623.garaslog.data.local.dao.ExchangeRateDao
+import io.github.omii623.garaslog.data.local.dao.FavoriteDao
 import io.github.omii623.garaslog.data.local.dao.LoanDao
 import io.github.omii623.garaslog.data.local.dao.RecurringDao
 import io.github.omii623.garaslog.data.local.dao.TransactionDao
@@ -27,6 +28,7 @@ import io.github.omii623.garaslog.data.local.entity.CategoryEntity
 import io.github.omii623.garaslog.data.local.entity.CurrencyEntity
 import io.github.omii623.garaslog.data.local.entity.ExchangeDetailEntity
 import io.github.omii623.garaslog.data.local.entity.ExchangeRateEntity
+import io.github.omii623.garaslog.data.local.entity.FavoriteEntity
 import io.github.omii623.garaslog.data.local.entity.LoanEntity
 import io.github.omii623.garaslog.data.local.entity.PendingRecurringEntity
 import io.github.omii623.garaslog.data.local.entity.RecurringRuleEntity
@@ -54,8 +56,9 @@ import java.time.LocalDate
         BankLoanEntity::class,
         BankLoanEventEntity::class,
         BalanceCheckEntity::class,
+        FavoriteEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -70,6 +73,7 @@ abstract class CashDatabase : RoomDatabase() {
     abstract fun loanDao(): LoanDao
     abstract fun bankLoanDao(): BankLoanDao
     abstract fun balanceCheckDao(): BalanceCheckDao
+    abstract fun favoriteDao(): FavoriteDao
 
     companion object {
         private const val NAME = "cashapp.db"
@@ -250,7 +254,27 @@ object Migrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+    /** v7 → v8: kedvencek (`favorites`), a gyors rögzítést kitöltő gombok. A meglévő adatok nem változnak. */
+    val MIGRATION_7_8 = object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `favorites` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, `type` TEXT NOT NULL, `categoryId` INTEGER NOT NULL, `subcategoryId` INTEGER, " +
+                    "`accountId` INTEGER, `amountMinor` INTEGER, `currencyCode` TEXT, `sortOrder` INTEGER NOT NULL, " +
+                    "FOREIGN KEY(`categoryId`) REFERENCES `categories`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                    "FOREIGN KEY(`subcategoryId`) REFERENCES `subcategories`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , " +
+                    "FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , " +
+                    "FOREIGN KEY(`currencyCode`) REFERENCES `currencies`(`code`) ON UPDATE NO ACTION ON DELETE SET NULL )"
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_favorites_categoryId` ON `favorites` (`categoryId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_favorites_subcategoryId` ON `favorites` (`subcategoryId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_favorites_accountId` ON `favorites` (`accountId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_favorites_currencyCode` ON `favorites` (`currencyCode`)")
+        }
+    }
+
+    val ALL: Array<Migration> =
+        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
 }
 
 class Converters {

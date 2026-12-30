@@ -11,6 +11,7 @@ import io.github.omii623.garaslog.data.repository.BudgetRepository
 import io.github.omii623.garaslog.data.repository.CategoryRepository
 import io.github.omii623.garaslog.data.repository.CurrencyRepository
 import io.github.omii623.garaslog.data.repository.ExchangeRateRepository
+import io.github.omii623.garaslog.data.repository.FavoriteRepository
 import io.github.omii623.garaslog.data.repository.LoanRepository
 import io.github.omii623.garaslog.data.repository.ReconcileRepository
 import io.github.omii623.garaslog.data.repository.RecurringRepository
@@ -84,6 +85,7 @@ class AppContainer(context: Context) {
     val reportRepository = ReportRepository(database.transactionDao())
     val loanRepository = LoanRepository(database)
     val bankLoanRepository = BankLoanRepository(database)
+    val favoriteRepository = FavoriteRepository(database)
     val dataResetter = DataResetter(database, settingsRepository, securityRepository, exchangeRateRepository, appScope)
 
     /** A JSON-mentésbe csak az kerül, hogy be volt-e kapcsolva a zár (K5); a PIN és a kulcsok soha. */
