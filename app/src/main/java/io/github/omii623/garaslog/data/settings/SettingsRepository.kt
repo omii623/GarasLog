@@ -24,6 +24,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 class SettingsRepository(context: Context) {
 
     private val store = context.dataStore
+    private val installationId = InstallationId(File(context.noBackupFilesDir, "installation_id"))
 
     /** Az ismétlődő tételekről küldött értesítések nyilvántartása. */
     val recurringNoticeLog = RecurringNoticeLog(store)
@@ -35,7 +36,10 @@ class SettingsRepository(context: Context) {
     val budgetNoticeLog = BudgetNoticeLog(store)
 
     /** A widgetek gombjaihoz választott számlák. */
-    val widgetAccounts = InstallationId(File(context.noBackupFilesDir, "installation_id")).let { id -> WidgetAccounts(store) { id.get() } }
+    val widgetAccounts = WidgetAccounts(store) { installationId.get() }
+
+    /** Az adatot mutató widgetek beállításai. */
+    val widgetOptions = WidgetOptionsStore(store) { installationId.get() }
 
     val themeMode: Flow<ThemeMode> =
         store.data.map { prefs ->
@@ -130,7 +134,9 @@ class SettingsRepository(context: Context) {
     /** Visszaállításkor: a mentett beállítások (a hiányzók alapértékre állnak). */
     suspend fun restore(values: Map<String, String>) {
         store.edit { prefs ->
+            val widgets = widgetOptions.keptOnRestore(prefs)
             prefs.clear()
+            widgets.forEach { (key, value) -> prefs[key] = value }
             values[BACKUP_BASE_CURRENCY]?.let { prefs[KEY_BASE_CURRENCY] = it }
             values[BACKUP_THEME]?.takeIf { v -> ThemeMode.entries.any { it.name == v } }?.let { prefs[KEY_THEME] = it }
             values[BACKUP_HIDE_AMOUNTS]?.toBooleanStrictOrNull()?.let { prefs[KEY_HIDE_AMOUNTS] = it }

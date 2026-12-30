@@ -738,7 +738,7 @@
     </plurals>
 
     <!-- Gyors rögzítés (kis ablak, widgetek, beállítások) -->
-    <string name="quick_title">Quick entry</string>
+    <string name="quick_title">Quick entry and widgets</string>
     <string name="quick_close">Close</string>
     <string name="quick_today">Today</string>
     <string name="quick_backspace">Delete last digit</string>
@@ -752,7 +752,7 @@
     <string name="quick_details">Details</string>
     <string name="quick_pin_title">Ask for the PIN on quick entry?</string>
     <string name="quick_pin_no">No, keep it quick</string>
-    <string name="quick_pin_no_hint">Only adding and undoing a new item is possible. Balances and earlier items are not shown.</string>
+    <string name="quick_pin_no_hint">Only adding and undoing a new item is possible. Balances and earlier items are not shown, but the amounts of your favorites are.</string>
     <string name="quick_pin_yes">Yes, always ask</string>
     <string name="quick_pin_yes_hint">Locks the same way as the rest of the app.</string>
     <string name="quick_pin_continue">Continue</string>
@@ -766,9 +766,9 @@
     <string name="quick_set_no_motion">No-motion mode</string>
     <string name="quick_set_no_motion_hint">The window fades in instead of sliding</string>
     <string name="quick_set_pin">Ask for the PIN</string>
-    <string name="quick_set_pin_hint">Before quick entry too. When off, only new items can be added; balances are not shown.</string>
+    <string name="quick_set_pin_hint">Before quick entry too. When off, only new items can be added; balances are not shown, but the amounts of your favorites are.</string>
     <string name="quick_set_section_placed">ON THE HOME SCREEN</string>
-    <string name="quick_set_placed_hint">Tap a widget to choose which account it records to. You can also long-press the widget on the home screen.</string>
+    <string name="quick_set_placed_hint">Tap a widget to change its settings. You can also long-press the widget on the home screen.</string>
     <string name="widget_config_title">Widget settings</string>
     <string name="widget_config_expense">Account for expenses</string>
     <string name="widget_config_income">Account for income</string>
@@ -780,6 +780,117 @@
     <string name="widget_expense_income_label">Expense and income</string>
     <string name="widget_expense_description">Add a new expense with one tap</string>
     <string name="widget_expense_income_description">Add a new expense or income with one tap</string>
+
+    <!-- Adatot mutató widgetek: közös -->
+    <string name="widget_tap_to_open">Tap to open</string>
+    <string name="widget_percent">%1$d%%</string>
+    <string name="widget_at_most">at most %1$s</string>
+    <string name="widget_at_least">at least %1$s</string>
+    <string name="widget_config_amounts">Show amounts</string>
+    <string name="widget_config_amounts_hint">When on, anyone looking at your home screen can see them. Turning the PIN lock on or off hides the amounts here again.</string>
+    <string name="widget_config_amounts_blocked">Amounts are hidden in the app settings, so they are not shown here either.</string>
+    <string name="widget_config_count_only">Number of items only</string>
+    <string name="widget_config_count_only_hint">The names of the items are not shown on the home screen.</string>
+    <string name="widget_config_max">The most you can choose: %1$d. A small widget shows fewer.</string>
+    <string name="quick_set_data_hint">Widgets show amounts only if you turn that on in their settings.</string>
+
+    <!-- Keretek widget -->
+    <string name="widget_budgets_label">Budgets</string>
+    <string name="widget_budgets_description">What is left of your monthly budgets</string>
+    <string name="widget_budgets_empty">No monthly budget to show</string>
+    <string name="widget_budgets_empty_action">Set a budget</string>
+    <string name="widget_budgets_left">%1$s left</string>
+    <string name="widget_budgets_over">%1$s over</string>
+    <string name="widget_budgets_remaining">left</string>
+    <string name="widget_budgets_overrun">over budget</string>
+    <string name="widget_budgets_spent">spent</string>
+    <plurals name="widget_budgets_per_day">
+        <item quantity="one">%1$d day, %2$s a day</item>
+        <item quantity="other">%1$d days, %2$s a day</item>
+    </plurals>
+    <plurals name="widget_budgets_days">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+
+    <!-- Kedvencek widget -->
+    <string name="widget_favorites_label">Favorites</string>
+    <string name="widget_favorites_description">Frequent items filled in with one tap</string>
+    <string name="widget_favorites_edit">Edit favorites</string>
+    <string name="widget_favorites_empty">You have no favorites yet</string>
+    <string name="widget_favorites_none_chosen">No favorite to show</string>
+
+    <!-- Kedvencek listája és szerkesztője -->
+    <string name="fav_new">New favorite</string>
+    <string name="fav_edit_title">Edit favorite</string>
+    <string name="fav_empty">No favorites yet. Add something you record often, e.g. your morning coffee, and put it on the widget!</string>
+    <string name="fav_archived">Its category is archived, so it is not shown on the widget</string>
+    <string name="fav_name_hint">e.g. Coffee, Lunch, Parking</string>
+    <string name="fav_amount_hint">Optional: if empty, you enter it when recording</string>
+    <string name="fav_subcategory">Subcategory (optional)</string>
+    <string name="fav_delete_title">Delete favorite</string>
+    <string name="fav_delete_text">Delete “%1$s”? Items already recorded are kept.</string>
+
+    <!-- Árfolyam widget -->
+    <string name="widget_rates_label">Exchange rates</string>
+    <string name="widget_rates_description">Indicative rates with the time of download</string>
+    <string name="widget_rates_today">today, %1$s</string>
+    <string name="widget_rates_yesterday">yesterday, %1$s</string>
+    <plurals name="widget_rates_old">
+        <item quantity="one">%1$d day old</item>
+        <item quantity="other">%1$d days old</item>
+    </plurals>
+    <string name="widget_rates_empty">No rates yet</string>
+    <string name="widget_rates_empty_action">Download</string>
+    <string name="widget_rates_no_currency">No currency to show</string>
+    <string name="widget_rates_no_currency_action">Open currencies</string>
+
+    <!-- Esedékes tételek widget -->
+    <string name="widget_due_label">Due items</string>
+    <string name="widget_due_description">What awaits approval and what comes next</string>
+    <string name="widget_due_title">Due</string>
+    <string name="widget_due_empty">Nothing due</string>
+    <plurals name="widget_due_waiting">
+        <item quantity="one">%1$d awaiting approval</item>
+        <item quantity="other">%1$d awaiting approval</item>
+    </plurals>
+    <plurals name="widget_due_waiting_short">
+        <item quantity="one">%1$d waiting</item>
+        <item quantity="other">%1$d waiting</item>
+    </plurals>
+    <plurals name="widget_due_soon">
+        <item quantity="one">%1$d due within %2$d days</item>
+        <item quantity="other">%1$d due within %2$d days</item>
+    </plurals>
+    <string name="widget_due_yesterday">due yesterday</string>
+    <plurals name="widget_due_overdue">
+        <item quantity="one">%1$d day overdue</item>
+        <item quantity="other">%1$d days overdue</item>
+    </plurals>
+    <string name="widget_due_today">today</string>
+    <string name="widget_due_tomorrow">tomorrow</string>
+    <string name="widget_due_date">MMMM d</string>
+    <plurals name="widget_due_later">
+        <item quantity="one">%2$s, in %1$d day</item>
+        <item quantity="other">%2$s, in %1$d days</item>
+    </plurals>
+
+    <!-- A widgetválasztó előnézetei: kitalált adat -->
+    <string name="widget_preview_food">Groceries</string>
+    <string name="widget_preview_food_percent">85%</string>
+    <string name="widget_preview_transport">Transport</string>
+    <string name="widget_preview_transport_percent">55%</string>
+    <string name="widget_preview_euro">Euro</string>
+    <string name="widget_preview_euro_rate">1 € = 399 Ft</string>
+    <string name="widget_preview_dollar">US dollar</string>
+    <string name="widget_preview_dollar_rate">1 $ = 367 Ft</string>
+    <string name="widget_preview_electricity">Electricity</string>
+    <string name="widget_preview_today">today</string>
+    <string name="widget_preview_rent">Rent</string>
+    <string name="widget_preview_tomorrow">tomorrow</string>
+    <string name="widget_preview_coffee">Coffee</string>
+    <string name="widget_preview_lunch">Lunch</string>
+    <string name="widget_preview_parking">Parking</string>
 
     <!-- Névjegy -->
     <string name="set_section_about">ABOUT</string>

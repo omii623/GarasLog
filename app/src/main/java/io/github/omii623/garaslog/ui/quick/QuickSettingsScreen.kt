@@ -1,6 +1,7 @@
 package io.github.omii623.garaslog.ui.quick
 
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import androidx.compose.foundation.clickable
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,21 +54,29 @@ import io.github.omii623.garaslog.ui.AppViewModelProvider
 import io.github.omii623.garaslog.ui.TestTags
 import io.github.omii623.garaslog.ui.settings.Divider
 import io.github.omii623.garaslog.ui.settings.DropdownRow
+import io.github.omii623.garaslog.ui.settings.LinkRow
 import io.github.omii623.garaslog.ui.settings.Section
+import io.github.omii623.garaslog.ui.settings.SettingsCard
 import io.github.omii623.garaslog.ui.settings.SwitchRow
 import io.github.omii623.garaslog.ui.theme.CashTheme
 import io.github.omii623.garaslog.ui.transaction.AccountOption
+import io.github.omii623.garaslog.widget.DataWidget
+import io.github.omii623.garaslog.widget.DataWidgets
 import io.github.omii623.garaslog.widget.PlacedWidget
 import io.github.omii623.garaslog.widget.QuickWidget
 import io.github.omii623.garaslog.widget.QuickWidgets
 
 @Composable
-fun QuickSettingsRoute(onBack: () -> Unit, viewModel: QuickSettingsViewModel = viewModel(factory = AppViewModelProvider.Factory)) {
+fun QuickSettingsRoute(
+    onBack: () -> Unit,
+    onFavorites: () -> Unit,
+    viewModel: QuickSettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val canPin = remember(context) { AppWidgetManager.getInstance(context)?.isRequestPinAppWidgetSupported == true }
     LifecycleResumeEffect(viewModel) {
-        viewModel.onPlacedWidgets(QuickWidgets.placed(context))
+        viewModel.onPlacedWidgets(QuickWidgets.placed(context), DataWidgets.placed(context))
         onPauseOrDispose {}
     }
     QuickSettingsScreen(
@@ -74,8 +84,11 @@ fun QuickSettingsRoute(onBack: () -> Unit, viewModel: QuickSettingsViewModel = v
         canPinWidget = canPin,
         QuickSettingsActions(
             onBack,
-            onAddWidget = { requestWidget(context, it) },
+            onAddWidget = { requestWidget(context, it.provider) },
             onConfigureWidget = { context.startActivity(QuickWidgetConfigActivity.intent(context, it)) },
+            onAddDataWidget = { requestWidget(context, it.provider) },
+            onConfigureDataWidget = { context.startActivity(DataWidgetConfigActivity.intent(context, it)) },
+            onFavorites = onFavorites,
             onAccount = viewModel::setAccount,
             onNoMotion = viewModel::setNoMotion,
             onAskPin = viewModel::setAskPin,
@@ -84,8 +97,8 @@ fun QuickSettingsRoute(onBack: () -> Unit, viewModel: QuickSettingsViewModel = v
 }
 
 /** A kezdőképernyő saját ablaka kéri a megerősítést, a widgetet a felhasználó helyezi el. */
-private fun requestWidget(context: Context, widget: QuickWidget) {
-    AppWidgetManager.getInstance(context)?.requestPinAppWidget(ComponentName(context, widget.provider), null, null)
+private fun requestWidget(context: Context, provider: Class<out AppWidgetProvider>) {
+    AppWidgetManager.getInstance(context)?.requestPinAppWidget(ComponentName(context, provider), null, null)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,15 +127,35 @@ fun QuickSettingsScreen(state: QuickSettingsUiState, canPinWidget: Boolean, acti
                 WidgetRow(QuickWidget.EXPENSE, stringResource(R.string.widget_expense_label), canPinWidget, actions.onAddWidget)
                 Divider()
                 WidgetRow(QuickWidget.EXPENSE_INCOME, stringResource(R.string.widget_expense_income_label), canPinWidget, actions.onAddWidget)
+                DataWidget.entries.forEach { widget ->
+                    Divider()
+                    AddRow(stringResource(widget.label), widget.name, canPinWidget, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        actions.onAddDataWidget(widget)
+                    }
+                }
             }
+            Note(stringResource(R.string.quick_set_data_hint))
             if (!canPinWidget) Note(stringResource(R.string.quick_set_add_manual))
             Note(stringResource(R.string.quick_set_shortcut_hint))
+            SettingsCard {
+                LinkRow(
+                    stringResource(R.string.widget_favorites_label), actions.onFavorites, Modifier.testTag(TestTags.QUICK_SETTINGS_FAVORITES),
+                    hint = stringResource(R.string.widget_favorites_description),
+                )
+            }
 
-            if (state.placed.isNotEmpty()) {
+            if (state.placed.isNotEmpty() || state.placedData.isNotEmpty()) {
                 Section(R.string.quick_set_section_placed) {
                     state.placed.forEachIndexed { i, placed ->
                         if (i > 0) Divider()
                         PlacedRow(placed, state.chosen, actions.onConfigureWidget)
+                    }
+                    state.placedData.forEachIndexed { i, placed ->
+                        if (i > 0 || state.placed.isNotEmpty()) Divider()
+                        LinkRow(
+                            stringResource(placed.widget.label), { actions.onConfigureDataWidget(placed.id) },
+                            Modifier.testTag(TestTags.placedWidget(placed.id)),
+                        )
                     }
                 }
                 Note(stringResource(R.string.quick_set_placed_hint))
@@ -195,13 +228,17 @@ private fun WidgetRow(widget: QuickWidget, label: String, canAdd: Boolean, onAdd
                 Sample(stringResource(R.string.home_month_income), Icons.Filled.Add, CashTheme.colors.income, Modifier.weight(1f))
             }
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            if (canAdd) {
-                TextButton(onClick = { onAdd(widget) }, Modifier.testTag(TestTags.quickAddWidget(widget.name))) {
-                    Text(stringResource(R.string.quick_set_add))
-                }
-            }
+        AddRow(label, widget.name, canAdd) { onAdd(widget) }
+    }
+}
+
+/** Egy widget neve és a hozzáadás gombja. */
+@Composable
+private fun AddRow(label: String, key: String, canAdd: Boolean, modifier: Modifier = Modifier, onAdd: () -> Unit) {
+    Row(modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        if (canAdd) {
+            TextButton(onClick = onAdd, Modifier.testTag(TestTags.quickAddWidget(key))) { Text(stringResource(R.string.quick_set_add)) }
         }
     }
 }

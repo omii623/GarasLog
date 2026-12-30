@@ -1,5 +1,6 @@
 package io.github.omii623.garaslog.domain.quick
 
+import java.math.BigDecimal
 import java.math.RoundingMode
 
 /**
@@ -53,13 +54,20 @@ data class QuickAmount(val decimals: Int, val text: String = "") {
     private fun parts(): Pair<String, String?> =
         text.substringBefore(COMMA) to if (COMMA in text) text.substringAfter(COMMA) else null
 
-    private companion object {
-        const val COMMA = ","
-        const val NBSP = "\u00A0"
-        const val GROUP = 3
-        const val MIN_TYPED_DECIMALS = 2
+    companion object {
+        private const val COMMA = ","
+        private const val NBSP = "\u00A0"
+        private const val GROUP = 3
+        private const val MIN_TYPED_DECIMALS = 2
 
         /** 999 milliárd: elírásnál se lehessen értelmetlenül nagy összeget rögzíteni. */
-        const val MAX_WHOLE_DIGITS = 12
+        private const val MAX_WHOLE_DIGITS = 12
+
+        /** Kész összeg úgy, mintha beírták volna: folytatható és törölhető. A csupa nulla tizedes elmarad („12”, nem „12,00”). */
+        fun of(minor: Long, decimals: Int): QuickAmount {
+            if (minor <= 0) return QuickAmount(decimals)
+            val (whole, fraction) = BigDecimal.valueOf(minor, decimals).toPlainString().let { it.substringBefore('.') to it.substringAfter('.', "") }
+            return QuickAmount(decimals, if (fraction.all { it == '0' }) whole else whole + COMMA + fraction)
+        }
     }
 }

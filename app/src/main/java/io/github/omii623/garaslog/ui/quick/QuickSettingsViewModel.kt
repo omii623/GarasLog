@@ -7,6 +7,7 @@ import io.github.omii623.garaslog.data.security.SecurityRepository
 import io.github.omii623.garaslog.data.settings.SettingsRepository
 import io.github.omii623.garaslog.data.settings.WidgetButton
 import io.github.omii623.garaslog.ui.transaction.AccountOption
+import io.github.omii623.garaslog.widget.PlacedDataWidget
 import io.github.omii623.garaslog.widget.PlacedWidget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,6 +23,7 @@ data class QuickSettingsUiState(
     /** A kezdőképernyőn lévő widgetek, a gombjaikhoz választott számlákkal. */
     val placed: List<PlacedWidget> = emptyList(),
     val chosen: Map<WidgetButton, AccountOption> = emptyMap(),
+    val placedData: List<PlacedDataWidget> = emptyList(),
     /** Az ablak csúszás helyett áttűnéssel nyílik. */
     val noMotion: Boolean = false,
     /** A PIN sora csak bekapcsolt zárnál látszik. */
@@ -34,11 +36,13 @@ class QuickSettingsViewModel(
     private val security: SecurityRepository,
     accounts: AccountRepository,
 ) : ViewModel() {
-    private data class Widgets(val placed: List<PlacedWidget>, val chosen: Map<WidgetButton, Long>)
+    private data class Placed(val widgets: List<PlacedWidget> = emptyList(), val data: List<PlacedDataWidget> = emptyList())
+
+    private data class Widgets(val placed: Placed, val chosen: Map<WidgetButton, Long>)
 
     private data class Defaults(val accountId: Long?, val noMotion: Boolean)
 
-    private val placed = MutableStateFlow(emptyList<PlacedWidget>())
+    private val placed = MutableStateFlow(Placed())
 
     val uiState: StateFlow<QuickSettingsUiState> = combine(
         accounts.observeActive(), combine(settings.quickEntryAccountId, settings.quickNoMotion, ::Defaults),
@@ -51,7 +55,8 @@ class QuickSettingsViewModel(
             accounts = options,
             // Ugyanaz a szabály, mint az ablakban: archivált vagy törölt alapszámla helyett az első aktív.
             account = options.firstOrNull { it.id == defaults.accountId } ?: options.firstOrNull(),
-            placed = widgets.placed,
+            placed = widgets.placed.widgets,
+            placedData = widgets.placed.data,
             chosen = options.chosenFor(widgets.chosen),
             noMotion = defaults.noMotion,
             lockEnabled = lock,
@@ -60,8 +65,8 @@ class QuickSettingsViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), QuickSettingsUiState())
 
     /** A képernyő minden megjelenésekor: a kezdőképernyőn közben változhatott, mi van kint. */
-    fun onPlacedWidgets(widgets: List<PlacedWidget>) {
-        placed.value = widgets
+    fun onPlacedWidgets(widgets: List<PlacedWidget>, data: List<PlacedDataWidget> = emptyList()) {
+        placed.value = Placed(widgets, data)
     }
 
     fun setAccount(id: Long) {

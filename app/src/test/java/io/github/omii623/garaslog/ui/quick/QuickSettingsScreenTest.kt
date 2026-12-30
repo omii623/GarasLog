@@ -23,8 +23,18 @@ class QuickSettingsScreenTest {
 
     private val noMotion = mutableListOf<Boolean>()
 
+    private var favoritesOpened = 0
+
     private fun show(state: QuickSettingsUiState) = compose.setContent {
-        CashAppTheme { QuickSettingsScreen(state, canPinWidget = true, QuickSettingsActions(onNoMotion = { noMotion += it })) }
+        CashAppTheme {
+            QuickSettingsScreen(state, canPinWidget = true, QuickSettingsActions(onNoMotion = { noMotion += it }, onFavorites = { favoritesOpened++ }))
+        }
+    }
+
+    @Test fun `innen nyílik a kedvencek listája`() {
+        show(QuickSettingsUiState(isLoading = false))
+        compose.onNodeWithTag(TestTags.QUICK_SETTINGS_FAVORITES).performScrollTo().performClick()
+        assertEquals(1, favoritesOpened)
     }
 
     @Test fun `az animáció nélküli mód számla és zár nélkül is bekapcsolható`() {

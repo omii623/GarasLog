@@ -37,6 +37,9 @@ abstract class QuickWindowActivity : AppCompatActivity() {
 
     protected val container: AppContainer get() = (application as CashApplication).container
 
+    /** Zárolt appnál ez az ablak „Rögzítés PIN nélkül” mellett is kérje a PIN-t. */
+    protected open val alwaysLocked: Boolean = false
+
     internal lateinit var motion: QuickMotion
         private set
 
@@ -108,7 +111,11 @@ abstract class QuickWindowActivity : AppCompatActivity() {
     private fun Content() {
         val themeMode by container.settingsRepository.themeMode.collectAsStateWithLifecycle(ThemeMode.SYSTEM)
         val security = container.securityRepository
-        val accessFlow = remember { combine(container.appLockManager.state, security.lockEnabled, security.quickEntryWithoutPin, ::quickAccess) }
+        val accessFlow = remember {
+            combine(container.appLockManager.state, security.lockEnabled, security.quickEntryWithoutPin) { lock, enabled, withoutPin ->
+                if (alwaysLocked) unlockedAccess(lock) else quickAccess(lock, enabled, withoutPin)
+            }
+        }
         val access by accessFlow.collectAsStateWithLifecycle(QuickAccess.LOADING)
         val pinReset = pinResetHere()
         val unlocked = access != QuickAccess.LOADING && access != QuickAccess.LOCKED

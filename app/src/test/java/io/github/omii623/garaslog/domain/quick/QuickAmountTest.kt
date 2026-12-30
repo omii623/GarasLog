@@ -68,4 +68,15 @@ class QuickAmountTest {
         assertEquals(1_250L, forint.withDecimals(2).minor)
         assertEquals("12", typed(0, "1", "2").withDecimals(2).text)
     }
+
+    @Test fun `kész összeg úgy folytatható és törölhető, mintha beírták volna`() {
+        assertEquals("890", QuickAmount.of(890, 0).text)
+        assertEquals("12,50", QuickAmount.of(1_250, 2).text)
+        assertEquals("12", QuickAmount.of(1_200, 2).text)
+        assertEquals("0,05", QuickAmount.of(5, 2).text)
+        listOf(1L, 99L, 1_200L, 1_250L, 1_205L).forEach { assertEquals(it, QuickAmount.of(it, 2).minor) }
+        assertEquals(8_905L, QuickAmount.of(890, 0).digits("5").minor)
+        assertEquals(89L, QuickAmount.of(890, 0).backspace().minor)
+        assertNull(QuickAmount.of(0, 0).minor)
+    }
 }
