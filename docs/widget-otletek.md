@@ -8,6 +8,9 @@ után). A terv alább az eredeti elképzelés; amiben a megvalósítás eltér:
 - Mentés visszaállítása után a widgetekből csak a „Csak a darabszám” marad meg, a többit újra be kell állítani.
 
 Látványterv: [világos](../design/widget-otletek/osszes-light.png), [sötét](../design/widget-otletek/osszes-dark.png); minden adat kitalált.
+Az elkészült widgetek emulátoron, kitalált adatokkal: [világos](../design/widget-otletek/kesz/widgetek-vilagos.png),
+[sötét](../design/widget-otletek/kesz/widgetek-sotet.png), [kezdőképernyőn](../design/widget-otletek/kesz/kezdokepernyo.png),
+[beállítás](../design/widget-otletek/kesz/beallitas.png).
 Megnyílási animációk lejátszva: [animacio.html](../design/widget-otletek/animacio.html) (böngészőben).
 
 ## Ajánlás
