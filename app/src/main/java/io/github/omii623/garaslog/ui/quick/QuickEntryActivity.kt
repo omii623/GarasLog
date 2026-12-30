@@ -39,11 +39,11 @@ class QuickEntryActivity : QuickWindowActivity() {
         if (access == QuickAccess.ASK_PIN) {
             QuickPinQuestion(
                 onAnswer = { withoutPin -> lifecycleScope.launch { container.securityRepository.setQuickEntryWithoutPin(withoutPin) } },
-                onClose = ::finish,
+                onClose = ::closeWindow,
             )
         } else {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
-            if (!state.isLoading) QuickEntryScreen(state, actions())
+            if (state.isLoading) QuickScrim(::closeWindow) else QuickEntryScreen(state, actions())
         }
     }
 
@@ -62,7 +62,7 @@ class QuickEntryActivity : QuickWindowActivity() {
             startActivity(MainActivity.openTransactionIntent(this, saved.id))
             finish()
         },
-        onClose = ::finish,
+        onClose = ::closeWindow,
     )
 
     companion object {

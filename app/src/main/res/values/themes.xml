@@ -8,5 +8,7 @@
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:colorBackgroundCacheHint">@null</item>
         <item name="android:windowContentOverlay">@null</item>
+        <!-- A nyitást és a zárást is a Compose animálja (QuickMotion), a rendszeré ne fusson mellette. -->
+        <item name="android:windowAnimationStyle">@android:style/Animation</item>
     </style>
 </resources>

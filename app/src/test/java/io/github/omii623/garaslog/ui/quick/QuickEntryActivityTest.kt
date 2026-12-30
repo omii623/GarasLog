@@ -5,9 +5,11 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -110,6 +112,62 @@ class QuickEntryActivityTest {
         ActivityScenario.launch<QuickEntryActivity>(QuickEntryActivity.intent(app, TransactionType.EXPENSE)).use { scenario ->
             compose.waitUntilAtLeastOneExists(hasTestTag(TestTags.quickKey("5")), TIMEOUT)
             scenario.onActivity { assertFalse(it.isFinishing) }
+        }
+    }
+
+    @Test fun `forgatás után nem játszódik le újra a nyitás`() {
+        ActivityScenario.launch<QuickEntryActivity>(QuickEntryActivity.intent(app, TransactionType.EXPENSE)).use { scenario ->
+            compose.waitUntilAtLeastOneExists(hasTestTag(TestTags.quickKey("5")), TIMEOUT)
+            compose.waitUntil(TIMEOUT) { scenario.sheetFraction() == 1f }
+            compose.mainClock.autoAdvance = false
+            scenario.recreate()
+            assertEquals(1f, scenario.sheetFraction())
+        }
+    }
+
+    private fun ActivityScenario<QuickEntryActivity>.sheetFraction(): Float {
+        var fraction = -1f
+        onActivity { fraction = it.motion.sheetFraction }
+        return fraction
+    }
+
+    @Test fun `az X a záró animáció után bezárja az ablakot`() {
+        ActivityScenario.launch<QuickEntryActivity>(QuickEntryActivity.intent(app, TransactionType.EXPENSE)).use { scenario ->
+            compose.waitUntilAtLeastOneExists(hasTestTag(TestTags.QUICK_CLOSE), TIMEOUT)
+            compose.onNodeWithTag(TestTags.QUICK_CLOSE).performClick()
+            compose.waitForIdle()
+            scenario.onActivity { assertTrue(it.isFinishing) }
+        }
+    }
+
+    @Test fun `a háttérben lejárt Mentve kártya ablaka is bezárul`() {
+        ActivityScenario.launch<QuickEntryActivity>(QuickEntryActivity.intent(app, TransactionType.INCOME)).use { scenario ->
+            compose.waitUntilAtLeastOneExists(hasText("Fizetés"), TIMEOUT)
+            compose.onNodeWithTag(TestTags.quickKey("5")).performClick()
+            compose.onNodeWithText("Fizetés").performClick()
+            // Megállított órával: különben a kártya ideje még az előtérben lejárna.
+            compose.mainClock.autoAdvance = false
+            compose.onNodeWithTag(TestTags.QUICK_SAVE).performClick()
+            compose.waitUntil(TIMEOUT) {
+                compose.mainClock.advanceTimeByFrame()
+                compose.onAllNodesWithTag(TestTags.QUICK_SAVED).fetchSemanticsNodes().isNotEmpty()
+            }
+            scenario.moveToState(Lifecycle.State.CREATED)
+            scenario.onActivity { assertFalse(it.isFinishing) }
+            compose.mainClock.advanceTimeBy(2 * SAVED_CARD_MILLIS)
+            scenario.onActivity { assertTrue(it.isFinishing) }
+        }
+    }
+
+    @Test fun `záródás közben újra megnyitva nem záródik be`() {
+        Robolectric.buildActivity(QuickEntryActivity::class.java, QuickEntryActivity.intent(app, TransactionType.EXPENSE)).use {
+            it.setup()
+            compose.waitUntilAtLeastOneExists(hasTestTag(TestTags.quickKey("5")), TIMEOUT)
+            it.get().motion.close()
+            it.newIntent(QuickEntryActivity.intent(app, TransactionType.INCOME))
+            compose.waitUntilAtLeastOneExists(hasText("Fizetés"), TIMEOUT)
+            compose.waitForIdle()
+            assertFalse(it.get().isFinishing)
         }
     }
 
