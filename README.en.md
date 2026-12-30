@@ -24,6 +24,7 @@ The screenshots show the Hungarian interface; the app is also available in Engli
   postpone it)
 - **Quick entry** (from the release after 2.2.0): add an expense or income from the home screen, using a widget or by
   long-pressing the app icon
+- **Widgets** (from the release after 2.2.0): monthly budgets, favorite items, exchange rates and due items on the home screen
 - **Balance check** for one or more accounts: enter how much is really there, and the app calculates the difference and helps you
   settle it
 - **Monthly budget** per category, with notifications when you reach the threshold and when you go over
@@ -51,7 +52,11 @@ Permissions:
   reporting or other tracking.
 - **The network is only used to fetch exchange rates** (see [Exchange rate sources](#exchange-rate-sources)): a simple request to
   the provider for the current rates, without any of your data. Like any web server, the provider sees the IP address the
-  request comes from.
+  request comes from. The request is sent on startup and on the Currencies page; if you place the Exchange rates widget, also
+  once a day in the background.
+- **Anyone can see your home screen.** By default the widgets therefore show no amounts, only percentages, names and dates. You
+  can allow amounts for each widget; with the app lock on, this requires the PIN. If you hide amounts in the app's Settings, the
+  widgets do not show them either.
 - **Android system backup:** if backup to your Google account is turned on, Android also backs up the app's database and settings
   (and transfers them when you switch phones). This is done by Android, to your own Google account; you can turn it off in the
   phone's settings. The PIN is not included, so you need to set it again on a new phone.

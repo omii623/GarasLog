@@ -20,6 +20,7 @@ kölcsönök és banki hitelek. (A 2.0 előtti neve cashApp volt.) **Offline mű
 - **Ismétlődő tételek**: esedékességkor értesítés, de **könyvelés csak jóváhagyás után** (kihagyható, halasztható)
 - **Gyors rögzítés** (a 2.2.0 utáni kiadástól): új kiadás vagy bevétel a kezdőképernyőről, widgettel vagy az app ikonjának
   hosszú nyomásával
+- **Widgetek** (a 2.2.0 utáni kiadástól): havi keretek állása, kedvenc tételek, árfolyamok és az esedékes tételek a kezdőképernyőn
 - **Egyenleg egyeztetése** egy vagy több számlán: beírod, mennyi van rajta valójában, az app kiszámolja és segít rendezni az
   eltérést
 - **Havi költségkeret** kategóriánként, értesítéssel a küszöbnél és túllépéskor
@@ -47,7 +48,11 @@ Engedélyek:
   hibakövető vagy más követés.
 - **Hálózatot csak az árfolyamok lekérése használ** (lásd [Árfolyamok forrása](#árfolyamok-forrása)): egy egyszerű kérés a
   szolgáltatótól az aktuális árfolyamokért, a te adataid nélkül. A szolgáltató – mint minden webszerver – a kérést küldő
-  IP-címet látja.
+  IP-címet látja. A kérés indításkor és a Pénznemek oldalon megy ki; ha kiteszed az Árfolyam widgetet, naponta egyszer a
+  háttérben is.
+- **A kezdőképernyőt bárki láthatja.** A widgetek ezért alapból nem mutatnak összeget, csak arányt, nevet és dátumot. Összeget
+  widgetenként te engedélyezhetsz; bekapcsolt alkalmazászárnál ehhez PIN kell. Ha az appban elrejted az összegeket a
+  Beállításokban, a widgeteken sem látszanak.
 - **Android rendszermentés:** ha a telefonon be van kapcsolva a Google-fiókba történő biztonsági mentés, az Android az app
   adatbázisát és beállításait is menti (és telefoncserénél átviszi). Ezt az Android végzi, a te Google-fiókodba; kikapcsolni a
   telefon beállításaiban lehet. A PIN-kód ebbe nem kerül bele, az új telefonon újra be kell állítani.

@@ -1,6 +1,12 @@
 # További widgetek: ötletek és ajánlás
 
-Állapot: ötletelés (2026.12.30., a 2.3.0 után). Az app kódja nem változott.
+Állapot: **a Keretek, a Kedvencek, az Árfolyam és az Esedékes tételek widget, valamint az ablak új animációja elkészült** (2026.12.30., a 2.3.0
+után). Az Egyenleg widget későbbre maradt. A terv alább az eredeti elképzelés; amiben a megvalósítás eltér:
+- A Kedvencek miatt az adatbázis új táblát kapott (8-as változat), és a kedvencek a mentésbe is bekerülnek.
+- Az összegek engedélye a PIN-zár be- és kikapcsolásakor is megszűnik, nem csak bekapcsoláskor.
+- „Rögzítés PIN nélkül” mellett a kedvenc összege PIN nélkül is látszik a kis ablakban; ezt a beállítás szövege kimondja.
+- Mentés visszaállítása után a widgetekből csak a „Csak a darabszám” marad meg, a többit újra be kell állítani.
+
 Látványterv: [világos](../design/widget-otletek/osszes-light.png), [sötét](../design/widget-otletek/osszes-dark.png); minden adat kitalált.
 Megnyílási animációk lejátszva: [animacio.html](../design/widget-otletek/animacio.html) (böngészőben).
 
@@ -105,7 +111,7 @@ A kezdőképernyőt bárki látja, aki ránéz. A mostani költségkeret-értes�
 | „Összegek mutatása” bekapcsolva ennél a widgetnél | összeg is |
 | Az appban be van kapcsolva az „Összegek elrejtése” | összeg soha, a widget kapcsolójától függetlenül |
 | PIN-zár van | ugyanez, de a kapcsolót csak **PIN után** lehet bekapcsolni |
-| Később kapcsolod be a zárat | minden widget visszaáll összeg nélkülire, és ezt az app megmondja |
+| Be- vagy kikapcsolod a zárat | minden widget visszaáll összeg nélkülire; ezt a widget beállító ablaka előre megírja |
 
 - **Buktató:** a mostani widgetbeállító ablak ugyanazt a szabályt követi, mint a rögzítés, tehát „Rögzítés PIN nélkül” mellett
   zárolva is megnyílik (`QuickAccess.kt`, `QuickWindowActivity.kt`). Az összegek bekapcsolásához ez kevés: ott mindig feloldott app kell,
@@ -207,7 +213,7 @@ nyílhat ki az app, ha a widget legfelső elemének azonosítója `@android:id/b
 ablakot nyitó gombokra ezt ne tegyük: ott a teljes képernyős, átlátszó ablak nőne ki a gombból, nem a lap.
 
 **Hátra van:** a várakozást valódi telefonon, kiadási builddel megmérni; ha ott is érezhető, az indulást is gyorsítani kell. A Keretek widget
-sorai is ezt az ablakot nyitják majd, így ugyanezt az animációt kapják.
+sorai és a Kedvencek gombjai is ezt az ablakot nyitják, ugyanezzel az animációval.
 
 ## Technika: maradjon a mostani megoldás
 
@@ -239,7 +245,7 @@ Amire figyelni kell:
 6. Tesztek: elrejtett összeg nincs a widget adataiban sem; zárolt appnál nem kapcsolható be; hónapváltás; képernyőképek világos, sötét és
    nagy betűs változatban. Telefonon: gyártói kezdőképernyő, régi Android, éjszaka kint hagyott widget.
 
-Az adatbázis nem változik, új engedély és új könyvtár nem kell.
+A Keretekhez az adatbázis nem változik, új engedély és új könyvtár nem kell. Telefonos próba még nem volt, csak emulátoros (Android 17).
 
 ## Források
 
