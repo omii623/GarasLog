@@ -2,10 +2,13 @@ package io.github.omii623.garaslog.data.local
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.omii623.garaslog.data.TestDb
+import io.github.omii623.garaslog.data.local.entity.AccountEntity
+import io.github.omii623.garaslog.data.local.entity.ExchangeDetailEntity
 import io.github.omii623.garaslog.data.local.entity.PendingRecurringEntity
 import io.github.omii623.garaslog.data.local.entity.RecurringRuleEntity
 import io.github.omii623.garaslog.data.local.entity.TransactionEntity
 import io.github.omii623.garaslog.domain.model.PendingStatus
+import io.github.omii623.garaslog.domain.model.RateSource
 import io.github.omii623.garaslog.domain.model.RecurrenceFrequency
 import io.github.omii623.garaslog.domain.model.TransactionType
 import kotlinx.coroutines.flow.first
@@ -16,19 +19,21 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** TransactionDao / RecurringDao fő lekérdezései memóriabeli adatbázison. */
 @RunWith(AndroidJUnit4::class)
 class DaoTest {
 
     private lateinit var db: CashDatabase
+    private val queries = CopyOnWriteArrayList<Pair<String, List<Any?>>>()
     private var accountId = 0L
     private var categoryId = 0L
     private val today = LocalDate.of(2026, 3, 15)
 
     @Before
     fun setUp() = runTest {
-        db = TestDb.inMemory()
+        db = TestDb.inMemory { sql, args -> queries += sql to args }
         TestDb.seedBasics(db).let { (a, c) -> accountId = a; categoryId = c }
     }
 
@@ -98,5 +103,39 @@ class DaoTest {
         dao.deletePendingOfRule(ruleId)
         assertEquals(0, dao.observePending().first().size)
         assertEquals(PendingStatus.SKIPPED, dao.getPending(first.id)?.status) // az elbírált megmarad
+    }
+
+    /** A részletes, véletlen adatos ellenőrzés a JVM-en fut (AccountTransactionsQueryTest); itt a készülék saját SQLite-ja a kérdés. */
+    @Test
+    fun szamlaTeteleiBejovoValtassalEsTeljesVegigolvasasNelkul() = runTest {
+        val dao = db.transactionDao()
+        val other = db.accountDao().insert(AccountEntity(name = "Bank", currencyCode = "HUF", color = 0, icon = "bank"))
+        val older = dao.insert(tx(TransactionType.EXPENSE, 100, today.minusDays(1)))
+        val income = dao.insert(tx(TransactionType.INCOME, 900, today))
+        val incoming = dao.insertExchange(
+            tx(TransactionType.EXCHANGE, 300, today).copy(accountId = other), ExchangeDetailEntity(0, accountId, 250, "HUF", 1.0, RateSource.API),
+        )
+        dao.insert(tx(TransactionType.EXPENSE, 5, today).copy(accountId = other))
+
+        assertEquals(listOf(incoming, income, older), dao.observeForAccount(accountId, 100).first().map { it.id })
+        assertEquals(listOf(incoming, income), dao.observeForAccount(accountId, 2).first().map { it.id })
+        assertEquals(1050L, db.accountDao().getBalanceAsOf(accountId, today))
+
+        val plans = listOf<suspend () -> Unit>(
+            { dao.observeForAccount(accountId, 100).first() },
+            { db.accountDao().observeActiveWithBalance().first() },
+        ).map { queryPlan(it) }
+        val fullScans = plans.flatten().filter { Regex("""^SCAN (TABLE \w+ AS )?(t|e|own|inc|src|transactions|exchange_details)\b""").containsMatchIn(it) }
+        assertEquals(plans.toString(), emptyList<String>(), fullScans)
+        assertEquals(plans.toString(), 2, plans.last().count { "COVERING INDEX index_transactions_accountId_type_date" in it })
+    }
+
+    private suspend fun queryPlan(block: suspend () -> Unit): List<String> {
+        queries.clear()
+        block()
+        val (sql, args) = queries.toList().single { (sql, _) -> "accounts a" in sql }
+        return db.openHelper.writableDatabase.query("EXPLAIN QUERY PLAN $sql", args.toTypedArray()).use { c ->
+            buildList { while (c.moveToNext()) add(c.getString(c.getColumnIndexOrThrow("detail"))) }
+        }
     }
 }

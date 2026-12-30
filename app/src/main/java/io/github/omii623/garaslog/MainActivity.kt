@@ -1,5 +1,6 @@
 package io.github.omii623.garaslog
 
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -8,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
@@ -17,6 +19,7 @@ import io.github.omii623.garaslog.ui.lock.AppLockGate
 import io.github.omii623.garaslog.ui.lock.LockRoute
 import io.github.omii623.garaslog.ui.navigation.CashApp
 import io.github.omii623.garaslog.ui.theme.CashAppTheme
+import io.github.omii623.garaslog.widget.QuickWidgets
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -33,9 +36,13 @@ class MainActivity : AppCompatActivity() {
      */
     private val openPendingRequests = mutableIntStateOf(0)
 
+    /** A gyors rögzítés „Részletek” gombja: ezt a tételt kell megnyitni. A navigáció törli, ha megnyitotta. */
+    private val openTransactionRequest = mutableStateOf<Long?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         openPendingRequests.intValue = savedInstanceState?.getInt(STATE_OPEN_PENDING_REQUESTS) ?: 0
+        openTransactionRequest.value = savedInstanceState?.getLong(STATE_OPEN_TRANSACTION, NO_ID)?.takeIf { it != NO_ID }
         enableEdgeToEdge()
         val container = (application as CashApplication).container
         val settings = container.settingsRepository
@@ -50,6 +57,8 @@ class MainActivity : AppCompatActivity() {
         hideFromRecentsWhileLocked(container.securityRepository.lockEnabled)
         // A biometrikus és a képernyőzáras prompt ezen az Activityn jelenik meg.
         container.biometricAuthenticator.attach(this)
+        // Az app nyelvén írt feliratok: nyelvváltáskor az Activity újraépül, így a widgetek is frissülnek.
+        lifecycleScope.launch { QuickWidgets.refresh(this@MainActivity) }
         val lockManager = container.appLockManager
         setContent {
             val themeMode by settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
@@ -67,6 +76,9 @@ class MainActivity : AppCompatActivity() {
                 ) {
                     CashApp(
                         openPendingRequest = openPendingRequests.intValue,
+                        openTransaction = openTransactionRequest.value,
+                        findTransaction = container.transactionRepository::get,
+                        onTransactionOpened = { openTransactionRequest.value = null },
                         openPinSetupRequest = pinSetupRequest,
                         pinSetupToken = lockManager.processToken,
                         navController = navController,
@@ -74,6 +86,12 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // A gyors rögzítés ablakai közben magukhoz köthették a promptokat. Átlátszóak, ezért onStart ilyenkor nincs.
+        (application as CashApplication).container.biometricAuthenticator.attach(this)
     }
 
     /**
@@ -90,6 +108,7 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(STATE_OPEN_PENDING_REQUESTS, openPendingRequests.intValue)
+        outState.putLong(STATE_OPEN_TRANSACTION, openTransactionRequest.value ?: NO_ID)
     }
 
     override fun onDestroy() {
@@ -106,9 +125,29 @@ class MainActivity : AppCompatActivity() {
         if (intent?.getBooleanExtra(RecurringNotifications.EXTRA_OPEN_PENDING, false) == true) {
             openPendingRequests.intValue++
         }
+        // Csak azonosító jön: hogy melyik képernyő való hozzá, azt a tárolt tétel dönti el, nem a hívó.
+        val id = intent?.getLongExtra(EXTRA_TRANSACTION_ID, NO_ID) ?: NO_ID
+        if (id != NO_ID) openTransactionRequest.value = id
     }
 
-    private companion object {
-        const val STATE_OPEN_PENDING_REQUESTS = "openPendingRequests"
+    companion object {
+        private const val STATE_OPEN_PENDING_REQUESTS = "openPendingRequests"
+        private const val STATE_OPEN_TRANSACTION = "openTransaction"
+        private const val EXTRA_TRANSACTION_ID = "open_transaction_id"
+        private const val NO_ID = -1L
+
+        /**
+         * A főablak előtérbe hozása. A futó főablakot használja (nem építi újra), így egy félig kitöltött űrlap is megmarad;
+         * ami fölötte van (pl. egy widget beállító ablaka), bezárul.
+         *
+         * Ugyanaz a kérés, mint az app ikonjáé: ha ez indítja az appot, az ikon később ezt hozza vissza, nem nyit fölé másikat.
+         */
+        fun intent(context: Context): Intent = Intent(context, MainActivity::class.java)
+            .setAction(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
+        /** Egy tétel megnyitása a főablakban. */
+        fun openTransactionIntent(context: Context, id: Long): Intent = intent(context).putExtra(EXTRA_TRANSACTION_ID, id)
     }
 }

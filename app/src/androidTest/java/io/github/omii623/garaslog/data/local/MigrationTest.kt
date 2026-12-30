@@ -2,9 +2,14 @@ package io.github.omii623.garaslog.data.local
 
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.omii623.garaslog.data.TestDb
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -155,13 +160,56 @@ class MigrationTest {
     }
 
     @Test
-    fun migrate1To6_teljesLanc() {
-        helper.createDatabase(dbName, 1).close()
-        helper.runMigrationsAndValidate(dbName, 6, true, *Migrations.ALL).close()
-        // A Room is meg tudja nyitni a migrált adatbázist (séma-ellenőrzéssel).
-        Room.databaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, CashDatabase::class.java, dbName)
-            .addMigrations(*Migrations.ALL)
-            .build()
-            .apply { openHelper.writableDatabase; close() }
+    fun migrate6To7_bovebbSzamlaIndex_adatokEsEgyenlegValtozatlan() {
+        helper.createDatabase(dbName, 6).use { db ->
+            db.execSQL("INSERT INTO currencies (code, name, symbol, decimals, isActive, sortOrder) VALUES ('HUF', 'Forint', 'Ft', 0, 1, 0)")
+            db.execSQL(
+                "INSERT INTO accounts (id, name, currencyCode, initialBalanceMinor, color, icon, sortOrder, isArchived) " +
+                    "VALUES (1, 'K', 'HUF', 1000, 0, 'cash', 0, 0), (2, 'B', 'HUF', 0, 0, 'bank', 1, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO transactions (id, type, date, amountMinor, currencyCode, accountId, accountAmountMinor, note, createdAt) VALUES " +
+                    "(1, 'EXPENSE', 100, 300, 'HUF', 1, 300, 'megmarad', 0), (2, 'INCOME', 101, 50, 'HUF', 1, 50, '', 0), " +
+                    "(3, 'EXCHANGE', 101, 200, 'HUF', 1, 200, '', 0)",
+            )
+            db.execSQL(
+                "INSERT INTO exchange_details (transactionId, targetAccountId, targetAmountMinor, targetCurrencyCode, rate, rateSource, feeMinor) " +
+                    "VALUES (3, 2, 200, 'HUF', 1.0, 'API', 0)",
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 7, true, Migrations.MIGRATION_6_7).use { db ->
+            db.query("SELECT note FROM transactions ORDER BY id").use { c ->
+                assertEquals(listOf("megmarad", "", ""), buildList { while (c.moveToNext()) add(c.getString(0)) })
+            }
+        }
+        openWithRoom().run {
+            try {
+                assertEquals(listOf(550L, 200L), runBlocking { accountDao().observeActiveWithBalance().first() }.map { it.balanceMinor })
+            } finally {
+                close()
+            }
+        }
     }
+
+    /** Bármelyik korábbi verzióról frissítve ugyanazok az indexek vannak, mint egy frissen telepített appban. */
+    @Test
+    fun mindenVerziorolAFrissTelepitesIndexeiLesznek() {
+        val fresh = TestDb.inMemory().run {
+            try { indexes(openHelper.writableDatabase) } finally { close() }
+        }
+        assertTrue(fresh.toString(), fresh.any { "index_transactions_accountId_type_date_accountAmountMinor" in it })
+        for (version in 1..6) {
+            TestDb.context.deleteDatabase(dbName)
+            helper.createDatabase(dbName, version).close()
+            helper.runMigrationsAndValidate(dbName, 7, true, *Migrations.ALL).use { assertEquals("v$version → v7", fresh, indexes(it)) }
+            // A Room is meg tudja nyitni a migrált adatbázist (séma-ellenőrzéssel).
+            openWithRoom().apply { openHelper.writableDatabase; close() }
+        }
+    }
+
+    private fun indexes(db: SupportSQLiteDatabase) = db.query("SELECT sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL ORDER BY name").use { c ->
+        buildList { while (c.moveToNext()) add(c.getString(0)) }
+    }
+
+    private fun openWithRoom() = Room.databaseBuilder(TestDb.context, CashDatabase::class.java, dbName).addMigrations(*Migrations.ALL).build()
 }

@@ -232,6 +232,18 @@ class SecurityRepositoryTest {
         assertEquals(AutoLockTimeout.IMMEDIATE, repo.autoLockTimeout.first())
     }
 
+    @Test fun `gyors rögzítés PIN nélkül - alapból nincs eldöntve`() = runBlocking {
+        assertNull(repo.quickEntryWithoutPin.first())
+    }
+
+    @Test fun `gyors rögzítés PIN nélkül - a választás megmarad, de a zár kikapcsolásakor elvész`() = runBlocking {
+        repo.setPin(pin("4821"))
+        repo.setQuickEntryWithoutPin(true)
+        assertEquals(true, repo.quickEntryWithoutPin.first())
+        repo.clearPin()
+        assertNull(repo.quickEntryWithoutPin.first())
+    }
+
     @Test fun `minden törlése a DataStore-t és a kulcsot is törli`() = runBlocking {
         repo.setPin(pin("1234"))
         repo.setScrambledKeypad(true)

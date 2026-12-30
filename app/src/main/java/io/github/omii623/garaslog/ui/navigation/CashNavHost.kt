@@ -46,9 +46,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import io.github.omii623.garaslog.data.local.entity.TransactionEntity
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.AppViewModelProvider
 import io.github.omii623.garaslog.ui.TestTags
+import io.github.omii623.garaslog.ui.about.AboutRoute
+import io.github.omii623.garaslog.ui.about.LicenseTextRoute
 import io.github.omii623.garaslog.ui.account.AccountDetailRoute
 import io.github.omii623.garaslog.ui.account.AccountEditRoute
 import io.github.omii623.garaslog.ui.account.AccountsRoute
@@ -72,6 +75,7 @@ import io.github.omii623.garaslog.ui.loan.LoansRoute
 import io.github.omii623.garaslog.ui.lock.PinSetupMode
 import io.github.omii623.garaslog.ui.lock.PinSetupRoute
 import io.github.omii623.garaslog.ui.more.MoreScreen
+import io.github.omii623.garaslog.ui.quick.QuickSettingsRoute
 import io.github.omii623.garaslog.ui.reconcile.ReconcileAllRoute
 import io.github.omii623.garaslog.ui.reconcile.ReconcileMessage
 import io.github.omii623.garaslog.ui.reconcile.ReconcileRoute
@@ -87,6 +91,8 @@ import io.github.omii623.garaslog.ui.transactions.TransactionsRoute
  * Az app váza: alsó sáv a fő oldalakon + a navigációs gráf.
  *
  * @param openPendingRequest értesítésre koppintáskor nő – ilyenkor megnyílik az Ismétlődő tételek oldal.
+ * @param openTransaction megnyitandó tétel (a gyors rögzítés „Részletek” gombja); a képernyőjét a [findTransaction]-nel
+ *   beolvasott, tárolt tétel dönti el. Utána [onTransactionOpened] hívódik (akkor is, ha a tétel már nincs meg).
  * @param openPinSetupRequest az elfelejtett PIN képernyőzáras visszaállítása után nő – ilyenkor megnyílik a PIN beállítása.
  * @param pinSetupToken az [openPinSetupRequest] számláló folyamatának azonosítója (`AppLockManager.processToken`): a
  *   számláló minden folyamatban 0-ról indul, a kezelt értéket csak ugyanabban a folyamatban szabad vele összevetni.
@@ -97,6 +103,9 @@ import io.github.omii623.garaslog.ui.transactions.TransactionsRoute
 @Composable
 fun CashApp(
     openPendingRequest: Int = 0,
+    openTransaction: Long? = null,
+    findTransaction: suspend (Long) -> TransactionEntity? = { null },
+    onTransactionOpened: () -> Unit = {},
     openPinSetupRequest: Int = 0,
     pinSetupToken: String = "",
     navController: NavHostController = rememberNavController(),
@@ -108,6 +117,12 @@ fun CashApp(
         if (openPendingRequest != handledPendingRequest) {
             if (openPendingRequest > 0) navController.navigate(Routes.RECURRING) { launchSingleTop = true }
             handledPendingRequest = openPendingRequest
+        }
+    }
+    LaunchedEffect(openTransaction) {
+        if (openTransaction != null) {
+            findTransaction(openTransaction)?.let { navController.navigate(Routes.openTransaction(it)) }
+            onTransactionOpened()
         }
     }
     // Az elfelejtett PIN után: a régi PIN már törölve (a zár ki van kapcsolva), itt lehet újat megadni. A kezelt érték a
@@ -217,6 +232,8 @@ fun CashApp(
                     onCategories = { navController.navigateFrom(entry, Routes.CATEGORIES) },
                     onCurrencies = { navController.navigateFrom(entry, Routes.CURRENCIES) },
                     onBackup = { navController.navigateFrom(entry, Routes.BACKUP) },
+                    onQuickEntry = { navController.navigateFrom(entry, Routes.QUICK_ENTRY) },
+                    onAbout = { navController.navigateFrom(entry, Routes.ABOUT) },
                     onPinSetup = { mode -> navController.navigateFrom(entry, Routes.pinSetup(mode)) },
                 )
             }
@@ -226,6 +243,14 @@ fun CashApp(
             ) { entry ->
                 PinSetupRoute(onDone = { navController.popFrom(entry) })
             }
+            composable(Routes.QUICK_ENTRY) { entry -> QuickSettingsRoute(onBack = { navController.popFrom(entry) }) }
+            composable(Routes.ABOUT) { entry ->
+                AboutRoute(
+                    onBack = { navController.popFrom(entry) },
+                    onLicense = { navController.navigateFrom(entry, Routes.LICENSE_TEXT) },
+                )
+            }
+            composable(Routes.LICENSE_TEXT) { entry -> LicenseTextRoute(onBack = { navController.popFrom(entry) }) }
             composable(Routes.BACKUP) { entry ->
                 BackupRoute(
                     onBack = { navController.popFrom(entry) },

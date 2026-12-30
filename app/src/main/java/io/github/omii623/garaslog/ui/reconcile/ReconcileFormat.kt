@@ -15,9 +15,12 @@ internal object ReconcileFormat {
         return AmountParser.parseSignedAmount(text, currency.decimals)?.takeIf(ReconcileCalculator::isAcceptable)
     }
 
-    /** Van valami beírva (az árva előjel még nem számít), de nem érvényes összeg. */
+    /** Nincs beírva semmi (az árva előjel még nem számít). */
+    fun isBlank(text: String): Boolean = text.all { it.isWhitespace() || it == '-' || it == '−' }
+
+    /** Van valami beírva, de nem érvényes összeg. */
     fun isInvalid(text: String, currency: Currency, expectedMinor: Long): Boolean =
-        text.any { !it.isWhitespace() && it != '-' && it != '−' } && parseActual(text, currency, expectedMinor) == null
+        !isBlank(text) && parseActual(text, currency, expectedMinor) == null
 
     /** A „±” gomb: nem minden számbillentyűzeten van mínusz. */
     fun toggleSign(text: String): String {

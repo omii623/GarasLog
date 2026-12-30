@@ -50,7 +50,7 @@ class ReconcileRepositoryTest {
 
     private suspend fun asOf(id: Long, date: LocalDate = today) = db.accountDao().getBalanceAsOf(id, date)
 
-    private suspend fun rows(id: Long = cash) = transactions.observeForAccount(id).first()
+    private suspend fun rows(id: Long = cash) = transactions.observeForAccount(id, Int.MAX_VALUE).first()
 
     private fun draft(actual: Long, vararg items: ReconcileRepository.Item) =
         ReconcileRepository.Draft(cash, today, 84_300, actual, items.toList())

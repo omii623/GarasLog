@@ -1,6 +1,7 @@
 package io.github.omii623.garaslog.ui.reconcile
 
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
@@ -147,8 +148,10 @@ class ReconcileFlowTest {
     @Test fun `több számla a főoldalról - közös kategória`() {
         await(hasText("Még nem volt"))
         click(TestTags.REC_OPEN_ALL)
-        await(hasText("Írd be, amelyiket megszámoltad. A többi kimarad."))
-        compose.onNode(hasTestTag(TestTags.REC_ALL_NEXT)).assertIsNotEnabled()
+        await(hasText("Csak azt írd be, amelyik eltér. Az üresen hagyott változatlan."))
+        // Kitöltés nélkül is lezárható: minden változatlan.
+        await(hasText("Kész, egyezik"))
+        compose.onNode(hasTestTag(TestTags.REC_ALL_NEXT)).assertIsEnabled()
         type(TestTags.recAllAmount(1), "-1000")
         type(TestTags.recAllAmount(2), "-2500")
         await(hasText("2 számla kitöltve · 2 eltér"))
@@ -161,14 +164,14 @@ class ReconcileFlowTest {
         scrollAndClick(hasText("Nyaralás"))
         await(hasText("Nyaralás"))
         click(TestTags.REC_SAVE)
-        await(hasText("Rendben, 2 számla egyeztetve."))
+        await(hasText("Rendben, 5 számla egyeztetve."))
         await(hasText("Ma egyeztetve"))
         assertEquals(-1_000L to -2_500L, balance("Készpénz") to balance("Bankszámla"))
         // A számlák listájáról is elérhető.
         click(TestTags.nav("more"))
         click(TestTags.menu("accounts"))
         click(TestTags.REC_OPEN_ALL)
-        await(hasText("Írd be, amelyiket megszámoltad. A többi kimarad.") and !hasScrollAction())
+        await(hasText("Csak azt írd be, amelyik eltér. Az üresen hagyott változatlan.") and !hasScrollAction())
     }
 
     @Test fun `dátumválasztó, és üzenet, ha közben változott az egyenleg`() {
@@ -199,7 +202,7 @@ class ReconcileFlowTest {
         type(TestTags.recAllAmount(1), "-700")
         click(TestTags.REC_ALL_NEXT)
         click(TestTags.REC_SAVE)
-        await(hasText("Rendben, a számla egyezik."))
+        await(hasText("Rendben, 5 számla egyeztetve."))
         click(TestTags.nav("reports"))
         await(hasText("Korrekció"))
     }

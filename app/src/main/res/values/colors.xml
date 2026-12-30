@@ -1,0 +1,6 @@
+<resources>
+    <!-- A widgetek és a parancsikonok színei: ugyanazok, mint a ui/theme/Theme.kt bevétel, kiadás és onAccent színei. -->
+    <color name="widget_expense">#C62828</color>
+    <color name="widget_income">#2E7D32</color>
+    <color name="widget_on_accent">#FFFFFF</color>
+</resources>

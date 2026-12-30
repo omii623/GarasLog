@@ -46,15 +46,31 @@ interface TransactionDao {
     @Query("$LIST_SELECT ORDER BY t.date DESC, t.id DESC LIMIT :limit")
     fun observeRecent(limit: Int): Flow<List<TransactionListItem>>
 
-    /** Egy számla összes tétele: saját tételei + a hozzá bejövő váltások. */
+    /**
+     * Egy számla legújabb [limit] tétele: saját tételei + a hozzá bejövő váltások.
+     * A két forrás külön-külön, a saját indexéből adja a legújabbjait: egyetlen `OR` feltétellel egy ritkán használt
+     * számlánál a teljes táblát végig kellene olvasni.
+     */
     @Query(
         """
         $LIST_SELECT
-        WHERE t.accountId = :accountId OR e.targetAccountId = :accountId
-        ORDER BY t.date DESC, t.id DESC
+        WHERE t.id IN (
+            SELECT id FROM (
+                SELECT own.id FROM transactions own
+                WHERE own.accountId = :accountId
+                ORDER BY own.date DESC, own.id DESC LIMIT :limit
+            )
+            UNION ALL
+            SELECT id FROM (
+                SELECT src.id FROM exchange_details inc JOIN transactions src ON src.id = inc.transactionId
+                WHERE inc.targetAccountId = :accountId
+                ORDER BY src.date DESC, src.id DESC LIMIT :limit
+            )
+        )
+        ORDER BY t.date DESC, t.id DESC LIMIT :limit
         """
     )
-    fun observeForAccount(accountId: Long): Flow<List<TransactionListItem>>
+    fun observeForAccount(accountId: Long, limit: Int): Flow<List<TransactionListItem>>
 
     /** Egy magánkölcsön mozgásai (kölcsön / törlesztés), legújabb elöl – a nyitó adatokból könyveltek nélkül. */
     @Query("$LIST_SELECT WHERE t.loanId = :loanId AND t.loanOpening IS NULL ORDER BY t.date DESC, t.id DESC")

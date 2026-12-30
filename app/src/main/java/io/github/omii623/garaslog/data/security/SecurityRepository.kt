@@ -70,6 +70,7 @@ sealed interface PinVerifyResult {
  * után nullázódik. A PIN-t kapó függvények a
  * kapott `CharArray`-t használat után kinullázzák.
  */
+@Suppress("TooManyFunctions") // a zár minden beállítása egy helyen, közös tárolóval és zárolással
 class SecurityRepository(
     private val store: DataStore<Preferences>,
     private val pepper: PepperProvider,
@@ -102,6 +103,9 @@ class SecurityRepository(
     val autoLockTimeout: Flow<AutoLockTimeout> = store.data.map { prefs ->
         prefs[KEY_AUTO_LOCK]?.let { name -> AutoLockTimeout.entries.firstOrNull { it.name == name } } ?: AutoLockTimeout.DEFAULT
     }
+
+    /** A gyors rögzítés zárolt app mellett is megnyílhat-e; `null`: a felhasználó még nem döntött (addig PIN kell). */
+    val quickEntryWithoutPin: Flow<Boolean?> = store.data.map { it[KEY_QUICK_WITHOUT_PIN] }
 
     val scrambledKeypad: Flow<Boolean> = store.data.map { it[KEY_SCRAMBLED] ?: false }
 
@@ -216,6 +220,8 @@ class SecurityRepository(
             prefs.remove(KEY_PIN_LENGTH)
             prefs.remove(KEY_BIOMETRIC)
             prefs.remove(KEY_BIOMETRIC_INVALIDATED)
+            // Új PIN után újra megkérdezzük: a kivétel ne maradjon észrevétlenül érvényben.
+            prefs.remove(KEY_QUICK_WITHOUT_PIN)
             prefs.resetAttempts()
         }
         withContext(cryptoDispatcher) {
@@ -252,6 +258,10 @@ class SecurityRepository(
 
     suspend fun setAutoLockTimeout(timeout: AutoLockTimeout) {
         store.edit { it[KEY_AUTO_LOCK] = timeout.name }
+    }
+
+    suspend fun setQuickEntryWithoutPin(allowed: Boolean) {
+        store.edit { it[KEY_QUICK_WITHOUT_PIN] = allowed }
     }
 
     suspend fun setScrambledKeypad(enabled: Boolean) {
@@ -335,6 +345,7 @@ class SecurityRepository(
         private val KEY_BIOMETRIC = booleanPreferencesKey("biometric_enabled")
         private val KEY_BIOMETRIC_INVALIDATED = booleanPreferencesKey("biometric_invalidated_notice")
         private val KEY_AUTO_LOCK = stringPreferencesKey("auto_lock_timeout")
+        private val KEY_QUICK_WITHOUT_PIN = booleanPreferencesKey("quick_entry_without_pin")
         private val KEY_SCRAMBLED = booleanPreferencesKey("scrambled_keypad")
     }
 }

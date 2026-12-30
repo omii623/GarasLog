@@ -33,6 +33,9 @@ import io.github.omii623.garaslog.ui.lock.PinSetupMode
 import io.github.omii623.garaslog.ui.lock.PinSetupViewModel
 import io.github.omii623.garaslog.ui.lock.ReauthViewModel
 import io.github.omii623.garaslog.ui.navigation.Routes
+import io.github.omii623.garaslog.ui.quick.QuickEntryViewModel
+import io.github.omii623.garaslog.ui.quick.QuickSettingsViewModel
+import io.github.omii623.garaslog.ui.quick.QuickWidgetConfigViewModel
 import io.github.omii623.garaslog.ui.reconcile.ReconcileAllViewModel
 import io.github.omii623.garaslog.ui.reconcile.ReconcileUndoViewModel
 import io.github.omii623.garaslog.ui.reconcile.ReconcileViewModel
@@ -65,6 +68,20 @@ object AppViewModelProvider {
             }
         }
         initializer {
+            with(container()) {
+                QuickEntryViewModel(
+                    accountRepository, categoryRepository, currencyRepository, transactionRepository, settingsRepository.quickEntryAccountId,
+                    settingsRepository.widgetAccounts.all,
+                )
+            }
+        }
+        initializer {
+            with(container()) { QuickSettingsViewModel(settingsRepository, securityRepository, accountRepository) }
+        }
+        initializer {
+            with(container()) { QuickWidgetConfigViewModel(settingsRepository.widgetAccounts, accountRepository) }
+        }
+        initializer {
             with(container()) { CategoriesViewModel(categoryRepository, currencyRepository, budgetRepository) }
         }
         initializer {
@@ -87,10 +104,9 @@ object AppViewModelProvider {
             with(container()) { AccountsViewModel(accountRepository, currencyRepository, settingsRepository) }
         }
         initializer {
-            val id = checkNotNull(createSavedStateHandle().get<Long>(Routes.ARG_ID))
             with(container()) {
                 AccountDetailViewModel(
-                    id, accountRepository, currencyRepository, transactionRepository, settingsRepository, reconcileRepository,
+                    createSavedStateHandle(), accountRepository, currencyRepository, transactionRepository, settingsRepository, reconcileRepository,
                 )
             }
         }

@@ -160,7 +160,7 @@ private fun EnterBar(state: ReconcileAllUiState, onContinue: () -> Unit) {
         )
     }
     PrimaryButton(
-        stringResource(if (filled > 0 && differs == 0) R.string.chk_match_save else R.string.chk_next),
+        stringResource(if (state.canContinue && differs == 0) R.string.chk_match_save else R.string.chk_next),
         onContinue,
         Modifier.testTag(TestTags.REC_ALL_NEXT),
         enabled = state.canContinue && !state.isSaving,
@@ -176,7 +176,16 @@ private fun EnterRow(row: ReconcileAllRowUi, actions: ReconcileAllActions) = Rec
             OutlinedTextField(
                 value = row.amountText,
                 onValueChange = { actions.onAmount(row.accountId, it) },
-                placeholder = { Text(stringResource(R.string.chk_all_amount), Modifier.fillMaxWidth(), textAlign = TextAlign.End) },
+                placeholder = {
+                    Text(
+                        stringResource(R.string.chk_all_unchanged),
+                        Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 suffix = { Text(row.currencySymbol, Modifier.padding(start = 4.dp)) },
                 textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.End, fontWeight = FontWeight.Bold),
                 singleLine = true,

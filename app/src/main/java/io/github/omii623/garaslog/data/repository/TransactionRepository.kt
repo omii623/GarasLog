@@ -15,7 +15,8 @@ class TransactionRepository(private val transactionDao: TransactionDao) {
 
     fun observeRecent(limit: Int): Flow<List<TransactionListItem>> = transactionDao.observeRecent(limit)
 
-    fun observeForAccount(accountId: Long): Flow<List<TransactionListItem>> = transactionDao.observeForAccount(accountId)
+    /** A számla legújabb [limit] tétele (a bejövő váltásokkal együtt). */
+    fun observeForAccount(accountId: Long, limit: Int): Flow<List<TransactionListItem>> = transactionDao.observeForAccount(accountId, limit)
 
     fun observeMonthTotals(month: YearMonth): Flow<List<TypeCurrencyTotal>> =
         transactionDao.observeTotals(month.atDay(1), month.atEndOfMonth())
