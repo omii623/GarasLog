@@ -109,7 +109,7 @@ fun CashApp(
     openTransaction: Long? = null,
     findTransaction: suspend (Long) -> TransactionEntity? = { null },
     onTransactionOpened: () -> Unit = {},
-    openPage: AppPage? = null,
+    openPage: PageRequest? = null,
     onPageOpened: () -> Unit = {},
     openPinSetupRequest: Int = 0,
     pinSetupToken: String = "",
@@ -132,7 +132,7 @@ fun CashApp(
     }
     LaunchedEffect(openPage) {
         if (openPage != null) {
-            navController.navigate(openPage.route) { launchSingleTop = true }
+            navController.open(openPage)
             onPageOpened()
         }
     }
@@ -488,5 +488,17 @@ private fun BottomNavigationBar(currentRoute: String?, navController: NavHostCon
                 modifier = Modifier.testTag(TestTags.nav(dest.route)),
             )
         }
+    }
+}
+
+/** Ha már az a számla van nyitva, marad; egy másik számla oldala viszont új oldal, a launchSingleTop a régi adataival hagyná ott. */
+private fun NavHostController.open(request: PageRequest) {
+    val accountId = request.accountId
+    if (accountId == null) {
+        navigate(request.page.route) { launchSingleTop = true }
+    } else {
+        val current = currentBackStackEntry
+        val isOpen = current?.destination?.route == Routes.ACCOUNT_DETAIL && current.arguments?.getLong(Routes.ARG_ID) == accountId
+        if (!isOpen) navigate(Routes.accountDetail(accountId))
     }
 }

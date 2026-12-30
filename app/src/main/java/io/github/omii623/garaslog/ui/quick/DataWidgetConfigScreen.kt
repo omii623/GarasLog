@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,7 +33,6 @@ import io.github.omii623.garaslog.ui.navigation.AppPage
 import io.github.omii623.garaslog.ui.settings.Divider
 import io.github.omii623.garaslog.ui.settings.SwitchRow
 import io.github.omii623.garaslog.widget.DataWidget
-import io.github.omii623.garaslog.widget.MAX_WIDGET_ITEMS
 import io.github.omii623.garaslog.widget.WidgetChoice
 
 /** Mi látszódjon a widgeten: a választható elemek, és ahol van, az összegek és a nevek kapcsolója. */
@@ -49,9 +50,11 @@ fun DataWidgetConfigScreen(state: DataWidgetConfigUiState, actions: DataWidgetCo
                 )
                 if (state.choices.isNotEmpty()) {
                     Column {
-                        state.choices.forEach { ChoiceRow(it, it.key in state.selected, state.canChange(it.key), actions.onItem) }
+                        state.choices.forEach { ChoiceRow(it, state, actions.onItem) }
                     }
-                    if (state.choices.size > MAX_WIDGET_ITEMS) Note(stringResource(R.string.widget_config_max, MAX_WIDGET_ITEMS))
+                    if (!state.isSingleChoice && state.choices.size > state.widget.maxItems) {
+                        Note(stringResource(R.string.widget_config_max, state.widget.maxItems))
+                    }
                 }
                 AddRow(state, actions.onPage)
                 if (state.widget.hasCountOnly) {
@@ -82,6 +85,7 @@ private fun AddRow(state: DataWidgetConfigUiState, onPage: (AppPage) -> Unit) {
     val (label, page) = when (state.widget) {
         DataWidget.BUDGETS -> R.string.widget_budgets_empty_action to AppPage.CATEGORIES
         DataWidget.FAVORITES -> R.string.widget_favorites_edit to AppPage.FAVORITES
+        DataWidget.BALANCE -> R.string.widget_balance_empty_action to AppPage.ACCOUNTS
         DataWidget.RATES, DataWidget.DUE -> return
     }
     if (state.widget == DataWidget.FAVORITES || state.choices.isEmpty()) {
@@ -90,17 +94,23 @@ private fun AddRow(state: DataWidgetConfigUiState, onPage: (AppPage) -> Unit) {
 }
 
 @Composable
-private fun ChoiceRow(choice: WidgetChoice, checked: Boolean, enabled: Boolean, onChange: (String, Boolean) -> Unit) {
+private fun ChoiceRow(choice: WidgetChoice, state: DataWidgetConfigUiState, onChange: (String, Boolean) -> Unit) {
+    val checked = choice.key in state.selected
+    val enabled = state.canChange(choice.key)
+    val change = if (state.isSingleChoice) {
+        Modifier.selectable(checked, role = Role.RadioButton) { onChange(choice.key, true) }
+    } else {
+        Modifier.toggleable(checked, enabled = enabled, role = Role.Checkbox) { onChange(choice.key, it) }
+    }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp)
-            .toggleable(checked, enabled = enabled, role = Role.Checkbox) { onChange(choice.key, it) }
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).then(change)
             .padding(horizontal = 16.dp).testTag(TestTags.widgetItem(choice.key)),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CategoryBadge(choice.icon, Color(choice.color), choice.name)
         Text(choice.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Checkbox(checked, onCheckedChange = null, enabled = enabled)
+        if (state.isSingleChoice) RadioButton(checked, onClick = null) else Checkbox(checked, onCheckedChange = null, enabled = enabled)
     }
 }
 

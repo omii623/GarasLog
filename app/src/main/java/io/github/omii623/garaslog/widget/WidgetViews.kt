@@ -14,6 +14,9 @@ import io.github.omii623.garaslog.ui.navigation.AppPage
 internal const val CARD_PADDING = 24
 internal const val HEADER_HEIGHT = 28
 
+/** A számlák oldalát megnyitó kérések számai innen indulnak, hogy az [AppPage] számaival ne ütközzenek. */
+private const val ACCOUNT_REQUESTS = 1_000
+
 /** Ettől a betűmérettől (a telefon beállítása) az ikonok és a mellékes szavak elmaradnak. */
 internal const val LARGE_FONT = 1.3f
 
@@ -48,6 +51,10 @@ internal fun openApp(context: Context): PendingIntent = activity(context, MainAc
 internal fun openPage(context: Context, page: AppPage): PendingIntent =
     // Az extrák nem különböztetik meg a kéréseket, ezért oldalanként külön szám kell.
     activity(context, MainActivity.openPageIntent(context, page), requestCode = page.ordinal + 1)
+
+/** Egy számla oldala; bekapcsolt zárnál előbb a PIN-t kéri. */
+internal fun openAccount(context: Context, accountId: Long): PendingIntent =
+    activity(context, MainActivity.openAccountIntent(context, accountId), requestCode = ACCOUNT_REQUESTS + accountId.toInt())
 
 internal fun activity(context: Context, intent: Intent, requestCode: Int = 0): PendingIntent =
     PendingIntent.getActivity(context, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

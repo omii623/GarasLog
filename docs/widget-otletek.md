@@ -1,7 +1,7 @@
 # További widgetek: ötletek és ajánlás
 
-Állapot: **a Keretek, a Kedvencek, az Árfolyam és az Esedékes tételek widget, valamint az ablak új animációja elkészült** (2026.12.30., a 2.3.0
-után). Az Egyenleg widget későbbre maradt. A terv alább az eredeti elképzelés; amiben a megvalósítás eltér:
+Állapot: **a Keretek, a Kedvencek, az Árfolyam, az Esedékes tételek és az Egyenleg widget, valamint az ablak új animációja elkészült** (2026.12.30., a 2.3.0
+után). A terv alább az eredeti elképzelés; amiben a megvalósítás eltér:
 - A Kedvencek miatt az adatbázis új táblát kapott (8-as változat), és a kedvencek a mentésbe is bekerülnek.
 - Az összegek engedélye a PIN-zár be- és kikapcsolásakor is megszűnik, nem csak bekapcsoláskor.
 - „Rögzítés PIN nélkül” mellett a kedvenc összege PIN nélkül is látszik a kis ablakban; ezt a beállítás szövege kimondja.
@@ -75,13 +75,13 @@ A munka mérete egymáshoz viszonyított becslés: kicsi, közepes, nagy.
 - **Munka:** közepes, a Keretek után kicsi. A függő tételek és a szabályok következő dátuma megvan, a banki hitel részlete is ismétlődő tétel.
 - **Kockázat:** naponta frissülnie kell; a tétel neve is árulkodó lehet („Hitel”, „Orvos”), ezért legyen „csak a darabszám” mód.
 
-### 5. Egy számla egyenlege (később)
+### 5. Egy számla egyenlege
 
 - **Helyzet:** elég-e a készpénz, vagy kell automatához menni.
 - **Mutat:** egy kiválasztott számla nevét és egyenlegét, alapból takarva. **Koppintás:** a számla oldala.
 - **Méret:** 2×1 vagy 4×1. **Munka:** a Keretek után kicsi.
 - **Kockázat:** ez a legérzékenyebb adat, takarva viszont alig több egy parancsikonnál. Ellentmond a mostani „egyenleg egyiken sem
-  látszik” elvnek, ezért csak akkor készüljön el, ha te kifejezetten szeretnéd.
+  látszik” elvnek, ezért külön kérésre készült el, és engedély nélkül csillagokat mutat, a mínuszt sem jelezve.
 
 ### Kisebb bővítések
 

@@ -20,7 +20,7 @@ kölcsönök és banki hitelek. (A 2.0 előtti neve cashApp volt.) **Offline mű
 - **Ismétlődő tételek**: esedékességkor értesítés, de **könyvelés csak jóváhagyás után** (kihagyható, halasztható)
 - **Gyors rögzítés** (a 2.2.0 utáni kiadástól): új kiadás vagy bevétel a kezdőképernyőről, widgettel vagy az app ikonjának
   hosszú nyomásával
-- **Widgetek** (a 2.2.0 utáni kiadástól): havi keretek állása, kedvenc tételek, árfolyamok és az esedékes tételek a kezdőképernyőn
+- **Widgetek** (a 2.2.0 utáni kiadástól): havi keretek állása, kedvenc tételek, árfolyamok, esedékes tételek és egy számla egyenlege a kezdőképernyőn
 - **Egyenleg egyeztetése** egy vagy több számlán: beírod, mennyi van rajta valójában, az app kiszámolja és segít rendezni az
   eltérést
 - **Havi költségkeret** kategóriánként, értesítéssel a küszöbnél és túllépéskor

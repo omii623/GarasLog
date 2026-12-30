@@ -26,6 +26,8 @@ enum class DataWidget(
     val hasCountOnly: Boolean = false,
     /** Mit mutat, az a mai naptól is függ: éjfél után újra kell rajzolni. */
     val dependsOnDate: Boolean = false,
+    /** Ennyi elem választható a beállító ablakában; egynél a választás a régit cseréli le. */
+    val maxItems: Int = MAX_WIDGET_ITEMS,
 ) {
     BUDGETS(
         BudgetsWidget::class.java, R.string.widget_budgets_label, BudgetsWidgetContent, TALL, hasAmounts = true, dependsOnDate = true,
@@ -36,6 +38,7 @@ enum class DataWidget(
         DueWidget::class.java, R.string.widget_due_label, DueWidgetContent, TALL,
         hasAmounts = true, hasCountOnly = true, dependsOnDate = true,
     ),
+    BALANCE(BalanceWidget::class.java, R.string.widget_balance_label, BalanceWidgetContent, ONE_ROW, hasAmounts = true, maxItems = 1),
 }
 
 /** Egy kitett, adatot mutató widget. */

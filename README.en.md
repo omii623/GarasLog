@@ -24,7 +24,7 @@ The screenshots show the Hungarian interface; the app is also available in Engli
   postpone it)
 - **Quick entry** (from the release after 2.2.0): add an expense or income from the home screen, using a widget or by
   long-pressing the app icon
-- **Widgets** (from the release after 2.2.0): monthly budgets, favorite items, exchange rates and due items on the home screen
+- **Widgets** (from the release after 2.2.0): monthly budgets, favorite items, exchange rates, due items and the balance of an account on the home screen
 - **Balance check** for one or more accounts: enter how much is really there, and the app calculates the difference and helps you
   settle it
 - **Monthly budget** per category, with notifications when you reach the threshold and when you go over

@@ -832,6 +832,15 @@
     <string name="fav_delete_title">Kedvenc törlése</string>
     <string name="fav_delete_text">Törlöd: „%1$s”? A már felvett tételek megmaradnak.</string>
 
+    <!-- Számla egyenlege widget -->
+    <string name="widget_balance_label">Számla egyenlege</string>
+    <string name="widget_balance_description">Egy kiválasztott számla egyenlege</string>
+    <string name="widget_balance_empty">Nincs megjeleníthető számla</string>
+    <string name="widget_balance_empty_action">Számlák megnyitása</string>
+    <string name="widget_balance_hidden">az egyenleg rejtve</string>
+    <string name="widget_preview_account">Készpénz</string>
+    <string name="widget_preview_balance">45 200 Ft</string>
+
     <!-- Árfolyam widget -->
     <string name="widget_rates_label">Árfolyam</string>
     <string name="widget_rates_description">Tájékoztató árfolyamok a letöltés idejével</string>

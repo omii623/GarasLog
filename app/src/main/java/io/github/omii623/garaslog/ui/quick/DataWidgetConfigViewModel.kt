@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import io.github.omii623.garaslog.data.settings.WidgetOptions
 import io.github.omii623.garaslog.data.settings.WidgetOptionsStore
 import io.github.omii623.garaslog.widget.DataWidget
-import io.github.omii623.garaslog.widget.MAX_WIDGET_ITEMS
 import io.github.omii623.garaslog.widget.PlacedDataWidget
 import io.github.omii623.garaslog.widget.WidgetChoice
 import io.github.omii623.garaslog.widget.pick
@@ -32,7 +31,10 @@ data class DataWidgetConfigUiState(
     val countOnly: Boolean = false,
 ) {
     /** Az utolsó bejelölt elem nem vehető ki, és a legnagyobb számnál több nem jelölhető be. */
-    fun canChange(key: String): Boolean = if (key in selected) selected.size > 1 else selected.size < MAX_WIDGET_ITEMS
+    fun canChange(key: String): Boolean = if (key in selected) selected.size > 1 else isSingleChoice || selected.size < widget.maxItems
+
+    /** Egy elem választható: az új választás a régi helyére lép. */
+    val isSingleChoice: Boolean get() = widget.maxItems == 1
 }
 
 /** Egy kitett, adatot mutató widget beállításai. A választás azonnal érvényes. */
@@ -52,7 +54,7 @@ class DataWidgetConfigViewModel(
             DataWidgetConfigUiState(
                 widget = widget,
                 choices = all,
-                selected = own.pick(all, WidgetChoice::key).map { it.key }.toSet(),
+                selected = own.pick(all, WidgetChoice::key).take(widget.maxItems).map { it.key }.toSet(),
                 showAmounts = own.showsAmounts(lock, hidden),
                 amountsBlocked = hidden,
                 countOnly = own.countOnly,
@@ -66,7 +68,11 @@ class DataWidgetConfigViewModel(
 
     fun setItem(key: String, shown: Boolean) {
         val state = uiState.value?.takeIf { it.canChange(key) } ?: return
-        val selected = if (shown) state.selected + key else state.selected - key
+        val selected = when {
+            state.isSingleChoice -> setOf(key)
+            shown -> state.selected + key
+            else -> state.selected - key
+        }
         update { it.copy(items = selected.toList()) }
     }
 

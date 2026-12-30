@@ -64,6 +64,15 @@ class DataWidgetConfigViewModelTest {
         assertFalse(state { it.selected == setOf("5") }.canChange("5"))
     }
 
+    @Test fun `az egyenlegnél egy számla választható, az új a régi helyére lép`() = runBlocking {
+        viewModel.open(PlacedDataWidget(7, DataWidget.BALANCE))
+        assertEquals(setOf("1"), state { it.widget == DataWidget.BALANCE }.selected)
+        viewModel.setItem("3", true)
+        val state = state { it.selected == setOf("3") }
+        assertTrue(state.canChange("1"))
+        assertEquals(listOf("3"), withTimeout(5_000) { store.of("BALANCE").first { it.isNotEmpty() } }.getValue(7).items)
+    }
+
     @Test fun `az összegek engedélye a zár állapotával együtt tárolódik`() = runBlocking {
         state { true }
         viewModel.setAmounts(true)

@@ -44,6 +44,13 @@ object WidgetSamples {
         today,
     )
 
+    val balances = BalanceRenderer(
+        listOf(
+            BalanceLine(1, "Készpénz", "cash", 0xFF2E7D32, "45\u00A0200\u00A0Ft", false),
+            BalanceLine(2, "Bankszámla", "bank", 0xFF1565C0, "−1\u00A0312\u00A0500\u00A0Ft", true),
+        ),
+    )
+
     val euro = Currency("EUR", "Euró", "€", 2)
     val dollar = Currency("USD", "Amerikai dollár", "$", 2)
     val dinar = Currency("RSD", "Szerb dinár", "din.", 0)

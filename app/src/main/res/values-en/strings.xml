@@ -831,6 +831,15 @@
     <string name="fav_delete_title">Delete favorite</string>
     <string name="fav_delete_text">Delete “%1$s”? Items already recorded are kept.</string>
 
+    <!-- Számla egyenlege widget -->
+    <string name="widget_balance_label">Account balance</string>
+    <string name="widget_balance_description">The balance of one chosen account</string>
+    <string name="widget_balance_empty">No account to show</string>
+    <string name="widget_balance_empty_action">Open accounts</string>
+    <string name="widget_balance_hidden">balance hidden</string>
+    <string name="widget_preview_account">Cash</string>
+    <string name="widget_preview_balance">45 200 Ft</string>
+
     <!-- Árfolyam widget -->
     <string name="widget_rates_label">Exchange rates</string>
     <string name="widget_rates_description">Indicative rates with the time of download</string>

@@ -116,6 +116,23 @@ class WidgetScreenshotTest {
         "widget_esedekes_nagy_betu", WidgetSamples.due, WidgetFrame(1, wide, showAmounts = true), WidgetFrame(1, small), fontScale = 1.5f,
     )
 
+    private val bank = WidgetOptions(items = listOf("2"))
+    private val cell = WidgetSize(160, 84)
+
+    @Test fun `egyenleg`() = capture(
+        "widget_egyenleg", WidgetSamples.balances,
+        WidgetFrame(1, cell), WidgetFrame(1, cell, showAmounts = true), WidgetFrame(1, cell, bank, showAmounts = true),
+        WidgetFrame(1, WidgetSize(110, 52), bank, showAmounts = true), WidgetFrame(1, row, showAmounts = true),
+    )
+
+    @Test fun `egyenleg sötétben`() = capture(
+        "widget_egyenleg_sotet", WidgetSamples.balances, WidgetFrame(1, cell), WidgetFrame(1, cell, bank, showAmounts = true), dark = true,
+    )
+
+    @Test fun `egyenleg nagy betűvel`() = capture(
+        "widget_egyenleg_nagy_betu", WidgetSamples.balances, WidgetFrame(1, cell), WidgetFrame(1, cell, bank, showAmounts = true), fontScale = 1.5f,
+    )
+
     private companion object {
         const val GAP = 12
         const val WALLPAPER = 0xFF4F7480.toInt()
