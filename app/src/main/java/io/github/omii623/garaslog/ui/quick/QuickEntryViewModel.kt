@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.omii623.garaslog.data.local.entity.AccountEntity
 import io.github.omii623.garaslog.data.local.entity.CategoryEntity
+import io.github.omii623.garaslog.data.local.entity.FavoriteEntity
 import io.github.omii623.garaslog.data.local.entity.SubcategoryEntity
 import io.github.omii623.garaslog.data.local.entity.TransactionEntity
 import io.github.omii623.garaslog.data.repository.AccountRepository
@@ -89,12 +90,17 @@ class QuickEntryViewModel(
     private val transactionRepository: TransactionRepository,
     defaultAccountId: Flow<Long?>,
     widgetAccounts: Flow<Map<WidgetButton, Long>> = flowOf(emptyMap()),
+    private val findFavorite: suspend (Long) -> FavoriteEntity? = { null },
     private val today: () -> LocalDate = LocalDate::now,
 ) : ViewModel() {
 
     private data class Input(
         val type: TransactionType = TransactionType.EXPENSE,
         val amount: QuickAmount = QuickAmount(0),
+        /** A kedvenc összege, amíg a felhasználó át nem írja; más pénznemű számlánál nem érvényes. */
+        val favoriteAmount: FavoriteAmount? = null,
+        /** Ennek a kedvencnek a betöltése még tart: addig üres űrlap se látsszon. */
+        val loadingFavorite: Long? = null,
         /** Melyik widgetről nyílt; `null`: parancsikonról. */
         val widgetId: Int? = null,
         /** Az ablakban választott számla; `null`: a widget gombjáé, vagy ha ahhoz nincs, az alapszámla. */
@@ -107,6 +113,8 @@ class QuickEntryViewModel(
         val missing: QuickMissing? = null,
         val saved: SavedQuickEntry? = null,
     )
+
+    private data class FavoriteAmount(val minor: Long, val currencyCode: String)
 
     private data class Data(
         val categoryType: CategoryType,
@@ -150,15 +158,45 @@ class QuickEntryViewModel(
      * Új indítás a widgetről vagy a parancsikonról: tiszta lap a kért típussal.
      *
      * @param widgetId a widget, amelyről nyílt: a gombjához választott számlával indul
+     * @param categoryId előre kiválasztott kategória (egy keret sora); ha időközben megszűnt, nincs kijelölve semmi
+     * @param favoriteId egy kedvenc, amely kitölti az űrlapot; ami belőle már nem érvényes, üres marad
      * @param onlyIfNew az ablak létrejöttekor: forgatás után a beírtak maradnak, de ha a rendszer közben leállította az
      *   appot, ez egy új példány, és a típust újra meg kell kapnia
      */
-    fun start(type: TransactionType, widgetId: Int? = null, onlyIfNew: Boolean = false) {
+    fun start(type: TransactionType, widgetId: Int? = null, categoryId: Long? = null, favoriteId: Long? = null, onlyIfNew: Boolean = false) {
         if (onlyIfNew && started) return
         require(type != TransactionType.EXCHANGE) { "A váltásnak külön képernyője van" }
         started = true
         // Futó mentésnél marad minden: az eredménye még a mostani laphoz tartozik.
-        input.update { if (it.isSaving) it else Input(type = type, widgetId = widgetId) }
+        input.update { if (it.isSaving) it else Input(type = type, widgetId = widgetId, categoryId = categoryId, loadingFavorite = favoriteId) }
+        if (favoriteId != null) viewModelScope.launch {
+            val favorite = loadFavorite(favoriteId)
+            // Ha közben újabb indítás jött, ez a kedvenc már nem kell.
+            input.update { if (it.loadingFavorite == favoriteId) it.filledWith(favorite) else it }
+        }
+    }
+
+    private suspend fun loadFavorite(id: Long): FavoriteEntity? = try {
+        findFavorite(id)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
+        // Adatbázishiba: a kitöltés kényelem, nélküle is lehet rögzíteni.
+        null
+    }
+
+    /** Törölt kedvencnél üres űrlap marad. Az archivált kategóriát és számlát a megjelenítés és a mentés is kihagyja. */
+    private fun Input.filledWith(favorite: FavoriteEntity?): Input {
+        if (favorite == null || favorite.type == TransactionType.EXCHANGE) return copy(loadingFavorite = null)
+        val minor = favorite.amountMinor
+        val currency = favorite.currencyCode
+        return Input(
+            type = favorite.type,
+            favoriteAmount = if (minor == null || currency == null) null else FavoriteAmount(minor, currency),
+            accountId = favorite.accountId,
+            categoryId = favorite.categoryId,
+            subcategoryId = favorite.subcategoryId,
+        )
     }
 
     fun onDigits(digits: String) = editAmount { it.digits(digits) }
@@ -180,7 +218,7 @@ class QuickEntryViewModel(
     fun save() {
         val (_, data) = snapshot.value
         val current = input.value
-        if (data == null || current.isSaving || current.saved != null) return
+        if (data == null || current.isLocked) return
         val draft = draft(current, data)
         if (draft == null) {
             input.update { it.copy(missing = missing(current, data), failed = false) }
@@ -224,11 +262,13 @@ class QuickEntryViewModel(
     }
 
     /** Mentés közben és után az űrlap nem módosítható (a mentett kártya mögött sem). */
-    private fun edit(change: (Input) -> Input) = input.update { if (it.isSaving || it.saved != null) it else change(it).copy(failed = false, missing = null) }
+    private fun edit(change: (Input) -> Input) = input.update { if (it.isLocked) it else change(it).copy(failed = false, missing = null) }
+
+    private val Input.isLocked: Boolean get() = isSaving || saved != null || loadingFavorite != null
 
     private fun editAmount(change: (QuickAmount) -> QuickAmount) {
         val data = snapshot.value.data ?: return
-        edit { it.copy(amount = change(it.amountFor(data))) }
+        edit { it.copy(amount = change(it.amountFor(data)), favoriteAmount = null) }
     }
 
     private fun Input.account(data: Data): AccountEntity? =
@@ -238,10 +278,18 @@ class QuickEntryViewModel(
 
     private fun Input.currency(data: Data): Currency? = account(data)?.let { data.currencies[it.currencyCode] }
 
-    /** Számlaváltás után a beírt összeg az új pénznem szerint kerekítve rögzül. */
+    /**
+     * Számlaváltás után a beírt összeg az új pénznem szerint kerekítve rögzül. A kedvenc összege viszont egy adott pénznemű
+     * ár: más pénznemű számlánál üres, különben 890 Ft-ból 890 € lenne.
+     */
     private fun Input.amountFor(data: Data): QuickAmount {
-        val decimals = currency(data)?.decimals ?: 0
-        return if (amount.decimals == decimals) amount else amount.withDecimals(decimals)
+        val currency = currency(data)
+        val decimals = currency?.decimals ?: 0
+        return when {
+            favoriteAmount == null -> if (amount.decimals == decimals) amount else amount.withDecimals(decimals)
+            favoriteAmount.currencyCode == currency?.code -> QuickAmount.of(favoriteAmount.minor, decimals)
+            else -> QuickAmount(decimals)
+        }
     }
 
     private fun missing(input: Input, data: Data): QuickMissing? {
@@ -288,7 +336,7 @@ class QuickEntryViewModel(
     private fun buildState(snapshot: Snapshot): QuickEntryUiState {
         val (input, data) = snapshot
         // Típusváltás után egy pillanatig még az előző típus kategóriái vannak itt: azokat nem mutatjuk.
-        if (data == null || data.categoryType != input.type.categoryType()) return QuickEntryUiState(input.type)
+        if (data == null || input.loadingFavorite != null || data.categoryType != input.type.categoryType()) return QuickEntryUiState(input.type)
         val account = input.account(data)
         val currency = input.currency(data)
         return if (account == null || currency == null) {
@@ -301,6 +349,7 @@ class QuickEntryViewModel(
     private fun formState(input: Input, data: Data, account: AccountEntity, currency: Currency): QuickEntryUiState {
         val amount = input.amountFor(data)
         val hasAmount = amount.minor != null
+        val subcategories = data.subcategoriesOf(input.categoryId)
         val sign = when {
             !hasAmount -> ""
             input.type == TransactionType.EXPENSE -> "−"
@@ -315,9 +364,9 @@ class QuickEntryViewModel(
             accounts = data.accounts.map { it.toOption() },
             date = input.date,
             categories = data.categories.map { CategoryOption(it.id, it.name, it.color, it.icon) },
-            selectedCategoryId = input.categoryId,
-            subcategories = data.subcategoriesOf(input.categoryId),
-            selectedSubcategoryId = input.subcategoryId,
+            selectedCategoryId = input.categoryId?.takeIf { id -> data.categories.any { it.id == id } },
+            subcategories = subcategories,
+            selectedSubcategoryId = input.subcategoryId?.takeIf { id -> subcategories.any { it.id == id } },
             isSaving = input.isSaving,
             failed = input.failed,
             missing = input.missing,

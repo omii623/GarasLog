@@ -6,6 +6,8 @@ import io.github.omii623.garaslog.data.local.entity.ExchangeRateEntity
 import io.github.omii623.garaslog.data.remote.RateApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Árfolyamok frissítése az internetről. Az eredmény a [CurrencyRepository.observeConverter]-en keresztül látszik. */
 class ExchangeRateRepository(
@@ -13,6 +15,9 @@ class ExchangeRateRepository(
     private val currencyDao: CurrencyDao,
     private val api: RateApi = RateApi(),
 ) {
+    /** A háttérfeladat az app indulásával egyszerre is kérheti: a második várja meg az elsőt, és ne töltsön le újra. */
+    private val staleCheck = Mutex()
+
     fun observeLastFetchedAt(): Flow<Long?> = rateDao.observeLastFetchedAt()
 
     fun observeRates(): Flow<List<ExchangeRateEntity>> = rateDao.observeAll()
@@ -30,9 +35,11 @@ class ExchangeRateRepository(
      * Hálózati hiba nem baj – marad a tárolt érték (offline működés).
      */
     suspend fun refreshIfStale(maxAgeMs: Long = 12 * 60 * 60 * 1000L) {
-        val last = rateDao.observeLastFetchedAt().first()
-        if (last == null || System.currentTimeMillis() - last > maxAgeMs) {
-            runCatching { refresh() }
+        staleCheck.withLock {
+            val last = rateDao.observeLastFetchedAt().first()
+            if (last == null || System.currentTimeMillis() - last > maxAgeMs) {
+                runCatching { refresh() }
+            }
         }
     }
 

@@ -2,12 +2,18 @@ package io.github.omii623.garaslog.ui.quick
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.omii623.garaslog.data.local.entity.CategoryEntity
+import io.github.omii623.garaslog.data.local.entity.FavoriteEntity
 import io.github.omii623.garaslog.data.local.entity.TransactionEntity
+import io.github.omii623.garaslog.data.repository.FavoriteRepository
 import io.github.omii623.garaslog.data.settings.WidgetButton
 import io.github.omii623.garaslog.domain.model.CategoryType
 import io.github.omii623.garaslog.domain.model.TransactionType
 import io.github.omii623.garaslog.ui.reconcile.ReconcileTestBase
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,6 +30,7 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
     private val defaultAccount = MutableStateFlow<Long?>(null)
     private val widgetAccounts = MutableStateFlow(emptyMap<WidgetButton, Long>())
     private var now: LocalDate = today
+    private val favorites = FavoriteRepository(db)
 
     private suspend fun open(type: TransactionType = TransactionType.EXPENSE, widgetId: Int? = null): QuickEntryViewModel {
         val vm = QuickEntryViewModel(accounts, categories, currencies, transactions, defaultAccount, widgetAccounts) { now }.watched()
@@ -323,6 +330,154 @@ class QuickEntryViewModelTest : ReconcileTestBase() {
         db.openHelper.writableDatabase.execSQL("DROP TRIGGER fail")
         vm.save()
         assertEquals(450L, stored(vm.awaitSaved().id).amountMinor)
+    }
+
+    /** @param change mi történik a kedvenc felvétele és a rákoppintás között */
+    private suspend fun openFavorite(favorite: FavoriteEntity = coffee(), change: suspend (Long) -> Unit = {}): QuickEntryViewModel {
+        val id = favorites.save(favorite)
+        change(id)
+        val vm = QuickEntryViewModel(accounts, categories, currencies, transactions, defaultAccount, widgetAccounts, favorites::get) { now }.watched()
+        vm.start(TransactionType.EXPENSE, favoriteId = id)
+        vm.uiState.await { !it.isLoading }
+        return vm
+    }
+
+    private fun coffee() = FavoriteEntity(
+        name = "Kávé", type = TransactionType.EXPENSE, categoryId = food, subcategoryId = market, accountId = bank, amountMinor = 890, currencyCode = "HUF",
+    )
+
+    @Test fun `kedvenc - kitöltve nyílik, de csak a Mentés gomb ment`() = runBlocking {
+        defaultAccount.value = cash
+        val vm = openFavorite()
+        val state = vm.uiState.value
+        assertEquals("−890\u00A0Ft", state.amountText)
+        assertEquals(food, state.selectedCategoryId)
+        assertEquals(market, state.selectedSubcategoryId)
+        assertEquals(bank, state.account?.id)
+        assertTrue(state.canSave)
+        assertTrue(rows(bank).isEmpty())
+        vm.save()
+        val tx = stored(vm.awaitSaved().id)
+        assertEquals(listOf(890L, bank, food, market), listOf(tx.amountMinor, tx.accountId, tx.categoryId, tx.subcategoryId))
+    }
+
+    @Test fun `kedvenc - a betöltés alatt nem látszik üres űrlap`() = runBlocking {
+        val id = favorites.save(coffee())
+        val gate = CompletableDeferred<Unit>()
+        val slow: suspend (Long) -> FavoriteEntity? = {
+            gate.await()
+            favorites.get(it)
+        }
+        val vm = QuickEntryViewModel(accounts, categories, currencies, transactions, defaultAccount, widgetAccounts, slow) { now }.watched()
+        vm.start(TransactionType.EXPENSE, favoriteId = id)
+        val seen = mutableListOf<QuickEntryUiState>()
+
+        @Suppress("InjectDispatcher") // minden közbülső állapotot látni kell
+        val watching = launch(Dispatchers.Unconfined) { vm.uiState.collect { seen += it } }
+        delay(200)
+        assertTrue(seen.all { it.isLoading })
+        gate.complete(Unit)
+        vm.uiState.await { !it.isLoading }
+        assertEquals("−890\u00A0Ft", seen.first { !it.isLoading }.amountText)
+        watching.cancel()
+    }
+
+    @Test fun `kedvenc - bevételnél a bevételi kategóriák látszanak`() = runBlocking {
+        val vm = openFavorite(FavoriteEntity(name = "Bér", type = TransactionType.INCOME, categoryId = salary))
+        val state = vm.uiState.value
+        assertEquals(TransactionType.INCOME, state.type)
+        assertEquals(salary, state.selectedCategoryId)
+        assertFalse(state.hasAmount)
+    }
+
+    @Test fun `kedvenc - az összeg folytatható és törölhető`() = runBlocking {
+        val vm = openFavorite()
+        vm.onBackspace()
+        vm.uiState.await { it.amountText == "−89\u00A0Ft" }
+        vm.onDigits("5")
+        vm.uiState.await { it.amountText == "−895\u00A0Ft" }
+        Unit
+    }
+
+    @Test fun `kedvenc - forgatás után a beírtak maradnak`() = runBlocking {
+        val vm = openFavorite()
+        vm.onDigits("5")
+        vm.onSubcategory(market)
+        vm.uiState.await { it.amountText == "−8\u00A0905\u00A0Ft" && it.selectedSubcategoryId == null }
+        vm.start(TransactionType.EXPENSE, favoriteId = 1, onlyIfNew = true)
+        val state = vm.uiState.value
+        assertFalse(state.isLoading)
+        assertEquals("−8\u00A0905\u00A0Ft", state.amountText)
+        assertNull(state.selectedSubcategoryId)
+    }
+
+    @Test fun `kedvenc - időközben törölve üres űrlap nyílik`() = runBlocking {
+        val state = openFavorite { favorites.delete(it) }.uiState.value
+        assertNull(state.selectedCategoryId)
+        assertFalse(state.hasAmount)
+        assertEquals(cash, state.account?.id)
+    }
+
+    @Test fun `kedvenc - archivált kategóriánál a kategória üres, az összeg marad`() = runBlocking {
+        val state = openFavorite {
+            expense(100)
+            categories.deleteCategory(food)
+        }.uiState.value
+        assertNull(state.selectedCategoryId)
+        assertNull(state.selectedSubcategoryId)
+        assertEquals("−890\u00A0Ft", state.amountText)
+        assertFalse(state.canSave)
+    }
+
+    @Test fun `kedvenc - archivált alkategória nem kerül a tételbe`() = runBlocking {
+        val vm = openFavorite {
+            val sub = checkNotNull(categories.getSubcategory(market))
+            db.categoryDao().updateSubcategory(sub.copy(isArchived = true))
+        }
+        assertNull(vm.uiState.value.selectedSubcategoryId)
+        vm.save()
+        assertNull(stored(vm.awaitSaved().id).subcategoryId)
+    }
+
+    @Test fun `kedvenc - archivált számla helyett az alapszámla, az összeg azonos pénznemnél marad`() = runBlocking {
+        defaultAccount.value = cash
+        val state = openFavorite { accounts.setArchived(bank, true) }.uiState.value
+        assertEquals(cash, state.account?.id)
+        assertEquals("−890\u00A0Ft", state.amountText)
+    }
+
+    @Test fun `kedvenc - más pénznemű alapszámlánál az összeg üres, nem más pénznemben ugyanannyi`() = runBlocking {
+        defaultAccount.value = euro
+        val vm = openFavorite { accounts.setArchived(bank, true) }
+        assertEquals(euro, vm.uiState.value.account?.id)
+        assertEquals("0\u00A0€", vm.uiState.value.amountText)
+        assertFalse(vm.uiState.value.canSave)
+        vm.save()
+        assertEquals(QuickMissing.AMOUNT, vm.uiState.await { it.missing != null }.missing)
+        assertTrue(rows(euro).isEmpty())
+    }
+
+    @Test fun `kedvenc - az ablakban másik pénznemű számlára váltva sem lesz forintból euró`() = runBlocking {
+        val vm = openFavorite()
+        vm.onAccount(euro)
+        assertFalse(vm.uiState.await { it.account?.id == euro }.hasAmount)
+        vm.onAccount(cash)
+        assertEquals("−890\u00A0Ft", vm.uiState.await { it.account?.id == cash }.amountText)
+    }
+
+    @Test fun `kedvenc - ha nem olvasható, üresen is lehet rögzíteni`() = runBlocking {
+        val vm = QuickEntryViewModel(
+            accounts, categories, currencies, transactions, defaultAccount, widgetAccounts, findFavorite = { error("teszthiba") },
+        ).watched()
+        vm.start(TransactionType.EXPENSE, favoriteId = 1)
+        assertNull(vm.uiState.await { !it.isLoading }.selectedCategoryId)
+    }
+
+    @Test fun `kedvenc után új indítás tiszta lapot ad`() = runBlocking {
+        val vm = openFavorite()
+        vm.start(TransactionType.EXPENSE)
+        val state = vm.uiState.await { !it.hasAmount }
+        assertNull(state.selectedCategoryId)
     }
 
     @Test fun `számla nélkül szól, nem ment`() = runBlocking {

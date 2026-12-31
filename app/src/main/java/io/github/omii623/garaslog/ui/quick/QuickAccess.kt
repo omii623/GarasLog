@@ -18,3 +18,10 @@ fun quickAccess(lock: LockState, lockEnabled: Boolean, withoutPin: Boolean?): Qu
     LockState.Locked -> if (withoutPin == true) QuickAccess.OPEN else QuickAccess.LOCKED
     LockState.Unlocked -> if (lockEnabled && withoutPin == null) QuickAccess.ASK_PIN else QuickAccess.OPEN
 }
+
+/** Csak feloldott appnál nyílik, a „Rögzítés PIN nélkül” beállítástól függetlenül: adatot mutat, vagy adat kitételét engedi. */
+fun unlockedAccess(lock: LockState): QuickAccess = when (lock) {
+    LockState.Checking -> QuickAccess.LOADING
+    LockState.Locked -> QuickAccess.LOCKED
+    LockState.Unlocked -> QuickAccess.OPEN
+}

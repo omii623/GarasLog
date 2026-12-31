@@ -30,7 +30,10 @@ interface CurrencyDao {
     @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM currencies")
     suspend fun maxSortOrder(): Int
 
-    /** Hány tétel / számla / szabály / keret / kölcsön használja a pénznemet (ha > 0: nem törölhető). */
+    /**
+     * Hány tétel / számla / szabály / keret / kölcsön használja a pénznemet (ha > 0: nem törölhető). A kedvencek nem
+     * számítanak: az összegük ilyen pénznemű számla nélkül úgysem használható, törléskor kiürül ([delete]).
+     */
     @Query(
         """
         SELECT (SELECT COUNT(*) FROM accounts WHERE currencyCode = :code)
@@ -43,8 +46,18 @@ interface CurrencyDao {
     )
     suspend fun usageCount(code: String): Int
 
+    @Query("UPDATE favorites SET amountMinor = NULL, currencyCode = NULL WHERE currencyCode = :code")
+    suspend fun clearFavoriteAmounts(code: String)
+
     @Query("DELETE FROM currencies WHERE code = :code")
-    suspend fun delete(code: String)
+    suspend fun deleteRow(code: String)
+
+    /** Törlés a kedvencek összegével együtt: pénznem nélküli összeg ne maradjon. */
+    @Transaction
+    suspend fun delete(code: String) {
+        clearFavoriteAmounts(code)
+        deleteRow(code)
+    }
 }
 
 @Dao

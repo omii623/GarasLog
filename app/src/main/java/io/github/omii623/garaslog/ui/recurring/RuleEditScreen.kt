@@ -219,9 +219,10 @@ private fun RuleEditScreen(state: RuleEditUiState, vm: RuleEditViewModel, onBack
     }
 }
 
+/** Bevétel vagy kiadás (a kedvencek szerkesztője is ezt használja). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TypeSelector(selected: TransactionType, onSelect: (TransactionType) -> Unit) {
+internal fun TypeSelector(selected: TransactionType, onSelect: (TransactionType) -> Unit) {
     val options = listOf(TransactionType.INCOME to R.string.action_income, TransactionType.EXPENSE to R.string.action_expense)
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         options.forEachIndexed { i, (type, label) ->

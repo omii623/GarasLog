@@ -1,6 +1,6 @@
 package io.github.omii623.garaslog.ui.quick
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -61,8 +61,6 @@ import io.github.omii623.garaslog.ui.transaction.CategoryRows
 import io.github.omii623.garaslog.ui.transaction.categoryRowCount
 import java.time.LocalDate
 
-private const val SCRIM_ALPHA = 0.5f
-
 private val LowWindow = 640.dp
 
 /** Ennél alacsonyabb ablakban a billentyűzet fölött már nem maradna hely a kategóriáknak. */
@@ -92,18 +90,21 @@ private fun quickLayout(width: Dp, height: Dp): QuickLayout = when {
     else -> QuickLayout.SCROLLING
 }
 
-/** Elsötétített háttér, alul a tartalommal; a tartalom mellé koppintva bezárul. */
+/** Elsötétített háttér, alul a tartalommal ([content]; betöltés közben `null`); a tartalom mellé koppintva bezárul. */
 @Composable
-fun QuickScrim(onClose: () -> Unit, content: @Composable (QuickLayout) -> Unit) {
+fun QuickScrim(onClose: () -> Unit, content: (@Composable (QuickLayout) -> Unit)? = null) {
     Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
         // Külön réteg a lap mögött: így a lap üres részére koppintva nem záródik be az ablak.
         Box(
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = SCRIM_ALPHA))
+            Modifier.fillMaxSize().quickScrim(LocalQuickMotion.current)
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = stringResource(R.string.quick_close), onClick = onClose)
                 .testTag(TestTags.QUICK_SCRIM),
         )
-        BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.BottomCenter) {
-            content(quickLayout(maxWidth, maxHeight))
+        if (content != null) {
+            BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.BottomCenter) {
+                val layout = quickLayout(maxWidth, maxHeight)
+                QuickEntrance { content(layout) }
+            }
         }
     }
 }
@@ -120,13 +121,33 @@ internal fun QuickSheet(maxWidth: Dp = MaxSheetWidth, content: @Composable Colum
     }
 }
 
+/** Mi látszik a lapon: csak ezek váltása animált, a gépelés nem. */
+private enum class EntryPage { SAVED, NO_ACCOUNT, FORM }
+
+private val QuickEntryUiState.page: EntryPage
+    get() = when {
+        saved != null -> EntryPage.SAVED
+        noAccount -> EntryPage.NO_ACCOUNT
+        else -> EntryPage.FORM
+    }
+
 @Composable
 fun QuickEntryScreen(state: QuickEntryUiState, actions: QuickEntryActions) {
+    val motion = LocalQuickMotion.current
     QuickScrim(actions.onClose) { layout ->
-        when {
-            state.saved != null -> QuickSavedCard(state.saved, state.isSaving, state.failed, actions)
-            state.noAccount -> QuickSheet { NoAccount(actions.onClose) }
-            else -> QuickSheet(if (layout == QuickLayout.SIDE_BY_SIDE) MaxWideSheetWidth else MaxSheetWidth) { EntryForm(state, actions, layout) }
+        AnimatedContent(
+            state,
+            transitionSpec = { quickSwap(motion) },
+            contentAlignment = Alignment.BottomCenter,
+            label = "QuickEntryPage",
+            contentKey = { it.page },
+        ) { shown ->
+            when {
+                // A távozó kártya órája és gombjai már ne működjenek: az új űrlapot zárnák be.
+                shown.saved != null -> QuickSavedCard(shown.saved, shown.isSaving || state.saved == null, shown.failed, actions)
+                shown.noAccount -> QuickSheet { NoAccount(actions.onClose) }
+                else -> QuickSheet(if (layout == QuickLayout.SIDE_BY_SIDE) MaxWideSheetWidth else MaxSheetWidth) { EntryForm(shown, actions, layout) }
+            }
         }
     }
 }

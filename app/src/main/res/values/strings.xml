@@ -739,7 +739,7 @@
     </plurals>
 
     <!-- Gyors rögzítés (kis ablak, widgetek, beállítások) -->
-    <string name="quick_title">Gyors rögzítés</string>
+    <string name="quick_title">Gyors rögzítés és widgetek</string>
     <string name="quick_close">Bezárás</string>
     <string name="quick_today">Ma</string>
     <string name="quick_backspace">Utolsó számjegy törlése</string>
@@ -753,7 +753,7 @@
     <string name="quick_details">Részletek</string>
     <string name="quick_pin_title">Kérjen PIN-t a gyors rögzítés?</string>
     <string name="quick_pin_no">Nem, legyen gyors</string>
-    <string name="quick_pin_no_hint">Csak új tételt lehet felvenni és visszavonni. Egyenleg és korábbi tétel nem látszik.</string>
+    <string name="quick_pin_no_hint">Csak új tételt lehet felvenni és visszavonni. Egyenleg és korábbi tétel nem látszik, a kedvenceid összege igen.</string>
     <string name="quick_pin_yes">Igen, mindig kérje</string>
     <string name="quick_pin_yes_hint">Ugyanúgy zárol, mint az app többi része.</string>
     <string name="quick_pin_continue">Tovább</string>
@@ -764,10 +764,12 @@
     <string name="quick_set_add_manual">A kezdőképernyőd innen nem tud widgetet felvenni. Nyomj hosszan a kezdőképernyő üres részére, és keresd a GarasLogot a widgetek között.</string>
     <string name="quick_set_shortcut_hint">Widget nélkül is megy: nyomj hosszan az app ikonjára.</string>
     <string name="quick_set_account_hint">Ezzel a számlával nyílik meg az ablak</string>
+    <string name="quick_set_no_motion">Animáció nélküli mód</string>
+    <string name="quick_set_no_motion_hint">Csúszás helyett rövid áttűnéssel nyílik az ablak</string>
     <string name="quick_set_pin">PIN kérése</string>
-    <string name="quick_set_pin_hint">Gyors rögzítés előtt is. Kikapcsolva csak új tételt lehet felvenni; egyenleg nem látszik.</string>
+    <string name="quick_set_pin_hint">Gyors rögzítés előtt is. Kikapcsolva csak új tételt lehet felvenni; egyenleg nem látszik, a kedvencek összege igen.</string>
     <string name="quick_set_section_placed">A KEZDŐKÉPERNYŐN</string>
-    <string name="quick_set_placed_hint">Koppints egy widgetre, és válaszd ki, melyik számlára rögzítsen. A kezdőképernyőn a widget hosszú nyomásával is elérheted.</string>
+    <string name="quick_set_placed_hint">Koppints egy widgetre a beállításához. A kezdőképernyőn a widget hosszú nyomásával is elérheted.</string>
     <string name="widget_config_title">Widget beállítása</string>
     <string name="widget_config_expense">Kiadás számlája</string>
     <string name="widget_config_income">Bevétel számlája</string>
@@ -779,6 +781,126 @@
     <string name="widget_expense_income_label">Kiadás és bevétel</string>
     <string name="widget_expense_description">Új kiadás felvétele egy koppintással</string>
     <string name="widget_expense_income_description">Új kiadás vagy bevétel felvétele egy koppintással</string>
+
+    <!-- Adatot mutató widgetek: közös -->
+    <string name="widget_tap_to_open">Koppints a megnyitáshoz</string>
+    <string name="widget_percent">%1$d%%</string>
+    <string name="widget_at_most">legfeljebb %1$s</string>
+    <string name="widget_at_least">legalább %1$s</string>
+    <string name="widget_config_amounts">Összegek mutatása</string>
+    <string name="widget_config_amounts_hint">Bekapcsolva bárki látja, aki a kezdőképernyődre néz. Ha a PIN-zárat be- vagy kikapcsolod, az összegek újra eltűnnek innen.</string>
+    <string name="widget_config_amounts_blocked">Az appban be van kapcsolva az összegek elrejtése, ezért itt sem látszanak.</string>
+    <string name="widget_config_count_only">Csak a darabszám</string>
+    <string name="widget_config_count_only_hint">A tételek neve nem látszik a kezdőképernyőn.</string>
+    <string name="widget_config_max">Egyszerre legfeljebb ennyi választható: %1$d. Kis méretben kevesebb látszik.</string>
+    <string name="quick_set_data_hint">Összeg csak akkor látszik a widgeteken, ha a beállításukban bekapcsolod.</string>
+
+    <!-- Keretek widget -->
+    <string name="widget_budgets_label">Keretek</string>
+    <string name="widget_budgets_description">Mennyi maradt a havi keretekből</string>
+    <string name="widget_budgets_empty">Nincs megjeleníthető havi keret</string>
+    <string name="widget_budgets_empty_action">Keret megadása</string>
+    <string name="widget_budgets_left">%1$s maradt</string>
+    <string name="widget_budgets_over">%1$s túllépés</string>
+    <string name="widget_budgets_remaining">maradt</string>
+    <string name="widget_budgets_overrun">túllépés</string>
+    <string name="widget_budgets_spent">elköltve</string>
+    <plurals name="widget_budgets_per_day">
+        <item quantity="one">%1$d napra, napi %2$s</item>
+        <item quantity="other">%1$d napra, napi %2$s</item>
+    </plurals>
+    <plurals name="widget_budgets_days">
+        <item quantity="one">még %1$d nap</item>
+        <item quantity="other">még %1$d nap</item>
+    </plurals>
+
+    <!-- Kedvencek widget -->
+    <string name="widget_favorites_label">Kedvencek</string>
+    <string name="widget_favorites_description">Gyakori tételek kitöltve, egy koppintásra</string>
+    <string name="widget_favorites_edit">Kedvencek szerkesztése</string>
+    <string name="widget_favorites_empty">Még nincs kedvenced</string>
+    <string name="widget_favorites_none_chosen">Nincs megjeleníthető kedvenc</string>
+
+    <!-- Kedvencek listája és szerkesztője -->
+    <string name="fav_new">Új kedvenc</string>
+    <string name="fav_edit_title">Kedvenc szerkesztése</string>
+    <string name="fav_empty">Még nincs kedvenced. Vegyél fel egy gyakori tételt, pl. a reggeli kávét, és tedd ki a widgetre!</string>
+    <string name="fav_archived">A kategóriája archivált, ezért a widgeten nem látszik</string>
+    <string name="fav_name_hint">pl. Kávé, Ebéd, Parkolás</string>
+    <string name="fav_amount_hint">Nem kötelező: üresen hagyva rögzítéskor írod be</string>
+    <string name="fav_subcategory">Alkategória (nem kötelező)</string>
+    <string name="fav_delete_title">Kedvenc törlése</string>
+    <string name="fav_delete_text">Törlöd: „%1$s”? A már felvett tételek megmaradnak.</string>
+
+    <!-- Számla egyenlege widget -->
+    <string name="widget_balance_label">Számla egyenlege</string>
+    <string name="widget_balance_description">Egy kiválasztott számla egyenlege</string>
+    <string name="widget_balance_empty">Nincs megjeleníthető számla</string>
+    <string name="widget_balance_empty_action">Számlák megnyitása</string>
+    <string name="widget_balance_hidden">az egyenleg rejtve</string>
+    <string name="widget_preview_account">Készpénz</string>
+    <string name="widget_preview_balance">45 200 Ft</string>
+
+    <!-- Árfolyam widget -->
+    <string name="widget_rates_label">Árfolyam</string>
+    <string name="widget_rates_description">Tájékoztató árfolyamok a letöltés idejével</string>
+    <string name="widget_rates_today">ma, %1$s</string>
+    <string name="widget_rates_yesterday">tegnap, %1$s</string>
+    <plurals name="widget_rates_old">
+        <item quantity="one">%1$d napos</item>
+        <item quantity="other">%1$d napos</item>
+    </plurals>
+    <string name="widget_rates_empty">Még nincs árfolyam</string>
+    <string name="widget_rates_empty_action">Letöltés</string>
+    <string name="widget_rates_no_currency">Nincs megjeleníthető pénznem</string>
+    <string name="widget_rates_no_currency_action">Pénznemek megnyitása</string>
+
+    <!-- Esedékes tételek widget -->
+    <string name="widget_due_label">Esedékes tételek</string>
+    <string name="widget_due_description">Mi vár jóváhagyásra, és mi következik</string>
+    <string name="widget_due_title">Esedékes</string>
+    <string name="widget_due_empty">Nincs esedékes tétel</string>
+    <plurals name="widget_due_waiting">
+        <item quantity="one">%1$d vár jóváhagyásra</item>
+        <item quantity="other">%1$d vár jóváhagyásra</item>
+    </plurals>
+    <plurals name="widget_due_waiting_short">
+        <item quantity="one">%1$d vár</item>
+        <item quantity="other">%1$d vár</item>
+    </plurals>
+    <plurals name="widget_due_soon">
+        <item quantity="one">%1$d jön %2$d napon belül</item>
+        <item quantity="other">%1$d jön %2$d napon belül</item>
+    </plurals>
+    <string name="widget_due_yesterday">tegnap lejárt</string>
+    <plurals name="widget_due_overdue">
+        <item quantity="one">%1$d napja lejárt</item>
+        <item quantity="other">%1$d napja lejárt</item>
+    </plurals>
+    <string name="widget_due_today">ma</string>
+    <string name="widget_due_tomorrow">holnap</string>
+    <string name="widget_due_date">MMMM d.</string>
+    <plurals name="widget_due_later">
+        <item quantity="one">%2$s, %1$d nap múlva</item>
+        <item quantity="other">%2$s, %1$d nap múlva</item>
+    </plurals>
+
+    <!-- A widgetválasztó előnézetei: kitalált adat -->
+    <string name="widget_preview_food">Élelmiszer</string>
+    <string name="widget_preview_food_percent">85%</string>
+    <string name="widget_preview_transport">Közlekedés</string>
+    <string name="widget_preview_transport_percent">55%</string>
+    <string name="widget_preview_euro">Euró</string>
+    <string name="widget_preview_euro_rate">1 € = 399 Ft</string>
+    <string name="widget_preview_dollar">Amerikai dollár</string>
+    <string name="widget_preview_dollar_rate">1 $ = 367 Ft</string>
+    <string name="widget_preview_electricity">Villanyszámla</string>
+    <string name="widget_preview_today">ma</string>
+    <string name="widget_preview_rent">Lakbér</string>
+    <string name="widget_preview_tomorrow">holnap</string>
+    <string name="widget_preview_coffee">Kávé</string>
+    <string name="widget_preview_lunch">Ebéd</string>
+    <string name="widget_preview_parking">Parkolás</string>
 
     <!-- Névjegy -->
     <string name="set_section_about">NÉVJEGY</string>

@@ -22,6 +22,8 @@ import io.github.omii623.garaslog.ui.category.CategoriesViewModel
 import io.github.omii623.garaslog.ui.category.CategoryEditViewModel
 import io.github.omii623.garaslog.ui.currency.CurrenciesViewModel
 import io.github.omii623.garaslog.ui.exchange.ExchangeViewModel
+import io.github.omii623.garaslog.ui.favorite.FavoriteEditViewModel
+import io.github.omii623.garaslog.ui.favorite.FavoritesViewModel
 import io.github.omii623.garaslog.ui.home.HomeViewModel
 import io.github.omii623.garaslog.ui.loan.LoanCalculatorViewModel
 import io.github.omii623.garaslog.ui.loan.LoanDetailViewModel
@@ -33,6 +35,7 @@ import io.github.omii623.garaslog.ui.lock.PinSetupMode
 import io.github.omii623.garaslog.ui.lock.PinSetupViewModel
 import io.github.omii623.garaslog.ui.lock.ReauthViewModel
 import io.github.omii623.garaslog.ui.navigation.Routes
+import io.github.omii623.garaslog.ui.quick.DataWidgetConfigViewModel
 import io.github.omii623.garaslog.ui.quick.QuickEntryViewModel
 import io.github.omii623.garaslog.ui.quick.QuickSettingsViewModel
 import io.github.omii623.garaslog.ui.quick.QuickWidgetConfigViewModel
@@ -71,7 +74,18 @@ object AppViewModelProvider {
             with(container()) {
                 QuickEntryViewModel(
                     accountRepository, categoryRepository, currencyRepository, transactionRepository, settingsRepository.quickEntryAccountId,
-                    settingsRepository.widgetAccounts.all,
+                    settingsRepository.widgetAccounts.all, favoriteRepository::get,
+                )
+            }
+        }
+        initializer {
+            with(container()) { FavoritesViewModel(favoriteRepository, currencyRepository, settingsRepository.hideAmounts) }
+        }
+        initializer {
+            val id = createSavedStateHandle().get<Long>(Routes.ARG_ID)?.takeIf { it >= 0 }
+            with(container()) {
+                FavoriteEditViewModel(
+                    id, favoriteRepository, accountRepository, categoryRepository, currencyRepository, settingsRepository.quickEntryAccountId,
                 )
             }
         }
@@ -80,6 +94,13 @@ object AppViewModelProvider {
         }
         initializer {
             with(container()) { QuickWidgetConfigViewModel(settingsRepository.widgetAccounts, accountRepository) }
+        }
+        initializer {
+            with(container()) {
+                DataWidgetConfigViewModel(settingsRepository.widgetOptions, securityRepository.lockStateId, settingsRepository.hideAmountsDefault) {
+                    it.content.choices(this)
+                }
+            }
         }
         initializer {
             with(container()) { CategoriesViewModel(categoryRepository, currencyRepository, budgetRepository) }

@@ -3,4 +3,11 @@
     <color name="widget_expense">#C62828</color>
     <color name="widget_income">#2E7D32</color>
     <color name="widget_on_accent">#FFFFFF</color>
+    <!-- Az adatot mutató widgetek kártyája. -->
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_text">#1B1B1F</color>
+    <color name="widget_text_muted">#6B6B6B</color>
+    <color name="widget_track">#E1E1E8</color>
+    <color name="widget_warning">#C43E00</color>
+    <color name="widget_link">#1565C0</color>
 </resources>

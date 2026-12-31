@@ -25,4 +25,10 @@ class QuickAccessTest {
     @Test fun `feloldva és eldöntve már nem kérdez`() {
         listOf(true, false).forEach { assertEquals(QuickAccess.OPEN, quickAccess(LockState.Unlocked, true, it)) }
     }
+
+    @Test fun `az adatot kiengedő ablak zárolva mindig PIN-t kér`() {
+        assertEquals(QuickAccess.LOCKED, unlockedAccess(LockState.Locked))
+        assertEquals(QuickAccess.LOADING, unlockedAccess(LockState.Checking))
+        assertEquals(QuickAccess.OPEN, unlockedAccess(LockState.Unlocked))
+    }
 }

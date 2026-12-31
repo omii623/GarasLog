@@ -64,6 +64,8 @@ import io.github.omii623.garaslog.ui.category.CategoriesRoute
 import io.github.omii623.garaslog.ui.category.CategoryEditRoute
 import io.github.omii623.garaslog.ui.currency.CurrenciesRoute
 import io.github.omii623.garaslog.ui.exchange.ExchangeRoute
+import io.github.omii623.garaslog.ui.favorite.FavoriteEditRoute
+import io.github.omii623.garaslog.ui.favorite.FavoritesRoute
 import io.github.omii623.garaslog.ui.home.HomeActions
 import io.github.omii623.garaslog.ui.home.HomeRoute
 import io.github.omii623.garaslog.ui.loan.LoanCalculatorRoute
@@ -93,6 +95,7 @@ import io.github.omii623.garaslog.ui.transactions.TransactionsRoute
  * @param openPendingRequest értesítésre koppintáskor nő – ilyenkor megnyílik az Ismétlődő tételek oldal.
  * @param openTransaction megnyitandó tétel (a gyors rögzítés „Részletek” gombja); a képernyőjét a [findTransaction]-nel
  *   beolvasott, tárolt tétel dönti el. Utána [onTransactionOpened] hívódik (akkor is, ha a tétel már nincs meg).
+ * @param openPage egy widgetről kért oldal; a megnyitása után [onPageOpened] hívódik.
  * @param openPinSetupRequest az elfelejtett PIN képernyőzáras visszaállítása után nő – ilyenkor megnyílik a PIN beállítása.
  * @param pinSetupToken az [openPinSetupRequest] számláló folyamatának azonosítója (`AppLockManager.processToken`): a
  *   számláló minden folyamatban 0-ról indul, a kezelt értéket csak ugyanabban a folyamatban szabad vele összevetni.
@@ -106,6 +109,8 @@ fun CashApp(
     openTransaction: Long? = null,
     findTransaction: suspend (Long) -> TransactionEntity? = { null },
     onTransactionOpened: () -> Unit = {},
+    openPage: PageRequest? = null,
+    onPageOpened: () -> Unit = {},
     openPinSetupRequest: Int = 0,
     pinSetupToken: String = "",
     navController: NavHostController = rememberNavController(),
@@ -123,6 +128,12 @@ fun CashApp(
         if (openTransaction != null) {
             findTransaction(openTransaction)?.let { navController.navigate(Routes.openTransaction(it)) }
             onTransactionOpened()
+        }
+    }
+    LaunchedEffect(openPage) {
+        if (openPage != null) {
+            navController.open(openPage)
+            onPageOpened()
         }
     }
     // Az elfelejtett PIN után: a régi PIN már törölve (a zár ki van kapcsolva), itt lehet újat megadni. A kezelt érték a
@@ -243,7 +254,23 @@ fun CashApp(
             ) { entry ->
                 PinSetupRoute(onDone = { navController.popFrom(entry) })
             }
-            composable(Routes.QUICK_ENTRY) { entry -> QuickSettingsRoute(onBack = { navController.popFrom(entry) }) }
+            composable(Routes.QUICK_ENTRY) { entry ->
+                QuickSettingsRoute(
+                    onBack = { navController.popFrom(entry) },
+                    onFavorites = { navController.navigateFrom(entry, Routes.FAVORITES) },
+                )
+            }
+            composable(Routes.FAVORITES) { entry ->
+                FavoritesRoute(
+                    onBack = { navController.popFrom(entry) },
+                    onEdit = { navController.navigateFrom(entry, Routes.favoriteEdit(it)) },
+                    onNew = { navController.navigateFrom(entry, Routes.FAVORITE_NEW) },
+                )
+            }
+            composable(
+                Routes.FAVORITE_EDIT,
+                arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.LongType; defaultValue = -1L }),
+            ) { entry -> FavoriteEditRoute(onDone = { navController.popFrom(entry) }) }
             composable(Routes.ABOUT) { entry ->
                 AboutRoute(
                     onBack = { navController.popFrom(entry) },
@@ -461,5 +488,17 @@ private fun BottomNavigationBar(currentRoute: String?, navController: NavHostCon
                 modifier = Modifier.testTag(TestTags.nav(dest.route)),
             )
         }
+    }
+}
+
+/** Ha már az a számla van nyitva, marad; egy másik számla oldala viszont új oldal, a launchSingleTop a régi adataival hagyná ott. */
+private fun NavHostController.open(request: PageRequest) {
+    val accountId = request.accountId
+    if (accountId == null) {
+        navigate(request.page.route) { launchSingleTop = true }
+    } else {
+        val current = currentBackStackEntry
+        val isOpen = current?.destination?.route == Routes.ACCOUNT_DETAIL && current.arguments?.getLong(Routes.ARG_ID) == accountId
+        if (!isOpen) navigate(Routes.accountDetail(accountId))
     }
 }

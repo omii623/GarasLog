@@ -82,8 +82,23 @@ object TestTags {
     const val SETTINGS_QUICK_ENTRY = "settings_quick_entry"
     const val SETTINGS_ABOUT = "settings_about"
     const val QUICK_SETTINGS_PIN = "quick_settings_pin"
+    const val QUICK_SETTINGS_NO_MOTION = "quick_settings_no_motion"
+    const val QUICK_SETTINGS_FAVORITES = "quick_settings_favorites"
+
+    // Kedvencek
+    fun favorite(id: Long) = "favorite_$id"
+
+    const val FAVORITE_NEW = "favorite_new"
+    const val FAVORITE_NAME = "favorite_name"
+    const val FAVORITE_AMOUNT = "favorite_amount"
+    const val FAVORITE_SAVE = "favorite_save"
+    const val FAVORITE_DELETE = "favorite_delete"
 
     const val WIDGET_CONFIG_DONE = "widget_config_done"
+    const val WIDGET_CONFIG_AMOUNTS = "widget_config_amounts"
+    const val WIDGET_CONFIG_COUNT_ONLY = "widget_config_count_only"
+    const val WIDGET_CONFIG_ADD = "widget_config_add"
+    fun widgetItem(key: String) = "widget_item_$key"
     fun widgetAccount(type: String) = "widget_account_$type"
     fun placedWidget(id: Int) = "placed_widget_$id"
     fun quickAddWidget(key: String) = "quick_add_widget_$key"

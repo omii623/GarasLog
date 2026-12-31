@@ -17,8 +17,11 @@ import io.github.omii623.garaslog.domain.model.ThemeMode
 import io.github.omii623.garaslog.notifications.RecurringNotifications
 import io.github.omii623.garaslog.ui.lock.AppLockGate
 import io.github.omii623.garaslog.ui.lock.LockRoute
+import io.github.omii623.garaslog.ui.navigation.AppPage
 import io.github.omii623.garaslog.ui.navigation.CashApp
+import io.github.omii623.garaslog.ui.navigation.PageRequest
 import io.github.omii623.garaslog.ui.theme.CashAppTheme
+import io.github.omii623.garaslog.widget.DataWidgets
 import io.github.omii623.garaslog.widget.QuickWidgets
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -39,10 +42,14 @@ class MainActivity : AppCompatActivity() {
     /** A gyors rögzítés „Részletek” gombja: ezt a tételt kell megnyitni. A navigáció törli, ha megnyitotta. */
     private val openTransactionRequest = mutableStateOf<Long?>(null)
 
+    /** Egy widgetről kért oldal. A navigáció törli, ha megnyitotta. */
+    private val openPageRequest = mutableStateOf<PageRequest?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         openPendingRequests.intValue = savedInstanceState?.getInt(STATE_OPEN_PENDING_REQUESTS) ?: 0
         openTransactionRequest.value = savedInstanceState?.getLong(STATE_OPEN_TRANSACTION, NO_ID)?.takeIf { it != NO_ID }
+        openPageRequest.value = pageRequest(savedInstanceState?.getString(STATE_OPEN_PAGE), savedInstanceState?.getLong(STATE_OPEN_ACCOUNT, NO_ID))
         enableEdgeToEdge()
         val container = (application as CashApplication).container
         val settings = container.settingsRepository
@@ -58,7 +65,10 @@ class MainActivity : AppCompatActivity() {
         // A biometrikus és a képernyőzáras prompt ezen az Activityn jelenik meg.
         container.biometricAuthenticator.attach(this)
         // Az app nyelvén írt feliratok: nyelvváltáskor az Activity újraépül, így a widgetek is frissülnek.
-        lifecycleScope.launch { QuickWidgets.refresh(this@MainActivity) }
+        lifecycleScope.launch {
+            QuickWidgets.refresh(this@MainActivity)
+            DataWidgets.refresh(this@MainActivity)
+        }
         val lockManager = container.appLockManager
         setContent {
             val themeMode by settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
@@ -79,6 +89,8 @@ class MainActivity : AppCompatActivity() {
                         openTransaction = openTransactionRequest.value,
                         findTransaction = container.transactionRepository::get,
                         onTransactionOpened = { openTransactionRequest.value = null },
+                        openPage = openPageRequest.value,
+                        onPageOpened = { openPageRequest.value = null },
                         openPinSetupRequest = pinSetupRequest,
                         pinSetupToken = lockManager.processToken,
                         navController = navController,
@@ -109,6 +121,8 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         outState.putInt(STATE_OPEN_PENDING_REQUESTS, openPendingRequests.intValue)
         outState.putLong(STATE_OPEN_TRANSACTION, openTransactionRequest.value ?: NO_ID)
+        outState.putString(STATE_OPEN_PAGE, openPageRequest.value?.page?.name)
+        outState.putLong(STATE_OPEN_ACCOUNT, openPageRequest.value?.accountId ?: NO_ID)
     }
 
     override fun onDestroy() {
@@ -128,12 +142,17 @@ class MainActivity : AppCompatActivity() {
         // Csak azonosító jön: hogy melyik képernyő való hozzá, azt a tárolt tétel dönti el, nem a hívó.
         val id = intent?.getLongExtra(EXTRA_TRANSACTION_ID, NO_ID) ?: NO_ID
         if (id != NO_ID) openTransactionRequest.value = id
+        pageRequest(intent?.getStringExtra(EXTRA_PAGE), intent?.getLongExtra(EXTRA_ACCOUNT_ID, NO_ID))?.let { openPageRequest.value = it }
     }
 
     companion object {
         private const val STATE_OPEN_PENDING_REQUESTS = "openPendingRequests"
         private const val STATE_OPEN_TRANSACTION = "openTransaction"
+        private const val STATE_OPEN_PAGE = "openPage"
+        private const val STATE_OPEN_ACCOUNT = "openAccount"
         private const val EXTRA_TRANSACTION_ID = "open_transaction_id"
+        private const val EXTRA_PAGE = "open_page"
+        private const val EXTRA_ACCOUNT_ID = "open_account_id"
         private const val NO_ID = -1L
 
         /**
@@ -149,5 +168,14 @@ class MainActivity : AppCompatActivity() {
 
         /** Egy tétel megnyitása a főablakban. */
         fun openTransactionIntent(context: Context, id: Long): Intent = intent(context).putExtra(EXTRA_TRANSACTION_ID, id)
+
+        /** Egy oldal megnyitása a főablakban. */
+        fun openPageIntent(context: Context, page: AppPage): Intent = intent(context).putExtra(EXTRA_PAGE, page.name)
+
+        /** Egy számla oldalának megnyitása a főablakban. */
+        fun openAccountIntent(context: Context, id: Long): Intent = openPageIntent(context, AppPage.ACCOUNTS).putExtra(EXTRA_ACCOUNT_ID, id)
+
+        private fun pageRequest(name: String?, accountId: Long?): PageRequest? =
+            AppPage.entries.firstOrNull { it.name == name }?.let { PageRequest(it, accountId?.takeIf { id -> id != NO_ID }) }
     }
 }

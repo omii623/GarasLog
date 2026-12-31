@@ -60,6 +60,14 @@ object Routes {
     /** Beállítások → Gyors rögzítés. */
     const val QUICK_ENTRY = "quick-entry"
 
+    /** Beállítások → Gyors rögzítés → Kedvencek. */
+    const val FAVORITES = "favorites"
+
+    /** Kedvenc szerkesztő; [ARG_ID] = -1 → új kedvenc. */
+    const val FAVORITE_EDIT = "favorite-edit?$ARG_ID={$ARG_ID}"
+    fun favoriteEdit(id: Long) = "favorite-edit?$ARG_ID=$id"
+    const val FAVORITE_NEW = "favorite-edit?$ARG_ID=-1"
+
     /** Beállítások → Névjegy. */
     const val ABOUT = "about"
 

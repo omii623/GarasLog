@@ -2,4 +2,10 @@
     <color name="widget_expense">#EF5350</color>
     <color name="widget_income">#66BB6A</color>
     <color name="widget_on_accent">#0D1B2E</color>
+    <color name="widget_surface">#1E2128</color>
+    <color name="widget_text">#E6E1E5</color>
+    <color name="widget_text_muted">#CAC4D0</color>
+    <color name="widget_track">#3A3F4A</color>
+    <color name="widget_warning">#FFB74D</color>
+    <color name="widget_link">#42A5F5</color>
 </resources>

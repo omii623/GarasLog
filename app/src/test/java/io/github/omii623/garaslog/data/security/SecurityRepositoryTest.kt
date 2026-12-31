@@ -156,6 +156,18 @@ class SecurityRepositoryTest {
         assertEquals(PinVerifyResult.Success, repo.verifyPin(pin("98765")))
     }
 
+    @Test fun `a zár azonosítója be- és kikapcsoláskor változik, módosításkor nem`() = runBlocking {
+        val before = repo.lockStateId.first()
+        repo.setPin(pin("1234"))
+        val locked = repo.lockStateId.first()
+        repo.setPin(pin("98765"))
+        assertEquals(locked, repo.lockStateId.first())
+        repo.clearPin()
+        val unlocked = repo.lockStateId.first()
+        repo.setPin(pin("1234"))
+        assertEquals(4, setOf(before, locked, unlocked, repo.lockStateId.first()).size)
+    }
+
     @Test fun `PIN módosításakor nem készül új pepper-kulcs`() = runBlocking {
         repo.setPin(pin("1234"))
         assertEquals(1, pepper.generation)

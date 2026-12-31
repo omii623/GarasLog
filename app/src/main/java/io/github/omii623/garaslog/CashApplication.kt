@@ -7,7 +7,9 @@ import io.github.omii623.garaslog.notifications.BudgetAlerts
 import io.github.omii623.garaslog.notifications.BudgetNotifications
 import io.github.omii623.garaslog.notifications.RecurringNotifications
 import io.github.omii623.garaslog.notifications.RecurringWorker
+import io.github.omii623.garaslog.widget.DataWidgets
 import io.github.omii623.garaslog.widget.QuickWidgets
+import io.github.omii623.garaslog.widget.WidgetWork
 import kotlinx.coroutines.launch
 
 open class CashApplication : Application() {
@@ -30,6 +32,8 @@ open class CashApplication : Application() {
         container.appScope.launch { budgetAlerts().run() }
         RecurringWorker.schedule(this)
         container.appScope.launch { QuickWidgets.keepUpdated(this@CashApplication) }
+        container.appScope.launch { DataWidgets.keepUpdated(this@CashApplication) }
+        WidgetWork.sync(this)
     }
 
     private fun budgetAlerts() = with(container) {

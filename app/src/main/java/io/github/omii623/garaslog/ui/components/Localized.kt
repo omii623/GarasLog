@@ -32,14 +32,15 @@ fun formatDate(value: TemporalAccessor, @StringRes pattern: Int): String =
  * ISO kódnál a rendszer fordítását használja, különben a tárolt nevet.
  */
 @Composable
-fun currencyDisplayName(currency: Currency): String {
-    val locale = appLocale()
-    return runCatching { java.util.Currency.getInstance(currency.code).getDisplayName(locale) }
+fun currencyDisplayName(currency: Currency): String = currencyName(currency, appLocale())
+
+/** Mint a [currencyDisplayName], Compose nélkül (a widgetekhez). */
+fun currencyName(currency: Currency, locale: Locale): String =
+    runCatching { java.util.Currency.getInstance(currency.code).getDisplayName(locale) }
         .getOrNull()
         ?.takeIf { it.isNotBlank() && it != currency.code }
         ?.replaceFirstChar { it.titlecase(locale) }
         ?: currency.name
-}
 
 /** Lenyíló listákhoz: „HUF – Magyar forint”. */
 @Composable

@@ -57,8 +57,11 @@ class AccountRepository(private val db: CashDatabase) {
             val currency = if (existing.currencyCode != draft.currencyCode && accountDao.usageCount(draft.id) > 0) {
                 existing.currencyCode // használt számla pénzneme nem változhat
             } else draft.currencyCode
-            // Pénznemváltás után a korábbi egyeztetések összegei értelmüket vesztenék.
-            if (currency != existing.currencyCode) db.balanceCheckDao().deleteForAccount(draft.id)
+            // Pénznemváltás után a korábbi egyeztetések és a kedvencek összegei értelmüket vesztenék.
+            if (currency != existing.currencyCode) {
+                db.balanceCheckDao().deleteForAccount(draft.id)
+                db.favoriteDao().clearAmountsOfAccount(draft.id)
+            }
             accountDao.update(
                 existing.copy(
                     name = draft.name,

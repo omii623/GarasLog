@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 /**
  * Külön DataStore a zár adatainak (`datastore/security.preferences_pb`). Szándékosan kimarad az Auto Backupból és az
@@ -86,6 +87,12 @@ class SecurityRepository(
     /** Be van-e kapcsolva a zár (van-e beállított PIN). */
     val lockEnabled: Flow<Boolean> = store.data.map { it[KEY_PIN_HASH] != null }
 
+    /**
+     * A zár be- és kikapcsolásakor megváltozó azonosító (a PIN módosításakor nem). Ami az egyik állapotban kapott engedélyt, az
+     * a másikban ne maradjon érvényben (a widgetek összegei).
+     */
+    val lockStateId: Flow<String> = store.data.map { it[KEY_LOCK_STATE] ?: NO_LOCK_YET }
+
     /** A beállított PIN jegyeinek száma (a pöttyökhöz); null, ha nincs PIN. */
     val pinLength: Flow<Int?> = store.data.map { prefs -> prefs[KEY_PIN_LENGTH].takeIf { prefs[KEY_PIN_HASH] != null } }
 
@@ -125,6 +132,7 @@ class SecurityRepository(
             }
             withContext(NonCancellable) {
                 store.edit { prefs ->
+                    if (prefs[KEY_PIN_HASH] == null) prefs.renewLockState()
                     prefs[KEY_PIN_HASH] = hash.hash
                     prefs[KEY_SALT] = hash.salt
                     prefs[KEY_ITERATIONS] = hash.iterations
@@ -214,6 +222,7 @@ class SecurityRepository(
      */
     suspend fun clearPin(): Unit = mutex.withLock {
         store.edit { prefs ->
+            prefs.renewLockState()
             prefs.remove(KEY_PIN_HASH)
             prefs.remove(KEY_SALT)
             prefs.remove(KEY_ITERATIONS)
@@ -273,11 +282,18 @@ class SecurityRepository(
      * A zár ezzel kikapcsol.
      */
     suspend fun clearAll(): Unit = mutex.withLock {
-        store.edit { it.clear() }
+        store.edit {
+            it.clear()
+            it.renewLockState()
+        }
         withContext(cryptoDispatcher) {
             runCatching { pepper.deleteKey() }
             runCatching { biometricKey.deleteKey() }
         }
+    }
+
+    private fun MutablePreferences.renewLockState() {
+        this[KEY_LOCK_STATE] = UUID.randomUUID().toString()
     }
 
     private fun Preferences.storedPin(): PinHash? {
@@ -333,6 +349,9 @@ class SecurityRepository(
 
         private const val ZERO_CHAR = '\u0000'
 
+        private const val NO_LOCK_YET = "0"
+
+        private val KEY_LOCK_STATE = stringPreferencesKey("lock_state_id")
         private val KEY_PIN_HASH = byteArrayPreferencesKey("pin_hash")
         private val KEY_SALT = byteArrayPreferencesKey("pin_salt")
         private val KEY_ITERATIONS = intPreferencesKey("pin_iterations")

@@ -46,6 +46,13 @@
             android:exported="false"
             android:theme="@style/Theme.CashApp.QuickEntry" />
 
+        <!-- Az adatot mutató widgetek beállítása; bekapcsolt zárnál mindig PIN-t kér. -->
+        <activity
+            android:name=".ui.quick.DataWidgetConfigActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@style/Theme.CashApp.QuickEntry" />
+
         <receiver
             android:name=".widget.QuickExpenseWidget"
             android:exported="false"
@@ -67,6 +74,73 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_quick_expense_income" />
+        </receiver>
+
+        <!-- Az adatot mutató widgetek. -->
+        <receiver
+            android:name=".widget.BudgetsWidget"
+            android:exported="false"
+            android:label="@string/widget_budgets_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_budgets" />
+        </receiver>
+        <receiver
+            android:name=".widget.FavoritesWidget"
+            android:exported="false"
+            android:label="@string/widget_favorites_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_favorites" />
+        </receiver>
+        <receiver
+            android:name=".widget.RatesWidget"
+            android:exported="false"
+            android:label="@string/widget_rates_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_rates" />
+        </receiver>
+        <receiver
+            android:name=".widget.DueWidget"
+            android:exported="false"
+            android:label="@string/widget_due_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_due" />
+        </receiver>
+        <receiver
+            android:name=".widget.BalanceWidget"
+            android:exported="false"
+            android:label="@string/widget_balance_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_balance" />
+        </receiver>
+        <!-- A dátumot mutató widgetekhez: átállított óra, időzóna, rendszernyelv. -->
+        <receiver
+            android:name=".widget.WidgetClockReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
         </receiver>
 
         <!-- Android 13 alatt az AppCompat ezzel menti el a választott nyelvet. -->

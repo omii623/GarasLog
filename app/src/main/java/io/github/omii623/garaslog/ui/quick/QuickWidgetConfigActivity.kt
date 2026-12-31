@@ -43,16 +43,19 @@ class QuickWidgetConfigActivity : QuickWindowActivity() {
     override fun Window(access: QuickAccess) {
         val widget = placed ?: return
         val state by viewModel.uiState.collectAsStateWithLifecycle()
-        if (state.isLoading) return
+        if (state.isLoading) {
+            QuickScrim(::closeWindow)
+            return
+        }
         QuickWidgetConfigScreen(
             widget,
             state,
             onAccount = { type, account -> viewModel.setAccount(widget, type, account) },
             onDone = {
                 setResult(Activity.RESULT_OK, result())
-                finish()
+                closeWindow()
             },
-            onClose = ::finish,
+            onClose = ::closeWindow,
         )
     }
 
