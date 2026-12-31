@@ -9,6 +9,7 @@ import io.github.omii623.garaslog.widget.PlacedDataWidget
 import io.github.omii623.garaslog.widget.WidgetChoice
 import io.github.omii623.garaslog.widget.pick
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class DataWidgetConfigUiState(
     val widget: DataWidget,
@@ -54,7 +56,7 @@ class DataWidgetConfigViewModel(
             DataWidgetConfigUiState(
                 widget = widget,
                 choices = all,
-                selected = own.pick(all, WidgetChoice::key).take(widget.maxItems).map { it.key }.toSet(),
+                selected = own.selected(all, widget),
                 showAmounts = own.showsAmounts(lock, hidden),
                 amountsBlocked = hidden,
                 countOnly = own.countOnly,
@@ -67,17 +69,22 @@ class DataWidgetConfigViewModel(
     }
 
     fun setItem(key: String, shown: Boolean) {
-        val state = uiState.value?.takeIf { it.canChange(key) } ?: return
-        val selected = when {
-            state.isSingleChoice -> setOf(key)
-            shown -> state.selected + key
-            else -> state.selected - key
+        val state = uiState.value ?: return
+        update { own ->
+            // A tárolt állapotból indul: két gyors koppintásnál a képernyőé még a régi lehet.
+            val now = state.copy(selected = own.selected(state.choices, state.widget))
+            val selected = when {
+                !now.canChange(key) -> now.selected
+                now.isSingleChoice -> setOf(key)
+                shown -> now.selected + key
+                else -> now.selected - key
+            }
+            own.copy(items = selected.toList())
         }
-        update { it.copy(items = selected.toList()) }
     }
 
     fun setAmounts(shown: Boolean) {
-        viewModelScope.launch {
+        write {
             val consent = if (shown) lockStateId.first() else null
             store { it.copy(amounts = consent) }
         }
@@ -85,9 +92,15 @@ class DataWidgetConfigViewModel(
 
     fun setCountOnly(countOnly: Boolean) = update { it.copy(countOnly = countOnly) }
 
-    private fun update(change: (WidgetOptions) -> WidgetOptions) {
-        viewModelScope.launch { store(change) }
+    private fun update(change: (WidgetOptions) -> WidgetOptions) = write { store(change) }
+
+    /** A „Kész” rögtön bezárja az ablakot: a megkezdett írás akkor is fejeződjön be. */
+    private fun write(action: suspend () -> Unit) {
+        viewModelScope.launch { withContext(NonCancellable) { action() } }
     }
+
+    private fun WidgetOptions.selected(choices: List<WidgetChoice>, widget: DataWidget): Set<String> =
+        pick(choices, WidgetChoice::key).take(widget.maxItems).map { it.key }.toSet()
 
     private suspend fun store(change: (WidgetOptions) -> WidgetOptions) {
         val (id, widget) = placed.value ?: return

@@ -80,7 +80,8 @@ class FavoriteEditViewModel(
         val saveFailed: Boolean = false,
     )
 
-    private data class StoredAmount(val minor: Long, val currencyCode: String)
+    /** @param accountId a kedvenc számlája a betöltéskor */
+    private data class StoredAmount(val minor: Long, val currencyCode: String, val accountId: Long?)
 
     private data class Data(
         val accounts: List<AccountEntity>,
@@ -115,7 +116,7 @@ class FavoriteEditViewModel(
         val code = currencyCode
         return Input(
             loaded = true, name = name, type = type, categoryId = categoryId, subcategoryId = subcategoryId, accountId = accountId,
-            stored = if (minor == null || code == null) null else StoredAmount(minor, code),
+            stored = if (minor == null || code == null) null else StoredAmount(minor, code, accountId),
         )
     }
 
@@ -133,6 +134,7 @@ class FavoriteEditViewModel(
 
     fun save() {
         val state = uiState.value
+        val current = input.value
         val category = state.selectedCategoryId
         val amount = state.parsedAmount()
         if (state.isLoading) return
@@ -140,15 +142,18 @@ class FavoriteEditViewModel(
             input.update { it.copy(showErrors = true) }
             return
         }
+        // Másik alapszámla vagy archivált számla miatt a tárolt összeg épp nem látszhat: amíg nem nyúltak hozzá, megmarad.
+        val hidden = current.stored?.takeIf { amount == null && it.accountId == current.accountId }
         val favorite = FavoriteEntity(
             id = editId ?: 0,
             name = state.name.trim(),
             type = state.type,
             categoryId = category,
             subcategoryId = state.selectedSubcategoryId,
-            accountId = state.account?.id,
-            amountMinor = amount,
-            currencyCode = state.currency?.code?.takeIf { amount != null },
+            // Az archivált számla nem látszik, de visszaállítható: csak a felhasználó cserélheti le.
+            accountId = current.accountId,
+            amountMinor = amount ?: hidden?.minor,
+            currencyCode = if (amount != null) state.currency?.code else hidden?.currencyCode,
         )
         finishWith { favorites.save(favorite) }
     }

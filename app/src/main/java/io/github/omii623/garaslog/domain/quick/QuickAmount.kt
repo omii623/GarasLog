@@ -13,10 +13,11 @@ data class QuickAmount(val decimals: Int, val text: String = "") {
 
     private val typedDecimals: Int get() = maxOf(decimals, MIN_TYPED_DECIMALS)
 
-    /** Legkisebb egységben, a pénznem tizedeseire kerekítve; `null`, ha még nincs pozitív összeg. */
+    /** Legkisebb egységben, a pénznem tizedeseire kerekítve; `null`, ha még nincs pozitív összeg, vagy nem ábrázolható. */
     val minor: Long? get() {
         val typed = text.removeSuffix(COMMA).replace(COMMA, ".").toBigDecimalOrNull() ?: return null
-        return typed.setScale(decimals, RoundingMode.HALF_UP).movePointRight(decimals).longValueExact().takeIf { it > 0 }
+        // Egy kész összeg ([of]) hosszabb lehet a beírhatónál, és a kerekítés vagy a számlaváltás túlviheti a határon.
+        return typed.setScale(decimals, RoundingMode.HALF_UP).movePointRight(decimals).takeIf { it.signum() > 0 && it <= MAX_MINOR }?.toLong()
     }
 
     /** Számjegyek: „7”, „00” vagy „000”. Ami nem fér el (hossz, tizedesjegyek), kimarad. */
@@ -59,6 +60,7 @@ data class QuickAmount(val decimals: Int, val text: String = "") {
         private const val NBSP = "\u00A0"
         private const val GROUP = 3
         private const val MIN_TYPED_DECIMALS = 2
+        private val MAX_MINOR = BigDecimal(Long.MAX_VALUE)
 
         /** 999 milliárd: elírásnál se lehessen értelmetlenül nagy összeget rögzíteni. */
         private const val MAX_WHOLE_DIGITS = 12

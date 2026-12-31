@@ -34,4 +34,11 @@ class BudgetGlanceTest {
         assertEquals(101, glance(1001).percent)
         assertEquals(-201L, glance(1201).leftMinor)
     }
+
+    @Test fun `óriási összegnél is pontos a százalék`() {
+        val limit = 10_000_000_000_000_000
+        assertEquals(99, glance(limit - 1, limit).percent)
+        assertEquals(100, glance(limit, limit).percent)
+        assertEquals(101, glance(limit + 1, limit).percent)
+    }
 }

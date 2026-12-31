@@ -63,6 +63,7 @@ class WidgetDayWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val app = applicationContext as CashApplication
         try {
             app.container.recurringRepository.generateDue()
+            DataWidgets.onDateChanged()
             DataWidgets.refresh(app)
         } catch (e: CancellationException) {
             throw e

@@ -29,8 +29,8 @@ object DataWidgets {
     /** Olvasási hiba után ennyi idővel próbálja újra. */
     private const val RETRY_MILLIS = 30_000L
 
-    /** Nő, ha widgetet tettek ki, vettek le vagy méreteztek át: a [keepUpdated] ilyenkor újranézi, mi van kint. */
-    private val placementChanges = MutableStateFlow(0)
+    /** Nő, ha widgetet tettek ki, vettek le vagy méreteztek át, vagy változott a dátum: a [keepUpdated] ilyenkor mindent újranéz. */
+    private val changes = MutableStateFlow(0)
 
     /** Az olvasás és a rajzolás együtt: egy régebbi állapot (pl. még látható összegekkel) ne írhasson felül egy újabb rajzot. */
     private val locks = DataWidget.entries.associateWith { Mutex() }
@@ -46,14 +46,17 @@ object DataWidgets {
         return ids?.toList().orEmpty()
     }
 
-    fun onPlacementChanged() = placementChanges.update { it + 1 }
+    fun onPlacementChanged() = changes.update { it + 1 }
+
+    /** A futó figyelés legfeljebb egy óráig még a régi napot tudná, és a következő változásnál azt rajzolná vissza. */
+    fun onDateChanged() = changes.update { it + 1 }
 
     /** Amíg az app fut, minden adat- és beállításváltozás után újrarajzol. Ami nincs kitéve, annak az adatát nem figyeli. */
     @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun keepUpdated(app: CashApplication) = coroutineScope {
         DataWidget.entries.forEach { widget ->
             launch {
-                placementChanges.flatMapLatest { if (ids(app, widget).isEmpty()) emptyFlow() else drawings(app, widget) }
+                changes.flatMapLatest { if (ids(app, widget).isEmpty()) emptyFlow() else drawings(app, widget) }
                     .conflate()
                     .collect { drawing -> locks.getValue(widget).withLock { draw(app, widget, drawing) } }
             }

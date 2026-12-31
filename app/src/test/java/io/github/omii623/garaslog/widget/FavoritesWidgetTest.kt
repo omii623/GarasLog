@@ -93,7 +93,9 @@ class FavoritesWidgetTest {
             @Suppress("DEPRECATION") // típustól független kiolvasás
             assertTrue(extras.keySet().none { "Ft" in extras.get(it).toString() || extras.get(it) == 890L })
         }
-        assertEquals(4, opened.map { it.data }.toSet().size)
+        val expected = (1L..4L).map { QuickEntryActivity.intent(app, TransactionType.EXPENSE, favoriteId = it) }
+        assertEquals(expected.size, opened.size)
+        expected.zip(opened).forEach { (wanted, intent) -> assertSameTarget(wanted, intent) }
     }
 
     @Test fun `archivált kategória kedvence nem látszik, hiányzó pénznemnél nincs összeg`() {

@@ -13,9 +13,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.omii623.garaslog.MainActivity
 import io.github.omii623.garaslog.R
 import io.github.omii623.garaslog.data.settings.WidgetOptions
+import io.github.omii623.garaslog.domain.model.TransactionType
+import io.github.omii623.garaslog.ui.navigation.AppPage
 import io.github.omii623.garaslog.ui.quick.QuickEntryActivity
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -122,10 +123,10 @@ class BudgetsWidgetTest {
         val view = WidgetSamples.budgets.views(app, WidgetFrame(1, large)).apply(app, null)
         val rows = view.findViewById<ViewGroup>(R.id.widget_rows)
         val opened = (0..1).map { rows.getChildAt(it).performClick(); checkNotNull(shadowOf(app).nextStartedActivity) }
-        opened.forEach { assertEquals(QuickEntryActivity::class.java.name, it.component?.className) }
-        assertNotEquals(opened[0].data, opened[1].data)
+        val expected = listOf(1L, 2L).map { QuickEntryActivity.intent(app, TransactionType.EXPENSE, categoryId = it) }
+        expected.zip(opened).forEach { (wanted, intent) -> assertSameTarget(wanted, intent) }
         view.performClick()
-        assertEquals(MainActivity::class.java.name, shadowOf(app).nextStartedActivity.component?.className)
+        assertSameTarget(MainActivity.openPageIntent(app, AppPage.CATEGORIES), shadowOf(app).nextStartedActivity)
     }
 
     @Test fun `a hónap a mai napé`() {

@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -29,7 +31,9 @@ import org.junit.Test
 /** Az adatot mutató widget beállító ablaka azt tárolja, amit a widget olvas. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DataWidgetConfigViewModelTest {
-    private val store = WidgetOptionsStore(InMemoryPreferencesStore()) { "itt" }
+    /** Zárva az írások várakoznak, mint egy lassú tárolónál. */
+    private val gate = Mutex()
+    private val store = WidgetOptionsStore(InMemoryPreferencesStore()) { gate.withLock { "itt" } }
     private val lock = MutableStateFlow("nincs zár")
     private val hidden = MutableStateFlow(false)
     private val choices = (1..6).map { WidgetChoice("$it", "Kategória $it", null, 0xFF000000) }
@@ -57,6 +61,25 @@ class DataWidgetConfigViewModelTest {
         viewModel.setItem("2", false)
         assertEquals(listOf("1", "3", "4"), stored { it.items.size == 3 }.items)
         assertTrue(state { it.selected.size == 3 }.canChange("5"))
+    }
+
+    @Test fun `két gyors kivételnél egyik sem jön vissza`() = runBlocking {
+        state { it.selected.size == 4 }
+        gate.lock()
+        viewModel.setItem("1", false)
+        viewModel.setItem("2", false)
+        gate.unlock()
+        assertEquals(listOf("3", "4"), stored { it.items.size == 2 }.items)
+    }
+
+    @Test fun `a megkezdett írás az ablak bezárása után is befejeződik`() = runBlocking {
+        state { it.selected.size == 4 }
+        gate.lock()
+        viewModel.setCountOnly(true)
+        viewModel.setAmounts(true)
+        viewModel.viewModelScope.cancel()
+        gate.unlock()
+        assertEquals("nincs zár", stored { it.countOnly && it.amounts != null }.amounts)
     }
 
     @Test fun `az utolsó elem nem vehető ki`() = runBlocking {

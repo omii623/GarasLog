@@ -79,4 +79,11 @@ class QuickAmountTest {
         assertEquals(89L, QuickAmount.of(890, 0).backspace().minor)
         assertNull(QuickAmount.of(0, 0).minor)
     }
+
+    @Test fun `az ábrázolhatónál nagyobbra szerkesztett összeg nem érvényes`() {
+        val largest = QuickAmount.of(Long.MAX_VALUE, 0)
+        assertEquals(Long.MAX_VALUE, largest.minor)
+        assertNull("a kerekítés viszi túl", largest.comma().digits("5").minor)
+        assertNull("a több tizedes viszi túl", largest.withDecimals(2).minor)
+    }
 }

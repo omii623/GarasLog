@@ -100,6 +100,27 @@ class FavoriteViewModelsTest : ReconcileTestBase() {
         assertEquals(coffee().copy(id = id, subcategoryId = null, accountId = null, amountMinor = null, currencyCode = null), vm.saved())
     }
 
+    @Test fun `átnevezésnél az archivált számla és a most nem látszó összeg is megmarad`() = runBlocking {
+        defaultAccount.value = euro
+        val id = favorites.save(coffee())
+        accounts.setArchived(bank, true)
+        val vm = edit(id)
+        val state = vm.uiState.await { it.currency?.code == "EUR" }
+        assertNull(state.account)
+        assertEquals("", state.amountText)
+        vm.onName("Reggeli kávé")
+        vm.uiState.await { it.name == "Reggeli kávé" }
+        assertEquals(coffee().copy(id = id, name = "Reggeli kávé"), vm.saved())
+    }
+
+    @Test fun `más pénznemű számlát választva a régi összeg nem marad meg`() = runBlocking {
+        val id = favorites.save(coffee())
+        val vm = edit(id)
+        vm.onAccount(euro)
+        vm.uiState.await { it.account?.id == euro && it.amountText.isEmpty() }
+        assertEquals(coffee().copy(id = id, accountId = euro, amountMinor = null, currencyCode = null), vm.saved())
+    }
+
     @Test fun `típusváltáskor új kategóriát kell választani`() = runBlocking {
         val vm = edit(favorites.save(coffee()))
         vm.onType(TransactionType.INCOME)

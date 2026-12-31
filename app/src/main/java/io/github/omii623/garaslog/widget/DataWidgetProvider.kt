@@ -55,6 +55,7 @@ class WidgetClockReceiver : BroadcastReceiver() {
         if (intent.action !in ACTIONS) return
         inBackground(context) {
             WidgetWork.sync(it, clockChanged = true)
+            DataWidgets.onDateChanged()
             DataWidgets.refresh(it)
         }
     }
